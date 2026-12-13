@@ -42,7 +42,7 @@ fn files_in(path: &Path) -> usize {
     let any = read_file(path);
     let mut seen = 0;
     for m in messages_in(&any, &folder_at(&any, &["Inbox"])) {
-        use mailcraft_pst::{Attachment, AttachmentData};
+        use sammail_pst::{Attachment, AttachmentData};
         let subject = subject_of(&m);
         let n: usize = subject.trim_start_matches("Footage ").parse().unwrap();
         let rows: Vec<_> = m.attachment_table().unwrap().rows_matrix().map(|r| r.id()).collect();
@@ -85,7 +85,7 @@ fn big_files_are_written_with_bounded_memory() {
     }
     store.save_folder("a1", "INBOX", &FolderState { validity: 1, uid_next: 3, messages, ..Default::default() }).unwrap();
     let inbox =
-        mailcraft_model::Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
+        sammail_model::Folder { account: "a1".into(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
     store.save_folders("a1", &[inbox]).unwrap();
     drop(store);
 
@@ -116,5 +116,5 @@ fn big_files_are_written_with_bounded_memory() {
     let back = Store::open(dir.join("back")).unwrap();
     let imported = crate::pst::import(&path, &back, "b1", &mut |_| {}).unwrap();
     assert_eq!(imported.messages, 2, "{imported:?}");
-    assert_eq!(imported.skips.get(&mailcraft_model::job::SkipReason::AttachmentTooBig), Some(&2), "{imported:?}");
+    assert_eq!(imported.skips.get(&sammail_model::job::SkipReason::AttachmentTooBig), Some(&2), "{imported:?}");
 }

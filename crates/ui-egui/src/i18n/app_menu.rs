@@ -1,4 +1,4 @@
-//! The words of the Mac's menu bar MailCraft puts in place (its application menu, File, and the
+//! The words of the Mac's menu bar SamMail puts in place (its application menu, File, and the
 //! Edit menu a file dialog has), in the window's language: they were English whatever the window's
 //! (WordCraft found its own About stayed English, 9e68fdb7). The desktop app builds the menu and
 //! asks for them here.
@@ -7,12 +7,12 @@
 /// doesn't know comes back as it is).
 pub fn app_menu_word(english: &str) -> String {
     let word = match english {
-        "About MailCraft" => tl!("About MailCraft"),
+        "About SamMail" => tl!("About SamMail"),
         "Services" => tl!("Services"),
-        "Hide MailCraft" => tl!("Hide MailCraft"),
+        "Hide SamMail" => tl!("Hide SamMail"),
         "Hide others" => tl!("Hide others"),
         "Show all" => tl!("Show all"),
-        "Quit MailCraft" => tl!("Quit MailCraft"),
+        "Quit SamMail" => tl!("Quit SamMail"),
         "File" => tl!("File"),
         "Close" => tl!("Close"),
         "Edit" => tl!("Edit"),
@@ -36,17 +36,17 @@ mod tests {
     #[test]
     fn the_menu_bar_speaks_the_windows_language() {
         set_current(Lang::from_code("de").expect("German"));
-        assert_eq!(app_menu_word("About MailCraft"), "Über MailCraft");
-        assert_eq!(app_menu_word("Quit MailCraft"), "MailCraft beenden");
+        assert_eq!(app_menu_word("About SamMail"), "Über SamMail");
+        assert_eq!(app_menu_word("Quit SamMail"), "SamMail beenden");
         assert_eq!(app_menu_word("Hide others"), "Andere ausblenden");
         assert_eq!(app_menu_word("Redo"), "Wiederholen");
         for english in [
-            "About MailCraft",
+            "About SamMail",
             "Services",
-            "Hide MailCraft",
+            "Hide SamMail",
             "Hide others",
             "Show all",
-            "Quit MailCraft",
+            "Quit SamMail",
             "File",
             "Close",
             "Edit",

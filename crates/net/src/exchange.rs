@@ -23,7 +23,7 @@ pub(crate) fn reply_html(text: &str) -> String {
 /// `<` in it; anything with other markup (set by another program, or wrapped by the server) is
 /// read as HTML.
 pub(crate) fn reply_text(html: &str) -> String {
-    plain_reply(html).unwrap_or_else(|| mailcraft_mime::html_to_text(html)).trim().to_string()
+    plain_reply(html).unwrap_or_else(|| sammail_mime::html_to_text(html)).trim().to_string()
 }
 
 /// Whether a reply the server keeps is formatted beyond what [`reply_text`] shows (issue #330).
@@ -41,9 +41,9 @@ pub(crate) fn reply_kept(kept: &str, text: &str) -> String {
 /// The moment to write for one end of the replies: `exact` when it's a moment, else `day` at
 /// `at` (`00:00:00` or `23:59:59`) in UTC, as whole days were always written.
 pub(crate) fn reply_bound(exact: Option<&str>, day: Option<&str>, at: &str) -> Option<i64> {
-    match exact.and_then(mailcraft_model::job::moment) {
+    match exact.and_then(sammail_model::job::moment) {
         Some(t) => Some(t),
-        None => day.filter(|d| mailcraft_model::job::is_day(d)).and_then(|d| mailcraft_model::job::moment(&format!("{d}T{at}Z"))),
+        None => day.filter(|d| sammail_model::job::is_day(d)).and_then(|d| sammail_model::job::moment(&format!("{d}T{at}Z"))),
     }
 }
 
@@ -84,11 +84,11 @@ pub(crate) const REPLIES_AS_TYPED: [&str; 9] = [
 
 /// A contact's birthday as both transports give it (`1990-07-11T22:00:00Z`) as a card's: Exchange
 /// keeps it as the start of that day where it was set, in UTC (the evening before, east of
-/// Greenwich), MailCraft writes noon; either way the day from just after noon the day before to
+/// Greenwich), SamMail writes noon; either way the day from just after noon the day before to
 /// noon is the one. Empty when it isn't a time.
 pub(crate) fn birthday(stamp: &str) -> String {
-    mailcraft_jmap::utc_date(stamp.trim())
-        .map(|t| mailcraft_model::dates::day_string(t.saturating_add(12 * 3600 - 1).div_euclid(86_400)))
-        .and_then(|b| mailcraft_model::vcard::birthday_of(&b))
+    sammail_jmap::utc_date(stamp.trim())
+        .map(|t| sammail_model::dates::day_string(t.saturating_add(12 * 3600 - 1).div_euclid(86_400)))
+        .and_then(|b| sammail_model::vcard::birthday_of(&b))
         .unwrap_or_default()
 }

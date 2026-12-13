@@ -184,7 +184,7 @@ impl Store {
     }
 
     /// A message's source kept here written again as `change` makes it (its subject changed,
-    /// issue #392): whether there was one. One that's only its text first is MailCraft's, not
+    /// issue #392): whether there was one. One that's only its text first is SamMail's, not
     /// the message: `keep` says which to leave as they are.
     pub fn rewrite_body(&self, key: &MessageKey, keep: impl Fn(&[u8]) -> bool, change: impl Fn(&[u8]) -> Vec<u8>) -> Result<bool> {
         let Some(raw) = self.load_body(key)? else { return Ok(false) };
@@ -302,14 +302,14 @@ impl Store {
     /// Make an account's data file reopen at once after a crash, as it is now: a durable commit
     /// that records where its free space is. Commits don't do that on their own (on a 37 GB file it
     /// tripled a small one's time), so a crash after one costs a full check of the file when it
-    /// next opens. A data file is sealed when its writes go quiet for a moment and as MailCraft
+    /// next opens. A data file is sealed when its writes go quiet for a moment and as SamMail
     /// closes ([`Store::seal_all`]); an import's end, and a checkpoint, seal at once. Nothing to do
     /// for other stores.
     pub fn seal(&self, account: &str) -> Result<()> {
         self.files.seal(&self.account_dir(account))
     }
 
-    /// MailCraft is closing: every data file sealed now, and every commit after this one sealed
+    /// SamMail is closing: every data file sealed now, and every commit after this one sealed
     /// as it's made (slower, but a sync or an import still writing when the process ends leaves
     /// its file reopening at once). Called on the way out by the app and the CLI: the threads
     /// that also hold the store are let go rather than waited for, so the files aren't closed.

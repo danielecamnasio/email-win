@@ -4,7 +4,7 @@
 use super::event_window::in_its_window;
 use super::*;
 
-const UID: &str = "review@sample.mailcraft";
+const UID: &str = "review@sample.sammail";
 
 /// The sample's meeting Zoe Park organised, Riley (the user) among its guests, opened.
 fn zoes_meeting(test: &str) -> (MailApp, egui::Context) {
@@ -106,8 +106,8 @@ fn the_toolbar_and_the_answer_change_at_once() {
     click_named(&ctx, &mut a, "Private");
     let stored = || a.session.find_event(UID).map(|(_, e)| e.event.clone()).expect("kept");
     let e = stored();
-    assert_eq!(mailcraft_engine::model::ical::privacy(&e), mailcraft_engine::model::ical::Privacy::Private);
-    assert!(matches!(&a.ui.dialog, Some(Dialog::Event(f)) if f.reading && f.privacy != mailcraft_engine::model::ical::Privacy::Public));
+    assert_eq!(sammail_engine::model::ical::privacy(&e), sammail_engine::model::ical::Privacy::Private);
+    assert!(matches!(&a.ui.dialog, Some(Dialog::Event(f)) if f.reading && f.privacy != sammail_engine::model::ical::Privacy::Public));
     click_named(&ctx, &mut a, "Change response");
     for _ in 0..2 {
         frame(&ctx, &mut a, vec![]);
@@ -141,7 +141,7 @@ fn none_is_no_reminder_and_a_colleagues_copy_isnt_answered() {
     }
     click_named(&ctx, &mut a, "None");
     let e = a.session.find_event(UID).map(|(_, e)| e.event.clone()).expect("kept");
-    assert!(mailcraft_engine::model::ical::reminders_minutes(&e).is_empty(), "{:?}", mailcraft_engine::model::ical::reminders_minutes(&e));
+    assert!(sammail_engine::model::ical::reminders_minutes(&e).is_empty(), "{:?}", sammail_engine::model::ical::reminders_minutes(&e));
     // Its calendar one the user may only read.
     let calendar = a.session.find_event(UID).map(|(_, e)| e.calendar.clone()).expect("kept");
     for c in a.session.pim_mut("sample").calendars.iter_mut().filter(|c| c.id == calendar) {
@@ -192,7 +192,7 @@ fn ones_own_meeting_opens_to_read_an_appointment_to_its_form() {
     let Some(Dialog::Event(f)) = &a.ui.dialog else { panic!("opened") };
     let (uid, at) = (f.uid.clone().expect("its uid"), f.occurrence.expect("its time"));
     for e in a.session.pim_mut("sample").events.iter_mut().filter(|e| e.event.uid == uid) {
-        e.event.organizer = Some(mailcraft_engine::model::ical::Attendee { email: "zoe@studio.example".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_engine::model::ical::Attendee { email: "zoe@studio.example".into(), ..Default::default() });
     }
     a.ui.dialog = Dialog::open_event(&a.session, &uid, at);
     assert!(matches!(&a.ui.dialog, Some(Dialog::Event(f)) if !f.reading && !f.is_guest()), "a colleague's appointment to its form");
@@ -230,7 +230,7 @@ fn the_forms_times_are_one_line_and_its_choices_a_toolbar() {
     }
     // Ending the next day: the end's day joins the line.
     if let Some(Dialog::Event(f)) = a.ui.dialog.as_mut() {
-        f.end_date = crate::pim_dialogs::pattern_day(&f.date).map(|d| mailcraft_engine::model::dates::day_string(d + 1)).expect("a day");
+        f.end_date = crate::pim_dialogs::pattern_day(&f.date).map(|d| sammail_engine::model::dates::day_string(d + 1)).expect("a day");
     }
     let texts = drawn_text(&ctx, &mut a, egui::vec2(1280.0, 900.0));
     let Some(Dialog::Event(f)) = &a.ui.dialog else { panic!("the form") };
@@ -259,7 +259,7 @@ fn ones_own_meetings_view_mails_no_one() {
     }
     click_named(&ctx, &mut a, "Free");
     let e = a.session.find_event(&uid).map(|(_, e)| e.event.clone()).expect("kept");
-    assert_eq!(mailcraft_engine::model::ical::show_as(&e), mailcraft_engine::model::ical::ShowAs::Free);
+    assert_eq!(sammail_engine::model::ical::show_as(&e), sammail_engine::model::ical::ShowAs::Free);
     assert_eq!(e.sequence, version, "no new version: no update mailed");
 }
 
@@ -301,13 +301,13 @@ fn a_meeting_organised_from_an_alias_is_the_users_own() {
     let (mut a, ctx) = own_event("alias", "Zoe Park <zoe@studio.example>");
     let alias = "desk@studio.example";
     for acc in a.session.accounts.iter_mut() {
-        acc.config.identities.push(mailcraft_engine::model::Identity { email: alias.into(), ..Default::default() });
+        acc.config.identities.push(sammail_engine::model::Identity { email: alias.into(), ..Default::default() });
     }
     let Some(Dialog::Event(f)) = &a.ui.dialog else { panic!("opened") };
     let (uid, at) = (f.uid.clone().expect("its uid"), f.occurrence.expect("its time"));
     for e in a.session.pim.values_mut().flat_map(|p| p.events.iter_mut()).filter(|e| e.event.uid == uid) {
-        e.event.organizer = Some(mailcraft_engine::model::ical::Attendee { email: "Desk@Studio.example".into(), ..Default::default() });
-        e.event.attendees.push(mailcraft_engine::model::ical::Attendee { email: alias.into(), partstat: "ACCEPTED".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_engine::model::ical::Attendee { email: "Desk@Studio.example".into(), ..Default::default() });
+        e.event.attendees.push(sammail_engine::model::ical::Attendee { email: alias.into(), partstat: "ACCEPTED".into(), ..Default::default() });
     }
     assert!(a.session.why_not_movable(&uid).is_none(), "{:?}", a.session.why_not_movable(&uid));
     a.ui.dialog = Dialog::open_event(&a.session, &uid, at);
@@ -326,7 +326,7 @@ fn the_answer_is_this_accounts() {
     let (mut a, ctx) = zoes_meeting("this-account");
     a.session.run("account.add", &json!({"email": "desk@studio.example", "password": "pw"})).expect("added");
     for e in a.session.pim.values_mut().flat_map(|p| p.events.iter_mut()).filter(|e| e.event.uid == UID) {
-        e.event.attendees.push(mailcraft_engine::model::ical::Attendee {
+        e.event.attendees.push(sammail_engine::model::ical::Attendee {
             email: "desk@studio.example".into(),
             partstat: "NEEDS-ACTION".into(),
             ..Default::default()
@@ -364,7 +364,7 @@ fn each_accounts_copy_opens_and_changes_alone() {
         .to_string();
     let mut copy = a.session.find_event_in(Some("sample"), UID).map(|(_, e)| e.clone()).expect("the sample's meeting");
     copy.event.summary = "Storyboard review (desk)".into();
-    copy.event.attendees.push(mailcraft_engine::model::ical::Attendee {
+    copy.event.attendees.push(sammail_engine::model::ical::Attendee {
         email: "desk@studio.example".into(),
         partstat: "ACCEPTED".into(),
         ..Default::default()
@@ -374,8 +374,8 @@ fn each_accounts_copy_opens_and_changes_alone() {
     let start = a.session.find_event(UID).map(|(_, e)| e.event.start).expect("there");
     let summary = |a: &MailApp, who: &str| a.session.find_event_in(Some(who), UID).map(|(_, e)| e.event.summary.clone()).unwrap_or_default();
     let private = |a: &MailApp, who: &str| {
-        a.session.find_event_in(Some(who), UID).map(|(_, e)| mailcraft_engine::model::ical::privacy(&e.event))
-            == Some(mailcraft_engine::model::ical::Privacy::Private)
+        a.session.find_event_in(Some(who), UID).map(|(_, e)| sammail_engine::model::ical::privacy(&e.event))
+            == Some(sammail_engine::model::ical::Privacy::Private)
     };
     for who in [desk.as_str(), "sample"] {
         a.ui.dialog = Dialog::open_item(&a.session, who, UID, start);

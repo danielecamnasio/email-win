@@ -105,7 +105,7 @@ impl MailApp {
             list_page: 10,
             keymap,
             language: i18n::AUTO.into(),
-            title_base: "MailCraft".into(),
+            title_base: "SamMail".into(),
             ..UiState::default()
         };
         MailApp { session, backend, services, ui }
@@ -135,7 +135,7 @@ impl MailApp {
     }
 
     /// The chosen language (or the system's) in use, the interface's words and the mail
-    /// MailCraft writes (meeting mail, a reply's header over the original), and the default
+    /// SamMail writes (meeting mail, a reply's header over the original), and the default
     /// categories, untouched, named in it (issue #235). Each frame does it first; what runs
     /// before the first frame calls it too: start-up commands (`--cmd mail.reply`) wrote their
     /// mail in English.
@@ -205,7 +205,7 @@ impl MailApp {
 
     /// Run a command as [`MailApp::run`] does: its answer, when it worked.
     pub(crate) fn answer(&mut self, id: &str, params: Value) -> Option<Value> {
-        use mailcraft_engine::CmdError;
+        use sammail_engine::CmdError;
         let ran = self.session.run(id, &params);
         let answer = ran.as_ref().ok().cloned();
         match ran {
@@ -279,15 +279,15 @@ impl MailApp {
         self.ui.toast_undo = Some((self.session.notices.len(), self.session.undo_given, self.session.undo.len()));
     }
 
-    /// A `mailto:` link or a mail file the system handed MailCraft (as its mail app, or through
+    /// A `mailto:` link or a mail file the system handed SamMail (as its mail app, or through
     /// Open with): a new message to write, the message shown, or the events or people added and
-    /// shown; or a notification's `mailcraft:` link, the message it names shown. Nothing is sent
+    /// shown; or a notification's `sammail:` link, the message it names shown. Nothing is sent
     /// and nothing is attached.
     pub fn open_handed(&mut self, what: &str) {
-        use mailcraft_engine::CmdError;
-        use mailcraft_engine::model::app_link;
-        // A notification's own link (issue #273): MailCraft shown, at its message. Another
-        // `mailcraft:` link asks for nothing MailCraft does.
+        use sammail_engine::CmdError;
+        use sammail_engine::model::app_link;
+        // A notification's own link (issue #273): SamMail shown, at its message. Another
+        // `sammail:` link asks for nothing SamMail does.
         if app_link::is_app_link(what) {
             if let Some(shows) = app_link::parse(what) {
                 self.ui.backstage = None;
@@ -295,9 +295,9 @@ impl MailApp {
             }
             return;
         }
-        let mailto = mailcraft_engine::model::mailto::is_mailto(what);
+        let mailto = sammail_engine::model::mailto::is_mailto(what);
         let r = if mailto { self.session.run("mail.mailto", &json!({"url": what})) } else { self.session.run("file.open", &json!({"path": what})) };
-        let name = mailcraft_engine::model::file_name(what);
+        let name = sammail_engine::model::file_name(what);
         // How many the answer says were added or left out (none when it doesn't say).
         let tally = |answer: &Value, field: &str| answer[field].as_u64().unwrap_or(0);
         match r {
@@ -339,18 +339,18 @@ impl MailApp {
         }
     }
 
-    /// Files handed to MailCraft to send (issue #96: Windows' Send to › MailCraft, the file
-    /// managers' Send with MailCraft, files dropped on its Dock icon): a new message with them
+    /// Files handed to SamMail to send (issue #96: Windows' Send to › SamMail, the file
+    /// managers' Send with SamMail, files dropped on its Dock icon): a new message with them
     /// attached, as files dropped on the window start one. A `mailto:` link first says who it's
     /// to, its subject and its text (issue #409: Word's and Excel's). A folder isn't attached; one
     /// that can't be read is said over the message.
     pub fn attach_handed(&mut self, files: &[String]) {
-        use mailcraft_engine::CmdError;
-        let message = files.first().filter(|f| mailcraft_engine::model::mailto::is_mailto(f));
+        use sammail_engine::CmdError;
+        let message = files.first().filter(|f| sammail_engine::model::mailto::is_mailto(f));
         let files = files.get(usize::from(message.is_some())..).unwrap_or_default();
         let (folders, files): (Vec<&String>, Vec<&String>) = files.iter().partition(|f| std::path::Path::new(f.as_str()).is_dir());
         for f in folders.iter().take(3) {
-            self.session.notice(tf!("{folder} isn't attached: it's a folder", folder = mailcraft_engine::model::file_name(f)), true);
+            self.session.notice(tf!("{folder} isn't attached: it's a folder", folder = sammail_engine::model::file_name(f)), true);
         }
         if files.is_empty() && message.is_none() {
             return;

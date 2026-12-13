@@ -1,4 +1,4 @@
-//! MailCraft's egui front end: the familiar three-pane mail layout (folders, message list,
+//! SamMail's egui front end: the familiar three-pane mail layout (folders, message list,
 //! reading pane) with a simplified ribbon, search box, inline compose and account dialogs.
 //!
 //! The UI is thin: it reads [`Session`] state and changes it through commands (by id), so the
@@ -35,7 +35,7 @@ mod rich_edit;
 pub mod screens;
 mod services;
 
-// Each part by its own name, wherever its file sits (`crate::list`, `mailcraft_ui_egui::theme`).
+// Each part by its own name, wherever its file sits (`crate::list`, `sammail_ui_egui::theme`).
 use dialogs::pim_dialogs;
 pub use look::thumbs::VideoFrame;
 pub use look::{bidi, craft_fonts, faces, icons, mail_fonts, menus, motion, sizes, theme};
@@ -47,8 +47,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use egui::{Align, Color32, Key, Layout, Margin, RichText, Sense, Ui, vec2};
-use mailcraft_engine::model::{MessageKey, SyncStatus};
-use mailcraft_engine::{CalMode, Module, ReadingPane, SearchScope, Session};
+use sammail_engine::model::{MessageKey, SyncStatus};
+use sammail_engine::{CalMode, Module, ReadingPane, SearchScope, Session};
 use serde_json::{Value, json};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -62,18 +62,18 @@ pub use app::{
 pub(crate) use app::{Pane, SearchDrop, junk_menu, scope_label, use_editor};
 pub use dialogs::{AccountKind, Dialog};
 
-/// MailCraft's id: the Linux app id (its `.desktop` file and icon are named so), the macOS bundle
+/// SamMail's id: the Linux app id (its `.desktop` file and icon are named so), the macOS bundle
 /// id and the Windows notifications' app id.
 pub const APP_ID: &str = "io.github.danielecamnasio.SamMail";
 
-/// A window of MailCraft's own beyond the main one (a message being written, one popped out, a
+/// A window of SamMail's own beyond the main one (a message being written, one popped out, a
 /// message's source), carrying [`APP_ID`]: without it a Wayland dock shows no icon for it and a
 /// compositor's window rules can't match it (as PhotoCraft's extra windows).
 pub(crate) fn os_window() -> egui::ViewportBuilder {
     egui::ViewportBuilder::default().with_app_id(APP_ID)
 }
 
-/// Wake MailCraft from another thread (work done, mail come): the main window's pass, which has
+/// Wake SamMail from another thread (work done, mail come): the main window's pass, which has
 /// its windows of their own drawn after it. egui's `request_repaint` asks for the window whose
 /// pass is running, which, from another thread, may be a window of its own's (issue #287): the
 /// main window would then miss what woke it.
@@ -115,19 +115,19 @@ pub(crate) fn clipboard_html() -> Option<String> {
     CLIPBOARD_HTML.get().and_then(|read| read())
 }
 
-/// The user's folder `name` for files handed to other apps ([`mailcraft_engine::store::scratch_dir`]);
-/// in the tests, the test's own (the user's is shared with a running MailCraft and other runs).
+/// The user's folder `name` for files handed to other apps ([`sammail_engine::store::scratch_dir`]);
+/// in the tests, the test's own (the user's is shared with a running SamMail and other runs).
 pub(crate) fn scratch_dir(name: &str) -> Option<std::path::PathBuf> {
     #[cfg(test)]
     if let Some(own) = tests::own_scratch_dir(name) {
         return Some(own);
     }
-    mailcraft_engine::store::scratch_dir(name)
+    sammail_engine::store::scratch_dir(name)
 }
 
 /// Whether the message being written shows in the reading pane: when it isn't popped out, or
 /// where windows of its own can't open (the browser).
-pub(crate) fn compose_inline(c: &mailcraft_engine::Compose, ctx: &egui::Context) -> bool {
+pub(crate) fn compose_inline(c: &sammail_engine::Compose, ctx: &egui::Context) -> bool {
     !c.window || ctx.embed_viewports()
 }
 

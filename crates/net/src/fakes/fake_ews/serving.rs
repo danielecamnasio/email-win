@@ -153,7 +153,7 @@ impl SignIn {
             self.challenge = None;
         }
         if basic && !open {
-            let expected = format!("Basic {}", mailcraft_model::base64::encode(format!("{DOMAIN}\\{USER}:{PASSWORD}").as_bytes()));
+            let expected = format!("Basic {}", sammail_model::base64::encode(format!("{DOMAIN}\\{USER}:{PASSWORD}").as_bytes()));
             if auth != expected {
                 respond(s, 401, &[("WWW-Authenticate", "Basic realm=\"x\"".into())], b"");
                 return false;
@@ -163,7 +163,7 @@ impl SignIn {
                 Some(m) if m.get(8) == Some(&1) => {
                     let c = crate::ntlm::make_challenge((0x0909_0909_0909_0909u64 ^ self.number as u64).to_le_bytes(), &[]);
                     self.challenge = crate::ntlm::challenge(&c).ok();
-                    respond(s, 401, &[("WWW-Authenticate", format!("{} {}", named("NTLM"), mailcraft_model::base64::encode(&c)))], b"");
+                    respond(s, 401, &[("WWW-Authenticate", format!("{} {}", named("NTLM"), sammail_model::base64::encode(&c)))], b"");
                     return false;
                 }
                 Some(m) if m.get(8) == Some(&3) => {
@@ -371,7 +371,7 @@ fn operation(shared: &Arc<Mutex<Data>>, doc: &El, routed: String, anchor: String
     // with none is HTTP 404 (its picture empty, as Gromox's).
     if op.name == "GetUserPhoto" {
         let who = op.text_of("Email").unwrap_or("").trim().to_lowercase();
-        let photo = d.photos.iter().find(|(e, _)| e.eq_ignore_ascii_case(&who)).map(|(_, p)| mailcraft_model::base64::encode(p));
+        let photo = d.photos.iter().find(|(e, _)| e.eq_ignore_ascii_case(&who)).map(|(_, p)| sammail_model::base64::encode(p));
         drop(d);
         let (status, data) = match photo {
             Some(p) => (200, p),

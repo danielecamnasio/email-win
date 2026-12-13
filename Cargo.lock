@@ -4263,7 +4263,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft"
+name = "sammail"
 version = "0.46.0"
 dependencies = [
  "arboard",
@@ -4285,9 +4285,9 @@ dependencies = [
  "keyring",
  "ksni",
  "log",
- "mailcraft-engine",
- "mailcraft-net",
- "mailcraft-ui-egui",
+ "sammail-engine",
+ "sammail-net",
+ "sammail-ui-egui",
  "muda",
  "notify-rust",
  "objc2 0.6.5",
@@ -4313,20 +4313,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-cli"
+name = "sammail-cli"
 version = "0.46.0"
 dependencies = [
  "chrono",
  "craft-control",
  "craft-mcp-server",
  "iana-time-zone",
- "mailcraft-engine",
- "mailcraft-net",
+ "sammail-engine",
+ "sammail-net",
  "serde_json",
 ]
 
 [[package]]
-name = "mailcraft-engine"
+name = "sammail-engine"
 version = "0.46.0"
 dependencies = [
  "aes-gcm 0.11.1",
@@ -4336,12 +4336,12 @@ dependencies = [
  "getrandom 0.4.4",
  "image",
  "log",
- "mailcraft-mime",
- "mailcraft-model",
- "mailcraft-pgp",
- "mailcraft-print",
- "mailcraft-smime",
- "mailcraft-store",
+ "sammail-mime",
+ "sammail-model",
+ "sammail-pgp",
+ "sammail-print",
+ "sammail-smime",
+ "sammail-store",
  "pbkdf2",
  "proptest",
  "rand_core 0.10.1",
@@ -4353,38 +4353,38 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-host"
+name = "sammail-host"
 version = "0.46.0"
 dependencies = [
  "chrono",
  "iana-time-zone",
  "keyring",
- "mailcraft-engine",
- "mailcraft-net",
+ "sammail-engine",
+ "sammail-net",
  "serde_json",
 ]
 
 [[package]]
-name = "mailcraft-jmap"
+name = "sammail-jmap"
 version = "0.46.0"
 dependencies = [
  "log",
- "mailcraft-mime",
- "mailcraft-model",
- "mailcraft-store",
+ "sammail-mime",
+ "sammail-model",
+ "sammail-store",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "mailcraft-keys"
+name = "sammail-keys"
 version = "0.46.0"
 dependencies = [
  "core-foundation 0.10.1",
  "cryptoki",
  "getrandom 0.4.4",
- "mailcraft-smime",
+ "sammail-smime",
  "rand_core 0.10.1",
  "rustls-cng",
  "security-framework",
@@ -4397,7 +4397,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-mapi"
+name = "sammail-mapi"
 version = "0.46.0"
 dependencies = [
  "windows-registry 0.101.0",
@@ -4406,7 +4406,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-mime"
+name = "sammail-mime"
 version = "0.46.0"
 dependencies = [
  "craft-odf",
@@ -4419,14 +4419,14 @@ dependencies = [
  "html5ever",
  "mail-builder",
  "mail-parser",
- "mailcraft-model",
+ "sammail-model",
  "memchr",
  "proptest",
  "serde",
 ]
 
 [[package]]
-name = "mailcraft-model"
+name = "sammail-model"
 version = "0.46.0"
 dependencies = [
  "chrono",
@@ -4439,7 +4439,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-net"
+name = "sammail-net"
 version = "0.46.0"
 dependencies = [
  "blake2 0.11.0",
@@ -4454,14 +4454,14 @@ dependencies = [
  "imap-proto",
  "ipconfig",
  "log",
- "mailcraft-jmap",
- "mailcraft-keys",
- "mailcraft-mime",
- "mailcraft-model",
- "mailcraft-pgp",
- "mailcraft-pst",
- "mailcraft-smime",
- "mailcraft-store",
+ "sammail-jmap",
+ "sammail-keys",
+ "sammail-mime",
+ "sammail-model",
+ "sammail-pgp",
+ "sammail-pst",
+ "sammail-smime",
+ "sammail-store",
  "md-5 0.11.0",
  "md4",
  "proptest",
@@ -4479,11 +4479,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-pgp"
+name = "sammail-pgp"
 version = "0.46.0"
 dependencies = [
  "getrandom 0.4.4",
- "mailcraft-model",
+ "sammail-model",
  "pgp",
  "rand_core 0.10.1",
  "rand_core 0.6.4",
@@ -4492,7 +4492,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-print"
+name = "sammail-print"
 version = "0.46.0"
 dependencies = [
  "harfrust 0.16.2",
@@ -4503,7 +4503,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-pst"
+name = "sammail-pst"
 version = "0.46.0"
 dependencies = [
  "craft-atomic",
@@ -4512,7 +4512,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-smime"
+name = "sammail-smime"
 version = "0.46.0"
 dependencies = [
  "aes 0.9.4",
@@ -4541,14 +4541,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-store"
+name = "sammail-store"
 version = "0.46.0"
 dependencies = [
  "craft-atomic",
  "dirs",
  "flate2",
  "log",
- "mailcraft-model",
+ "sammail-model",
  "miniz_oxide 0.9.1",
  "proptest",
  "redb",
@@ -4558,7 +4558,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-ui-egui"
+name = "sammail-ui-egui"
 version = "0.46.0"
 dependencies = [
  "accesskit_consumer",
@@ -4568,7 +4568,7 @@ dependencies = [
  "hayro",
  "image",
  "log",
- "mailcraft-engine",
+ "sammail-engine",
  "serde",
  "serde_json",
  "skrifa 0.50.0",
@@ -4578,7 +4578,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mailcraft-web"
+name = "sammail-web"
 version = "0.46.0"
 dependencies = [
  "eframe",
@@ -4586,9 +4586,9 @@ dependencies = [
  "getrandom 0.4.4",
  "js-sys",
  "log",
- "mailcraft-engine",
- "mailcraft-jmap",
- "mailcraft-ui-egui",
+ "sammail-engine",
+ "sammail-jmap",
+ "sammail-ui-egui",
  "rand_core 0.10.1",
  "rfd",
  "serde",

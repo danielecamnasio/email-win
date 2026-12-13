@@ -24,10 +24,10 @@ impl MailApp {
 
     /// What the command `id` writes as a PDF (its `params` and the path), printed as `name`: handed
     /// to the system's printing ([`Self::hand_to_printer`]). Not asked where to save it first
-    /// (that's Save as PDF): a copy of MailCraft's own, in its scratch folder.
+    /// (that's Save as PDF): a copy of SamMail's own, in its scratch folder.
     pub(super) fn print_with(&mut self, name: &str, id: &str, mut params: Value, to: PrintTo) {
         let title = name.to_string();
-        let name = mailcraft_engine::mime::sanitize_filename(&format!("{name}.pdf"));
+        let name = sammail_engine::mime::sanitize_filename(&format!("{name}.pdf"));
         let Some(dir) = crate::scratch_dir("print") else {
             self.session.notice(tl!("There's no folder to put the PDF in for the viewer"), true);
             return;
@@ -51,7 +51,7 @@ impl MailApp {
                     return;
                 }
                 // One that's there and couldn't be written over: held.
-                Err(mailcraft_engine::CmdError::Failed(e)) if path.is_file() => {
+                Err(sammail_engine::CmdError::Failed(e)) if path.is_file() => {
                     first_error.get_or_insert(e);
                 }
                 Err(e) => {
@@ -116,7 +116,7 @@ impl MailApp {
         let mut names: Vec<String> = Vec::new();
         let mut files = Vec::new();
         for i in v {
-            let name = mailcraft_engine::mime::sanitize_filename(&self.attachment_name(i)).to_lowercase();
+            let name = sammail_engine::mime::sanitize_filename(&self.attachment_name(i)).to_lowercase();
             let before = names.iter().filter(|n| **n == name).count();
             names.push(name);
             if let Some(path) = self.attachment_to_temp_in(i, false, (before > 0).then_some(before.saturating_add(1))) {
@@ -128,7 +128,7 @@ impl MailApp {
 
     /// An attachment downloaded (the browser's, to save or open it).
     fn download_attachment(&mut self, i: usize) {
-        let name = mailcraft_engine::mime::sanitize_filename(&self.attachment_name(i));
+        let name = sammail_engine::mime::sanitize_filename(&self.attachment_name(i));
         match self.session.attachment_bytes(i) {
             Ok(b) => self.services.download(&name, &b),
             Err(e) => self.session.notice(e.to_string(), true),
@@ -162,13 +162,13 @@ impl MailApp {
     }
 
     pub(super) fn open_attachment(&mut self, i: usize) {
-        // A message attached to a message: in a message window of MailCraft's own, as Outlook
+        // A message attached to a message: in a message window of SamMail's own, as Outlook
         // opens one (issue #434), not the system's mail app.
         if self.session.is_attached_message(i) {
             self.run("attachment.openMessage", json!({"index": i}));
             return;
         }
-        // An Outlook message file too, as one opened with MailCraft is (read from a file).
+        // An Outlook message file too, as one opened with SamMail is (read from a file).
         if self.session.is_attached_outlook_message(i)
             && !self.services.downloads()
             && let Some(path) = self.attachment_to_temp(i, false)
@@ -195,7 +195,7 @@ impl MailApp {
         else {
             return;
         };
-        let file = mailcraft_engine::mime::sanitize_filename(&name);
+        let file = sammail_engine::mime::sanitize_filename(&name);
         if self.services.downloads() {
             self.services.download(&file, &data);
             return;
@@ -225,7 +225,7 @@ impl MailApp {
             // One that can't be had is said, not skipped unseen (the rest looked like all).
             for (i, name) in files {
                 match self.session.attachment_bytes(i) {
-                    Ok(b) => self.services.download(&mailcraft_engine::mime::sanitize_filename(&name), &b),
+                    Ok(b) => self.services.download(&sammail_engine::mime::sanitize_filename(&name), &b),
                     Err(e) => self.session.notice(tf!("{name} couldn't be downloaded: {error}", name = name, error = e), true),
                 }
             }
@@ -249,7 +249,7 @@ impl MailApp {
     /// A file name for the open message (its subject, made safe).
     pub(crate) fn message_file_name(&self) -> String {
         let subject = self.session.reading.as_ref().and_then(|r| r.parsed.as_ref()).map(|p| p.subject.clone()).unwrap_or_default();
-        let name = mailcraft_engine::mime::sanitize_filename(if subject.trim().is_empty() { "message" } else { &subject });
+        let name = sammail_engine::mime::sanitize_filename(if subject.trim().is_empty() { "message" } else { &subject });
         name.chars().take(80).collect()
     }
 
@@ -264,7 +264,7 @@ impl MailApp {
         if !self.ui.has_files {
             return None;
         }
-        let name = mailcraft_engine::mime::sanitize_filename(&self.attachment_name(i));
+        let name = sammail_engine::mime::sanitize_filename(&self.attachment_name(i));
         let from = self.session.reading.as_ref().map(|r| format!("{}#{i}", r.key.to_id())).filter(|_| open);
         self.write_for_app(&name, "attachment.save", json!({"index": i, "open": open}), from, sub)
     }
@@ -301,7 +301,7 @@ impl MailApp {
                     return Some(path);
                 }
                 // Not written over a file that's there: one its app holds.
-                Err(mailcraft_engine::CmdError::Failed(e)) if from.is_some() && path.is_file() => {
+                Err(sammail_engine::CmdError::Failed(e)) if from.is_some() && path.is_file() => {
                     if self.ui.opened_files.get(&path) == from.as_ref() {
                         return Some(path);
                     }
@@ -334,7 +334,7 @@ impl MailApp {
             .notes("")
             .iter()
             .find(|n| n.note.uid == uid)
-            .and_then(|n| n.note.kept_files().get(index).map(|f| mailcraft_engine::mime::sanitize_filename(f.file_name())))
+            .and_then(|n| n.note.kept_files().get(index).map(|f| sammail_engine::mime::sanitize_filename(f.file_name())))
             .unwrap_or_else(|| "attachment".into());
         if open {
             let from = Some(format!("note:{uid}#{index}"));

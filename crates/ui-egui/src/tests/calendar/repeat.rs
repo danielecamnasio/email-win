@@ -188,7 +188,7 @@ fn a_pattern_is_saved_and_opens_again() {
     }
     let f = event_form(&mut a);
     let p = f.pattern.as_mut().expect("a pattern for Every week");
-    (p.interval, p.days, p.end) = (2, vec![1, 3], mailcraft_engine::model::ical::PatternEnd::Count(6));
+    (p.interval, p.days, p.end) = (2, vec![1, 3], sammail_engine::model::ical::PatternEnd::Count(6));
     let rule = "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;COUNT=6";
     assert_eq!(params(&a)["repeat"], rule);
     assert_eq!(saved(&mut a, "Mix review").as_deref(), Some(rule));
@@ -234,7 +234,7 @@ fn a_series_until_a_day_ends_that_day() {
     drawn(&ctx, &mut a, vec![]);
     let f = event_form(&mut a);
     let last = crate::dialogs::pim_dialogs::pattern_day(&f.date).unwrap() + 4;
-    f.pattern.as_mut().unwrap().end = mailcraft_engine::model::ical::PatternEnd::Until(last);
+    f.pattern.as_mut().unwrap().end = sammail_engine::model::ical::PatternEnd::Until(last);
     let rule = saved(&mut a, "Daily until").unwrap();
     assert!(rule.starts_with("FREQ=DAILY;UNTIL=") && rule.ends_with('Z'), "{rule}");
     let item = a.session.agenda(NOW, NOW + 30 * 86_400).into_iter().filter(|i| i.summary == "Daily until").count();
@@ -326,7 +326,7 @@ fn an_occurrence_opens_and_is_changed_on_its_own() {
     ctx.enable_accesskit();
     frame(&ctx, &mut a, vec![]);
     a.run("event.create", json!({"summary": "Stand-up", "start": "2026-10-21T09:00", "end": "2026-10-21T09:15", "repeat": "weekly"}));
-    let ours = |a: &MailApp| -> Vec<mailcraft_engine::AgendaItem> {
+    let ours = |a: &MailApp| -> Vec<sammail_engine::AgendaItem> {
         a.session.agenda(NOW - 86_400, NOW + 30 * 86_400).into_iter().filter(|i| i.summary.starts_with("Stand-up")).collect()
     };
     let second = ours(&a)[1].clone();
@@ -341,7 +341,7 @@ fn an_occurrence_opens_and_is_changed_on_its_own() {
     assert!(f.this_occurrence && !f.recurring, "that occurrence alone");
     assert_eq!(
         f.date,
-        mailcraft_engine::model::dates::day_string(mailcraft_engine::model::dates::today(&mailcraft_engine::model::dates::Clock::new(
+        sammail_engine::model::dates::day_string(sammail_engine::model::dates::today(&sammail_engine::model::dates::Clock::new(
             second.start,
             0
         )))

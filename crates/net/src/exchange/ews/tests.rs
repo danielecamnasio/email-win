@@ -52,7 +52,7 @@ fn answers_are_read_carefully() {
 /// Audit #112: a big message's source downloaded (60 MB, 80 MB of base64 in the answer), from a
 /// server whose answer is made before the clock starts: how long it takes and how far the
 /// process's peak memory grows, the source byte for byte. Run alone, in release:
-/// `cargo test --release -p mailcraft-net --lib a_big_source_downloads -- --ignored --nocapture`.
+/// `cargo test --release -p sammail-net --lib a_big_source_downloads -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement"]
 fn a_big_source_downloads() {
@@ -275,7 +275,7 @@ fn the_backend_cookie_is_taken_safely() {
 /// Issue #424: a meeting's mail is marked in the list by the kind of item Exchange keeps it as.
 #[test]
 fn a_meetings_item_says_what_it_is() {
-    use mailcraft_model::Meeting;
+    use sammail_model::Meeting;
     for (kind, meeting) in [
         ("MeetingRequest", Meeting::Request),
         ("MeetingCancellation", Meeting::Cancel),

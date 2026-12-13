@@ -6,8 +6,8 @@
 //! folders in them collapse, and stay so from one start to the next.
 
 use egui::{RichText, Sense, Ui, vec2};
-use mailcraft_engine::model::{Folder, FolderRole};
-use mailcraft_engine::{Session, View};
+use sammail_engine::model::{Folder, FolderRole};
+use sammail_engine::{Session, View};
 use serde_json::json;
 
 use crate::icons::{self, Icon};
@@ -66,7 +66,7 @@ struct Tree<'a> {
 }
 
 impl<'a> Tree<'a> {
-    fn new(s: &'a Session, a: &'a mailcraft_engine::AccountState) -> Self {
+    fn new(s: &'a Session, a: &'a sammail_engine::AccountState) -> Self {
         let id = a.config.id.as_str();
         let collapsed = s
             .prefs
@@ -95,9 +95,9 @@ pub(crate) fn folder_of(file: &std::path::Path) -> std::path::PathBuf {
 
 /// An account updating: what it's doing, in words, and how far in thousandths when Send /
 /// Receive says (a download of so many messages); `None` when it isn't.
-fn updating(s: &Session, a: &mailcraft_engine::AccountState) -> Option<(String, Option<u16>)> {
-    use mailcraft_engine::model::SyncStatus;
-    use mailcraft_engine::model::job::TransferState;
+fn updating(s: &Session, a: &sammail_engine::AccountState) -> Option<(String, Option<u16>)> {
+    use sammail_engine::model::SyncStatus;
+    use sammail_engine::model::job::TransferState;
     if let Some(r) = s.send_receive.open().find(|r| r.account == a.config.id && r.transfer.state == TransferState::Working) {
         return Some((crate::app::send_receive::going(s, r), r.transfer.permille()));
     }
@@ -264,7 +264,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                     ui.close();
                 }
                 // A Microsoft account with a password (refused there) switches to Microsoft sign-in.
-                let switch = mailcraft_engine::model::microsoft_password_account(config) && s.oauth_available.iter().any(|p| p == "microsoft");
+                let switch = sammail_engine::model::microsoft_password_account(config) && s.oauth_available.iter().any(|p| p == "microsoft");
                 if a.config.has_server() && ui.button(if switch { tl!("Sign in with Microsoft…") } else { tl!("Sign in again…") }).clicked() {
                     acts.push(Action::SignInAgain(config.id.clone()));
                     ui.close();

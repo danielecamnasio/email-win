@@ -1,29 +1,29 @@
-//! MailCraft's rules run by an IMAP server (issue #243): each written as Sieve (RFC 5228) in
-//! MailCraft's own script, beside its automatic replies, so mail is sorted as it arrives even
-//! while MailCraft is closed or another device reads it first.
+//! SamMail's rules run by an IMAP server (issue #243): each written as Sieve (RFC 5228) in
+//! SamMail's own script, beside its automatic replies, so mail is sorted as it arrives even
+//! while SamMail is closed or another device reads it first.
 //!
-//! A rule says what MailCraft's does, as Sieve can say it: its tests on the message's headers
-//! (case-insensitive, as MailCraft's are), its flags and categories with `imap4flags` (RFC 5232),
+//! A rule says what SamMail's does, as Sieve can say it: its tests on the message's headers
+//! (case-insensitive, as SamMail's are), its flags and categories with `imap4flags` (RFC 5232),
 //! a folder with `fileinto`. What Sieve can't say (a rule for mail the user sends; attachments
-//! on a server without the `mime` extension, RFC 5703) is refused, and the rule stays MailCraft's.
-//! The rules are kept as MailCraft wrote them in a line of the script ([`KeptRules`]), never read
+//! on a server without the `mime` extension, RFC 5703) is refused, and the rule stays SamMail's.
+//! The rules are kept as SamMail wrote them in a line of the script ([`KeptRules`]), never read
 //! back out of Sieve.
 
 use serde::{Deserialize, Serialize};
 
-use mailcraft_model::FolderRole;
-use mailcraft_model::organize::{Condition, Rule, RuleAction};
+use sammail_model::FolderRole;
+use sammail_model::organize::{Condition, Rule, RuleAction};
 
 use super::sieve_str;
 
-/// Bulk mail, as MailCraft tells it (`mime::is_bulk`): a list's headers, a precedence of bulk,
+/// Bulk mail, as SamMail tells it (`mime::is_bulk`): a list's headers, a precedence of bulk,
 /// list or junk, mail sent automatically, or from a no-reply address. Rules test it; automatic
 /// replies never answer it (issue #330).
 pub(super) const BULK: &str = "anyof(exists \"list-id\", exists \"list-unsubscribe\", header :is \"precedence\" [\"bulk\", \"list\", \"junk\"], \
      allof(exists \"auto-submitted\", not header :is \"auto-submitted\" \"no\"), \
      address :localpart :is \"from\" [\"noreply\", \"no-reply\", \"donotreply\"])";
 
-/// MailCraft's rules on the server as it keeps them in its script: the rules, in the order they
+/// SamMail's rules on the server as it keeps them in its script: the rules, in the order they
 /// run, and the Sieve they were written as, with the extensions it needs.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeptRules {
@@ -58,7 +58,7 @@ impl Context {
         self.keywords
             .iter()
             .find(|(n, _)| n.trim().eq_ignore_ascii_case(name.trim()))
-            .map_or_else(|| mailcraft_model::keyword_for(name), |(_, k)| k.clone())
+            .map_or_else(|| sammail_model::keyword_for(name), |(_, k)| k.clone())
     }
 }
 
@@ -103,7 +103,7 @@ fn one_line(s: &str) -> String {
 /// A rule's test, its actions (indented lines), and the extensions they need.
 fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static str>), String> {
     if rule.sent {
-        return Err("a rule for mail you send runs in MailCraft, not on the server".into());
+        return Err("a rule for mail you send runs in SamMail, not on the server".into());
     }
     if rule.conditions.is_empty() || rule.actions.is_empty() {
         return Err("a rule needs a condition and an action".into());
@@ -122,7 +122,7 @@ fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static
         match a {
             RuleAction::MarkRead => flags.push("\\Seen".to_string()),
             RuleAction::Flag => flags.push("\\Flagged".to_string()),
-            RuleAction::Pin => flags.push(mailcraft_model::PINNED.to_string()),
+            RuleAction::Pin => flags.push(sammail_model::PINNED.to_string()),
             RuleAction::Categorize(name) => flags.push(cx.keyword(name)),
             RuleAction::MoveTo(path) => {
                 folder.get_or_insert_with(|| path.clone());
@@ -147,7 +147,7 @@ fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static
     if let Some(path) = folder {
         needs.push("fileinto");
         // A folder's name as Sieve takes it: in UTF-8, where IMAP names it in modified UTF-7.
-        actions.push_str(&format!("    fileinto {};\r\n", sieve_str(&mailcraft_model::utf7::decode(&path))));
+        actions.push_str(&format!("    fileinto {};\r\n", sieve_str(&sammail_model::utf7::decode(&path))));
     }
     if rule.stop {
         actions.push_str("    stop;\r\n");
@@ -155,8 +155,8 @@ fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static
     Ok((test, actions, needs))
 }
 
-/// One condition as a Sieve test. Text is looked for as MailCraft does, anywhere in the header,
-/// in any case; none at all matches nothing (MailCraft's empty text matches no mail, Sieve's
+/// One condition as a Sieve test. Text is looked for as SamMail does, anywhere in the header,
+/// in any case; none at all matches nothing (SamMail's empty text matches no mail, Sieve's
 /// would match all).
 fn test(c: &Condition, cx: &Context, needs: &mut Vec<&'static str>) -> Result<String, String> {
     let contains = |headers: &[&str], t: &str| -> String {

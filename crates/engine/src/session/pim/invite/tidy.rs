@@ -102,7 +102,7 @@ impl Session {
     /// After a sync of an account's calendars (`sync`): the mail of answers the server now has
     /// goes out of the way; that of answers it refused (`sync.refused`: their meetings' uids)
     /// stays, unless its copy read again has the answer all the same.
-    pub(crate) fn tidy_after_sync(&mut self, account: &str, sync: &mailcraft_model::pim::DavSync) {
+    pub(crate) fn tidy_after_sync(&mut self, account: &str, sync: &sammail_model::pim::DavSync) {
         let (mine, rest): (Vec<WaitingTidy>, Vec<WaitingTidy>) =
             std::mem::take(&mut self.tidy_waiting).into_iter().partition(|w| w.account == account);
         self.tidy_waiting = rest;

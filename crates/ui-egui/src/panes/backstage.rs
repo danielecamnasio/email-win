@@ -7,7 +7,7 @@ use crate::menus::Choices as _;
 use std::collections::{HashMap, HashSet};
 
 use egui::{Margin, RichText, Sense, Ui, vec2};
-use mailcraft_engine::{AccountState, ReadingPane, Session, VacationState};
+use sammail_engine::{AccountState, ReadingPane, Session, VacationState};
 use serde_json::json;
 
 use crate::icons::{self, Icon};
@@ -87,7 +87,7 @@ fn whose<'a>(emails: &'a [String], name: &'a str) -> &'a str {
 
 /// The day of `at` (a certificate or key running out, say), as the interface writes dates.
 fn day_shown(s: &Session, at: i64) -> String {
-    crate::i18n::date(&mailcraft_engine::model::dates::day_text(at.saturating_add(i64::from(s.clock.offset)).div_euclid(86_400), &s.clock))
+    crate::i18n::date(&sammail_engine::model::dates::day_text(at.saturating_add(i64::from(s.clock.offset)).div_euclid(86_400), &s.clock))
 }
 
 /// What kind of account it is, for the picker.
@@ -173,13 +173,13 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                     }
                 }
             }
-            // Close MailCraft (the desktop app; a browser tab is closed by the browser): apart from
+            // Close SamMail (the desktop app; a browser tab is closed by the browser): apart from
             // the pages (it sat with Options and About).
             if st.has_files {
                 rail_divider(ui, &t);
             }
             if st.has_files && rail_item(ui, &t, Icon::Close, "Exit", false).clicked() {
-                // Exit ends MailCraft, where closing the window only hides it (issue #67).
+                // Exit ends SamMail, where closing the window only hides it (issue #67).
                 st.quit_wanted = true;
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }
@@ -455,7 +455,7 @@ fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<
             t,
             tl!("Open a data file"),
             Some(tl!(
-                "Bring in an Outlook data file (.pst, .ost) or a MailCraft one (.mailcraft). It opens as a mailbox of its own, with its folders, kept on this computer."
+                "Bring in an Outlook data file (.pst, .ost) or a SamMail one (.sammail). It opens as a mailbox of its own, with its folders, kept on this computer."
             )),
             |ui| {
                 let files: Vec<&str> = s.accounts.iter().filter(|a| a.is_data_file()).map(|a| a.config.email.as_str()).collect();
@@ -463,14 +463,14 @@ fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<
                 // A row named for what it opens, what's open now under it (the faint status was its
                 // only label, beside a second "Open…").
                 let now = open_now.as_deref().unwrap_or(tl!("No data file is open."));
-                setting_row(ui, t, true, name(t, tl!("Outlook or MailCraft data file")), Some(note(t, now)), |ui| {
+                setting_row(ui, t, true, name(t, tl!("Outlook or SamMail data file")), Some(note(t, now)), |ui| {
                     if ui.button(tl!("Open data file…")).clicked() {
                         acts.push(Action::OpenDataFile);
                     }
                 });
             },
         );
-        // Only where MailCraft keeps its mail in data files (not the sample mailbox's cache).
+        // Only where SamMail keeps its mail in data files (not the sample mailbox's cache).
         if s.store.as_ref().is_some_and(|st| st.data_files_dir().is_some()) {
             card(
                 ui,
@@ -480,7 +480,7 @@ fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<
                     "An empty data file on this computer: a mailbox of its own, with no server. Mail you move or copy into it is kept here, off the server."
                 )),
                 |ui| {
-                    setting_row(ui, t, true, name(t, tl!("MailCraft data file (.mailcraft)")), None, |ui| {
+                    setting_row(ui, t, true, name(t, tl!("SamMail data file (.sammail)")), None, |ui| {
                         if ui.button(tl!("New data file…")).clicked() {
                             acts.push(Action::NewDataFile);
                         }
@@ -580,7 +580,7 @@ fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<
             t,
             false,
             name(t, tl!("Import rules")),
-            Some(note(t, tl!("Add the rules from a file saved by MailCraft. A rule for an account this computer doesn't have comes in turned off."))),
+            Some(note(t, tl!("Add the rules from a file saved by SamMail. A rule for an account this computer doesn't have comes in turned off."))),
             |ui| {
                 if ui.button(tl!("Import…")).clicked() {
                     acts.push(Action::ImportRules);
@@ -594,7 +594,7 @@ fn open(s: &Session, t: &Tokens, ui: &mut Ui, b: &mut Backstage, acts: &mut Vec<
 /// updates itself, issue #386; else its installer for this system, or its page) and what's new
 /// in it. `update`: the download, once it's under way (its progress is said under the card).
 fn updates(s: &Session, t: &Tokens, (update, failed): (&UpdateState, Option<&str>), ui: &mut Ui, acts: &mut Vec<Action>) {
-    use mailcraft_engine::UpdateCheck;
+    use sammail_engine::UpdateCheck;
     if s.jmap_only {
         return;
     }
@@ -614,7 +614,7 @@ fn updates(s: &Session, t: &Tokens, (update, failed): (&UpdateState, Option<&str
             }
             UpdateCheck::Available(r) => {
                 let name = r.tag.trim_start_matches('v').to_string();
-                ui.label(RichText::new(tf!("MailCraft {version} is available.", version = name)).color(t.text).strong());
+                ui.label(RichText::new(tf!("SamMail {version} is available.", version = name)).color(t.text).strong());
                 let target = if r.download.is_empty() { r.page.clone() } else { r.download.clone() };
                 // On its way, or ready: said under the card, with Restart to update.
                 if *update == UpdateState::None && widgets::accent_button(ui, Icon::Download, "Download", t, true).clicked() {
@@ -641,7 +641,7 @@ fn about(
     ui: &mut Ui,
     acts: &mut Vec<Action>,
 ) {
-    heading(ui, t, "About MailCraft");
+    heading(ui, t, "About SamMail");
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
         ui.painter().rect_filled(r, 12.0, t.accent);
@@ -649,14 +649,14 @@ fn about(
         ui.add_space(10.0);
         crate::bidi::vertical(ui, |ui| {
             ui.label(
-                RichText::new(tf!("MailCraft {version}", version = env!("CARGO_PKG_VERSION")))
+                RichText::new(tf!("SamMail {version}", version = env!("CARGO_PKG_VERSION")))
                     .font(theme::semibold(crate::sizes::SUBTITLE))
                     .color(t.text),
             );
             ui.label(RichText::new(tl!("Free and open source · MIT OR Apache-2.0")).color(t.dim));
         });
     });
-    // The organisation that set MailCraft up here (issue #245), beside MailCraft's own name.
+    // The organisation that set SamMail up here (issue #245), beside SamMail's own name.
     if let Some(name) = &s.org.organisation {
         ui.add_space(10.0);
         ui.horizontal(|ui| {
@@ -681,7 +681,7 @@ fn about(
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new(tf!("MailCraft {version} is downloaded. It installs when you close MailCraft.", version = version)).color(t.text),
+                    RichText::new(tf!("SamMail {version} is downloaded. It installs when you close SamMail.", version = version)).color(t.text),
                 );
                 if widgets::accent_button(ui, Icon::Sync, "Restart to update", t, true).clicked() {
                     acts.push(Action::RestartToUpdate);
@@ -691,15 +691,15 @@ fn about(
         UpdateState::Downloading { version, done, total } => {
             ui.add_space(6.0);
             let percent = if *total > 0 { (done.saturating_mul(100) / total).min(100) } else { 0 };
-            ui.label(RichText::new(tf!("Downloading MailCraft {version}… {percent}%", version = version, percent = percent)).color(t.dim));
+            ui.label(RichText::new(tf!("Downloading SamMail {version}… {percent}%", version = version, percent = percent)).color(t.dim));
         }
         UpdateState::None => {}
     }
     ui.add_space(14.0);
-    card(ui, t, tl!("How MailCraft works"), None, |ui| {
+    card(ui, t, tl!("How SamMail works"), None, |ui| {
         for (i, line) in [
             "Local-first: mail is cached on this computer for fast offline search. Passwords stay in the system keychain.",
-            "MailCraft talks only to your own mail servers, over encrypted connections. Pictures from the web load only when you ask.",
+            "SamMail talks only to your own mail servers, over encrypted connections. Pictures from the web load only when you ask.",
             "Built in the open from the email standards: no code, icons or assets from other mail apps.",
         ]
         .into_iter()
@@ -716,7 +716,7 @@ fn about(
         }
         setting_row(ui, t, false, name(t, tl!("Source code and issues")), None, |ui| {
             if ui.button(tl!("Open on GitHub")).clicked() {
-                acts.push(Action::OpenUrl("https://github.com/ZIDAN44/mailcraft".into()));
+                acts.push(Action::OpenUrl("https://github.com/danielecamnasio/sammail".into()));
             }
         });
     });

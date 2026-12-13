@@ -179,7 +179,7 @@ pub struct CalEvent {
     /// Its categories (`CATEGORIES`), which colour it in the calendar as Outlook colours them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
-    /// Properties MailCraft doesn't read, kept as written (unfolded content lines).
+    /// Properties SamMail doesn't read, kept as written (unfolded content lines).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,
     /// The address to join it online, when the server gives one apart from its notes (Microsoft
@@ -187,7 +187,7 @@ pub struct CalEvent {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub join_url: String,
     /// The calendar's server leaves this meeting's invitations and answers to the program that
-    /// stores it (RFC 6638 `SCHEDULE-AGENT=CLIENT` on its organizer): MailCraft mails them.
+    /// stores it (RFC 6638 `SCHEDULE-AGENT=CLIENT` on its organizer): SamMail mails them.
     /// Written on the organizer and every guest in a server's copy ([`write_for_server`]), never
     /// in an invitation or a file.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -470,7 +470,7 @@ fn first_address(v: &str) -> String {
     first.get(..7).filter(|p| p.eq_ignore_ascii_case("mailto:")).map_or(first, |_| first.get(7..).unwrap_or("")).trim().to_string()
 }
 
-/// The most lines an event or a to-do keeps as written (`extra`): its properties MailCraft doesn't
+/// The most lines an event or a to-do keeps as written (`extra`): its properties SamMail doesn't
 /// read, and the components it holds. One that begins past it is left out whole.
 const EXTRA_MAX: usize = 200;
 
@@ -738,7 +738,7 @@ fn write_one(e: &CalEvent, now: i64, purpose: Purpose, out: &mut String) {
     if e.sequence > 0 {
         lines.push(format!("SEQUENCE:{}", e.sequence));
     }
-    // The rooms of the user's own meeting are the server's to book (issue #293), MailCraft
+    // The rooms of the user's own meeting are the server's to book (issue #293), SamMail
     // inviting the people: their lines go without SCHEDULE-AGENT=CLIENT, and the organizer's too
     // (Stalwart books no room under a CLIENT organizer).
     let rooms_by_server = client && !is_guest_copy(e) && e.attendees.iter().any(Attendee::is_room);
@@ -774,7 +774,7 @@ pub fn write_calendar(events: &[CalEvent], tasks: &[crate::pim::Task], now: i64)
 }
 
 /// A CalDAV server's copy of these events: as [`write`] stores them, with who schedules them
-/// (`SCHEDULE-AGENT=CLIENT` on the organizer and every guest of a meeting MailCraft schedules)
+/// (`SCHEDULE-AGENT=CLIENT` on the organizer and every guest of a meeting SamMail schedules)
 /// and the mark of a guest's own copy ([`mark_guest_copy`]).
 pub fn write_for_server(events: &[CalEvent], now: i64) -> String {
     write_all(events, None, now, Purpose::Server)
@@ -789,7 +789,7 @@ fn write_all(events: &[CalEvent], method: Option<&str>, now: i64, purpose: Purpo
 /// A calendar file's beginning, its zones and these events, folded; what's left is its end.
 fn write_events(events: &[CalEvent], method: Option<&str>, now: i64, purpose: Purpose) -> String {
     let mut out = String::new();
-    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MailCraft//MailCraft//EN", "CALSCALE:GREGORIAN"] {
+    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SamMail//SamMail//EN", "CALSCALE:GREGORIAN"] {
         fold(l, &mut out);
     }
     if let Some(m) = method {

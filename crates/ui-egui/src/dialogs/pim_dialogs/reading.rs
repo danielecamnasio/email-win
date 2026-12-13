@@ -225,13 +225,13 @@ pub(super) fn answer_text(partstat: &str) -> &'static str {
 
 /// The user's own answer among a meeting's guests (`""`: they aren't one), `mine` their
 /// addresses in lower case.
-pub(super) fn my_answer(mine: &[String], e: &mailcraft_engine::model::ical::CalEvent) -> String {
+pub(super) fn my_answer(mine: &[String], e: &sammail_engine::model::ical::CalEvent) -> String {
     e.attendees.iter().find(|a| mine.contains(&a.email.to_ascii_lowercase())).map(|a| a.partstat.to_ascii_uppercase()).unwrap_or_default()
 }
 
 /// The user's own place among a meeting's guests (their address there; `""`: they aren't one),
 /// `mine` their addresses in lower case.
-pub(super) fn my_place(mine: &[String], e: &mailcraft_engine::model::ical::CalEvent) -> String {
+pub(super) fn my_place(mine: &[String], e: &sammail_engine::model::ical::CalEvent) -> String {
     e.attendees.iter().find(|a| mine.contains(&a.email.to_ascii_lowercase())).map(|a| a.email.clone()).unwrap_or_default()
 }
 

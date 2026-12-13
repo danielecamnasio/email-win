@@ -19,7 +19,7 @@ impl MailApp {
     /// for the box beside the tabs has it on a row of its own under them.
     ///
     /// On Windows, Linux and the BSDs it is also the window's title bar ([`Services::own_title_bar`]): its free space
-    /// drags the window, MailCraft's mark is at its start and the window's buttons at its end.
+    /// drags the window, SamMail's mark is at its start and the window's buttons at its end.
     pub(crate) fn top_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let own = self.services.own_title_bar();
         let inner = ui.max_rect();
@@ -107,14 +107,14 @@ impl MailApp {
                         // An id of its own, as the mail's (issue #158): the bar's tabs before it change.
                         let resp = ui.add(
                             crate::widgets::line_edit(query)
-                                .id(egui::Id::unique(("mailcraft-module-search", module as u8)))
+                                .id(egui::Id::unique(("sammail-module-search", module as u8)))
                                 .hint_text(hint)
                                 .frame(egui::Frame::NONE)
                                 .desired_width(search_w - 60.0)
                                 .text_color(t.text),
                         );
                         #[cfg(test)]
-                        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("mailcraft-top-search-input-rect"), resp.rect));
+                        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("sammail-top-search-input-rect"), resp.rect));
                         // Asked for again (Ctrl+E): the query selected, so what's typed replaces it.
                         crate::look::fields::focus_selecting_all(ui, &resp, query, &mut focus);
                         if !query.is_empty() && widgets::tiny_icon_button(ui, Icon::Close, "Clear search", &t).clicked() {

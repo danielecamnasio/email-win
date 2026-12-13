@@ -610,7 +610,7 @@ Today
 Calendars and contacts
 riley@studio.example (sample) | SO
 Works for me. I'll book the small screening room from 2 pm and set up the projector. /  / Sam
-Inbox | 2 | MailCraft looks for your calendars and contacts on your mail provider's server. If it can't find them, give the addresses from your provider's help pages; leave one empty to keep looking for it.
+Inbox | 2 | SamMail looks for your calendars and contacts on your mail provider's server. If it can't find them, give the addresses from your provider's help pages; leave one empty to keep looking for it.
 Zoe Park
 ZP
 Storyboard review on Thursday | Calendar server (CalDAV)
@@ -653,7 +653,7 @@ Storyboard review on Thursday
 PS
 Junk Email | 1
 Remove account?
-Yesterday | x will be removed from MailCraft.
+Yesterday | x will be removed from SamMail.
 Ana Lima | Remove | Cancel
 AL
 Sound mix, version 3
@@ -722,7 +722,7 @@ Ana Lima
 AL
 Sound mix, version 3 | 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D / 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D
 Search Folders
-MailCraft asks again if the server shows another certificate.
+SamMail asks again if the server shows another certificate.
 Last week
 Trust this certificate | Cancel
 CG
@@ -756,7 +756,7 @@ AL | Valid | Tue 2023-11-14 to Sun 2030-03-17
 Sound mix, version 3
 Search Folders | Certificate fingerprint (SHA-256)
 Last week | 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D / 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D
-MailCraft asks again if the server shows another certificate.
+SamMail asks again if the server shows another certificate.
 CG
 Whoever runs it may give you its certificate as a file instead: Server settings › Trust a certificate file…
 Trust this certificate | Cancel
@@ -785,7 +785,7 @@ ZP
 Storyboard review on Thursday
 Looking up the server settings…
 PS
-Junk Email | 1 | Outlook.com, Hotmail and Live addresses only connect with Sign in with Microsoft: Microsoft no longer accepts passwords from mail apps. This copy of MailCraft wasn't built with Microsoft sign-in, so it can't add this account.
+Junk Email | 1 | Outlook.com, Hotmail and Live addresses only connect with Sign in with Microsoft: Microsoft no longer accepts passwords from mail apps. This copy of SamMail wasn't built with Microsoft sign-in, so it can't add this account.
 Server settings
 Yesterday
 Ana Lima | Mail server
@@ -932,7 +932,7 @@ PS | Import certificate
 Junk Email | 1
 The password riley.p12 was saved with:
 Yesterday
-Ana Lima | Its private key is kept in the system's keychain, not in MailCraft's files.
+Ana Lima | Its private key is kept in the system's keychain, not in SamMail's files.
 AL
 Sound mix, version 3
 Search Folders | Import | Cancel
@@ -963,7 +963,7 @@ Junk Email | 1
 Your certificate's password, to use it in this browser until the page is closed:
 Yesterday
 Ana Lima
-AL | Its private key is kept in the system's keychain, not in MailCraft's files.
+AL | Its private key is kept in the system's keychain, not in SamMail's files.
 Sound mix, version 3
 Search Folders
 Unlock | Cancel
@@ -1101,7 +1101,7 @@ Ana Lima
 AL
 Sound mix, version 3 | Move old mail to this file
 Search Folders
-C:\Users\riley\Documents\MailCraft Files\archive.pst | Browse…
+C:\Users\riley\Documents\SamMail Files\archive.pst | Browse…
 Last week
 Delete old mail for good
 CG
@@ -1157,9 +1157,9 @@ ZP
 Storyboard review on Thursday
 PS | Restore from backup
 Junk Email | 1
-MailCraft backup 2026-11-13.mailcraft-backup
+SamMail backup 2026-11-13.sammail-backup
 Yesterday
-This takes the place of everything MailCraft keeps in this browser now: its accounts, their settings and their mail. Each account's password is asked for again.
+This takes the place of everything SamMail keeps in this browser now: its accounts, their settings and their mail. Each account's password is asked for again.
 Ana Lima
 AL
 Sound mix, version 3
@@ -1193,7 +1193,7 @@ Passphrase
 Yesterday
 Leave it empty if ana-secret.asc has none.
 Ana Lima
-AL | Its secret part is kept in the system's keychain, not in MailCraft's files; the passphrase isn't kept.
+AL | Its secret part is kept in the system's keychain, not in SamMail's files; the passphrase isn't kept.
 Sound mix, version 3
 Search Folders
 Import | Cancel
@@ -1905,12 +1905,12 @@ Inbox | 2
 Zoe Park
 ZP
 Storyboard review on Thursday
-Close MailCraft?
+Close SamMail?
 PS
 Junk Email | 1
-Messages still being sent: 1. They may not go if MailCraft closes now: wait a moment, or close anyway.
+Messages still being sent: 1. They may not go if SamMail closes now: wait a moment, or close anyway.
 Yesterday
-These are held in memory only, as their accounts are online only, and are lost if MailCraft closes now: Messages waiting to be sent: 1; Changes not yet on the server: 2. Connect and send them first (Send / Receive), or close anyway.
+These are held in memory only, as their accounts are online only, and are lost if SamMail closes now: Messages waiting to be sent: 1; Changes not yet on the server: 2. Connect and send them first (Send / Receive), or close anyway.
 Ana Lima
 AL
 Sound mix, version 3
@@ -1966,13 +1966,13 @@ Zoe Park
 ZP
 Storyboard review on Thursday
 PS
-Junk Email | 1 | Close MailCraft?
-MailCraft is importing C:\Users\riley\Documents\Outlook Files\riley.pst (42%). If you close it now, the import goes on the next time you open MailCraft.
+Junk Email | 1 | Close SamMail?
+SamMail is importing C:\Users\riley\Documents\Outlook Files\riley.pst (42%). If you close it now, the import goes on the next time you open SamMail.
 Yesterday
 Ana Lima
 AL
 Sound mix, version 3
-Close MailCraft | Keep importing
+Close SamMail | Keep importing
 Search Folders
 Last week
 CG
@@ -2025,7 +2025,7 @@ ZP
 Storyboard review on Thursday
 PS | Compact riley@studio.example before closing?
 Junk Email | 1
-It has about 0 B to give back, but that takes about 40 s, longer than MailCraft waits as it closes. Meanwhile nothing of this account can be opened.
+It has about 0 B to give back, but that takes about 40 s, longer than SamMail waits as it closes. Meanwhile nothing of this account can be opened.
 Yesterday
 Ana Lima | You can also compact it later from File › Info, or turn this off in File › Options.
 AL
@@ -2845,7 +2845,7 @@ Last week
 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D / 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D 0A1B 2C3D
 CG
 Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work.
-MailCraft asks again if the server shows another certificate.
+SamMail asks again if the server shows another certificate.
 Trust this certificate | Cancel
 JW
 Two weeks ago
@@ -2882,7 +2882,7 @@ AL
 Sound mix, version 3
 Nothing answered at mail.studio.example on port 993: check the port.
 Search Folders
-A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.
+A server didn't answer as expected. Check the settings, or go on anyway: SamMail keeps trying to connect.
 Last week
 Sign in with | Automatic
 CG
@@ -3021,7 +3021,7 @@ Use your mail service's server?
 Last week
 The certificate mail.studio.example shows is made out to *.mailhost.example, mailhost.example, not to mail.studio.example. A mail service may run your domain's mail on servers of its own names, but someone between you and the server could show such a certificate too.
 CG
-JW | Your mail service gives imap.mailhost.example, smtp.mailhost.example for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.
+JW | Your mail service gives imap.mailhost.example, smtp.mailhost.example for this, which the certificate is made out to. SamMail can use that instead, checked as usual: nothing needs trusting.
 Two weeks ago | Use your mail service's server
 SO
 Only calendars and contacts, with no email?

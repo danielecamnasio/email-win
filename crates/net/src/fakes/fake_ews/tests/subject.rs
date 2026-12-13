@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::job::Secret;
-use mailcraft_model::{Event, Job, Op, SyncStatus};
-use mailcraft_store::Store;
+use sammail_model::job::Secret;
+use sammail_model::{Event, Job, Op, SyncStatus};
+use sammail_store::Store;
 
 use super::*;
 use crate::waiting::{eventually, until};
@@ -22,14 +22,14 @@ fn a_subject_changes_in_place() {
     pool.submit(Job::Start { account: super::account("a1", &server.url), password: Some(Secret(PASSWORD.into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
     let key = store.load_folder("a1", "INBOX").unwrap().messages[0].key.clone();
-    let on_server = || mailcraft_mime::parse(&data.lock().unwrap().items.iter().find(|i| i.id == id).unwrap().raw).unwrap().subject;
+    let on_server = || sammail_mime::parse(&data.lock().unwrap().items.iter().find(|i| i.id == id).unwrap().raw).unwrap().subject;
     let subject = "[Paid] Invoice & <receipt>";
     pool.submit(Job::Apply { account: "a1".into(), op: Op::SetSubject { key: key.clone(), subject: subject.into(), was: "Invoice".into() } });
     eventually("changed on the server", || on_server() == subject);
     eventually("every change sent", || store.load_ops("a1").is_ok_and(|ops| ops.is_empty()));
     assert_eq!(store.load_folder("a1", "INBOX").unwrap().find(key.uid).map(|m| m.subject.clone()).as_deref(), Some(subject), "the same key");
     // Its source kept here says it too (opened, replied to, it's read here).
-    let here = || store.read_body(&key).and_then(|raw| mailcraft_mime::parse(&raw)).map(|p| p.subject);
+    let here = || store.read_body(&key).and_then(|raw| sammail_mime::parse(&raw)).map(|p| p.subject);
     eventually("its source here says it", || here().as_deref() == Some(subject));
     // Longer than Exchange keeps: cut there.
     let long = "y".repeat(300);

@@ -2,8 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use mailcraft_model::job::{Secret, Vacation};
-use mailcraft_model::{AccountConfig, Event, Job, SyncStatus};
+use sammail_model::job::{Secret, Vacation};
+use sammail_model::{AccountConfig, Event, Job, SyncStatus};
 
 use super::*;
 use crate::fakes::exchange_e2e::{Exchange, OnServer, an_exchange_account_end_to_end};
@@ -119,8 +119,8 @@ fn mail(subject: &str, id: &str) -> Vec<u8> {
 /// and deleted there, not in this mailbox), read-only when they don't.
 #[test]
 fn other_peoples_calendars_are_written_where_allowed() {
-    use mailcraft_model::ical::CalEvent;
-    use mailcraft_model::pim::{Pim, StoredEvent, Tombstone, shared_calendar_id};
+    use sammail_model::ical::CalEvent;
+    use sammail_model::pim::{Pim, StoredEvent, Tombstone, shared_calendar_id};
     let mut d = Data { others: vec![("ana@contoso.example".into(), true), ("ben@contoso.example".into(), false)], ..Default::default() };
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));
@@ -170,9 +170,9 @@ fn other_peoples_calendars_are_written_where_allowed() {
 
 #[test]
 fn exchange_calendars_and_contacts_sync_both_ways() {
-    use mailcraft_model::ical::CalEvent;
-    use mailcraft_model::pim::{LOCAL, Pim, StoredCard, StoredEvent, Tombstone};
-    use mailcraft_model::vcard::{Card, Typed};
+    use sammail_model::ical::CalEvent;
+    use sammail_model::pim::{LOCAL, Pim, StoredCard, StoredEvent, Tombstone};
+    use sammail_model::vcard::{Card, Typed};
     let mut d = Data::default();
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));
@@ -235,7 +235,7 @@ fn exchange_calendars_have_the_colours_given_them_in_outlook() {
     d.colors.push(("CAL2".into(), "#ff8c00".into()));
     let server = serve(d);
     let c = crate::graph::Client::connect(&server.base, TOKEN).unwrap();
-    let sync = crate::graph_pim::sync(&c, &mailcraft_model::pim::Pim::default(), 1_792_000_000).unwrap();
+    let sync = crate::graph_pim::sync(&c, &sammail_model::pim::Pim::default(), 1_792_000_000).unwrap();
     let colours: Vec<_> = sync.calendars.unwrap().into_iter().map(|c| (c.id, c.server_color)).collect();
     assert_eq!(colours, [("CAL1".to_string(), None), ("CAL2".to_string(), Some([0xFF, 0x8C, 0x00]))]);
 }
@@ -383,7 +383,7 @@ impl Exchange for Server {
     fn replies_are(&self, _: &Vacation) {
         assert_eq!(self.data.lock().unwrap().replies["scheduledEndDateTime"]["dateTime"], "2026-10-20T23:59:59");
     }
-    fn work_time(&self) -> Option<mailcraft_model::pim::work_hours::WorkHours> {
+    fn work_time(&self) -> Option<sammail_model::pim::work_hours::WorkHours> {
         crate::exchange::work_time::from_graph(&self.data.lock().unwrap().own_hours)
     }
     fn at_the_end(&self) {
@@ -427,14 +427,14 @@ fn a_message_with_files_comes_as_its_text_first() {
     assert!(m.has_attachments && !store.has_body(&m.key), "not downloaded ahead");
     let key = m.key.clone();
     pool.submit(Job::FetchBody { key: key.clone() });
-    let seen = until(&pool, "the whole of it", |e| matches!(e, Event::Body { key: k, raw } if *k == key && !mailcraft_mime::is_text_first(raw)));
+    let seen = until(&pool, "the whole of it", |e| matches!(e, Event::Body { key: k, raw } if *k == key && !sammail_mime::is_text_first(raw)));
     let first = seen.iter().find_map(|e| match e {
         Event::Body { key: k, raw } if *k == key => Some(raw.clone()),
         _ => None,
     });
     let first = first.unwrap();
-    assert!(mailcraft_mime::is_text_first(&first), "its text first");
-    let p = mailcraft_mime::parse(&first).unwrap();
+    assert!(sammail_mime::is_text_first(&first), "its text first");
+    let p = sammail_mime::parse(&first).unwrap();
     assert!(p.text.contains("The notes, to read now."), "{}", p.text);
     assert_eq!(p.attachments.iter().map(|a| (a.name.as_str(), a.size)).collect::<Vec<_>>(), [("reel.mov", big.len())]);
     assert!(first.len() < 4096, "no bytes of the file: {}", first.len());
@@ -447,8 +447,8 @@ fn a_message_with_files_comes_as_its_text_first() {
 /// `sensitivity` and `showAs`, read back so, and a change of both is sent and kept.
 #[test]
 fn private_and_show_as_go_to_graph_and_back() {
-    use mailcraft_model::ical::{CalEvent, Privacy, ShowAs, privacy, set_privacy, set_show_as, show_as};
-    use mailcraft_model::pim::{LOCAL, Pim, StoredEvent};
+    use sammail_model::ical::{CalEvent, Privacy, ShowAs, privacy, set_privacy, set_show_as, show_as};
+    use sammail_model::pim::{LOCAL, Pim, StoredEvent};
     let mut d = Data::default();
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));
@@ -485,8 +485,8 @@ fn private_and_show_as_go_to_graph_and_back() {
 /// its place and notes once.
 #[test]
 fn private_show_as_and_a_meeting_together_through_graph() {
-    use mailcraft_model::ical::{CalEvent, MeetingLabels, MeetingRoom, Privacy, ShowAs, privacy, set_privacy, set_show_as, show_as};
-    use mailcraft_model::pim::{LOCAL, Pim, StoredEvent};
+    use sammail_model::ical::{CalEvent, MeetingLabels, MeetingRoom, Privacy, ShowAs, privacy, set_privacy, set_show_as, show_as};
+    use sammail_model::pim::{LOCAL, Pim, StoredEvent};
     let mut d = Data::default();
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));
@@ -524,7 +524,7 @@ fn private_show_as_and_a_meeting_together_through_graph() {
 /// instances) until its time; one whose event is gone is dropped. Each is said answered.
 #[test]
 fn reminders_answered_here_are_answered_on_graph() {
-    use mailcraft_model::pim::{Pim, ReminderAnswer};
+    use sammail_model::pim::{Pim, ReminderAnswer};
     let mut d = Data::default();
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));
@@ -625,7 +625,7 @@ fn automatic_replies_keep_their_times_and_formatting_when_saved() {
 /// the event were gone. One for something no longer there (404) is done.
 #[test]
 fn a_refused_delete_is_said_and_kept() {
-    use mailcraft_model::pim::{Pim, Tombstone, shared_calendar_id};
+    use sammail_model::pim::{Pim, Tombstone, shared_calendar_id};
     let mut d = Data { others: vec![("ben@contoso.example".into(), false)], ..Default::default() };
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));
@@ -654,7 +654,7 @@ fn a_refused_delete_is_said_and_kept() {
 /// refused for want of rights (403) stays, as it may be allowed later.
 #[test]
 fn a_delete_of_an_id_that_isnt_one_is_said_once() {
-    use mailcraft_model::pim::{Pim, Tombstone, shared_calendar_id};
+    use sammail_model::pim::{Pim, Tombstone, shared_calendar_id};
     let mut d = Data { others: vec![("ben@contoso.example".into(), false)], ..Default::default() };
     d.folder("Inbox", None, Some("inbox"));
     d.calendars.push(("CAL1".into(), "Calendar".into()));

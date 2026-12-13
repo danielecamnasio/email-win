@@ -1,5 +1,5 @@
-//! A message handed over to MailCraft: its files copied to a folder MailCraft clears, and MailCraft
-//! started with them (`mailcraft.exe --attach mailto:… FILE…`, `apps/mailcraft/src/startup/args.rs`).
+//! A message handed over to SamMail: its files copied to a folder SamMail clears, and SamMail
+//! started with them (`sammail.exe --attach mailto:… FILE…`, `apps/sammail/src/startup/args.rs`).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -9,20 +9,20 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use crate::Answer;
 use crate::message::{File, Message};
 
-/// MailCraft's key among the computer's mail apps. The user's own is looked at before the
+/// SamMail's key among the computer's mail apps. The user's own is looked at before the
 /// computer's, as Windows does to find this DLL.
-const CLIENT: &str = r"Software\Clients\Mail\MailCraft";
-/// Its value with MailCraft's program file.
+const CLIENT: &str = r"Software\Clients\Mail\SamMail";
+/// Its value with SamMail's program file.
 const PROGRAM: &str = "Program";
-/// The folder the files go in, in the user's temporary folder: one of those MailCraft clears as it
+/// The folder the files go in, in the user's temporary folder: one of those SamMail clears as it
 /// closes and starts (`scratch_dir("send")`, `SCRATCH` in the store).
-const FOLDER: &str = "mailcraft-send";
+const FOLDER: &str = "sammail-send";
 /// Longest command line: Windows takes 32,767 letters, some kept for the quotes.
 const MAX_LINE: usize = 31_000;
 /// Longest name a copy is given.
 const MAX_NAME: usize = 120;
 
-/// Start MailCraft on a new message like `m`.
+/// Start SamMail on a new message like `m`.
 pub(crate) fn send(m: &Message) -> Result<(), Answer> {
     let program = program().ok_or(Answer::Failure)?;
     let link = link(m);
@@ -37,7 +37,7 @@ pub(crate) fn send(m: &Message) -> Result<(), Answer> {
     } else {
         let mut c = Command::new(&program);
         c.arg("--attach").arg(&link).args(&files).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-        // Not the program's folder, which MailCraft would hold for as long as it runs.
+        // Not the program's folder, which SamMail would hold for as long as it runs.
         if let Some(own) = program.parent() {
             c.current_dir(own);
         }
@@ -49,7 +49,7 @@ pub(crate) fn send(m: &Message) -> Result<(), Answer> {
     started
 }
 
-/// MailCraft's program file, as the installer registered it.
+/// SamMail's program file, as the installer registered it.
 fn program() -> Option<PathBuf> {
     [windows_registry::CURRENT_USER, windows_registry::LOCAL_MACHINE]
         .into_iter()
@@ -108,7 +108,7 @@ fn copy_one(f: &File, folder: &Path) -> Result<PathBuf, Answer> {
     let mut from = std::fs::File::open(&f.path).map_err(|_| Answer::FileOpenFailure)?;
     let own = own_folder(folder).ok_or(Answer::Failure)?;
     let to = own.join(name(f));
-    // Written afresh, not copied with its date: MailCraft clears the folder by how old a file is,
+    // Written afresh, not copied with its date: SamMail clears the folder by how old a file is,
     // and a document last saved yesterday would go before it was attached.
     let copied = std::fs::File::create_new(&to).and_then(|mut t| std::io::copy(&mut from, &mut t));
     if copied.is_err() {
@@ -204,7 +204,7 @@ mod tests {
     /// is left when one of them can't be copied.
     #[test]
     fn files_are_copied_before_the_program_deletes_them() {
-        let dir = std::env::temp_dir().join(format!("mailcraft-mapi-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sammail-mapi-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (doc, folder) = (dir.join("doc.tmp"), dir.join("send"));
         std::fs::write(&doc, "budget").unwrap();

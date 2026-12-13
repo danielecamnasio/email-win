@@ -74,7 +74,7 @@ fn mail_item(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: &mut V
             }
         }
         "mail.junk" => {
-            let in_junk = s.view_role() == Some(mailcraft_engine::model::FolderRole::Junk);
+            let in_junk = s.view_role() == Some(sammail_engine::model::FolderRole::Junk);
             let (jid, jl) = if in_junk { ("mail.notJunk", "Not junk") } else { ("mail.junk", "Report junk") };
             if widgets::tool_button(ui, Icon::Junk, jl, &t, enabled(s, jid)).clicked() {
                 acts.push(Action::Run(jid, json!({})));
@@ -133,7 +133,7 @@ fn mail_item(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: &mut V
             let r = widgets::split_arrow(ui, "More ways to mark mail read", &t);
             crate::menus::drop_down(&r).show(|ui| {
                 let all = match &s.view {
-                    mailcraft_engine::View::Folder { account, folder } => {
+                    sammail_engine::View::Folder { account, folder } => {
                         let name = s.folder(account, folder).map_or_else(|| folder.clone(), crate::i18n::folder);
                         tf!("Mark all in {folder} as read", folder = name)
                     }
@@ -171,7 +171,7 @@ fn mail_item(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: &mut V
             // Show only some mail, as Outlook's Filter Email.
             let r = widgets::menu_tool_button(ui, Icon::Funnel, "Filter", &t, true);
             crate::menus::drop_down(&r).show(|ui| {
-                for f in mailcraft_engine::ListFilter::EVERY {
+                for f in sammail_engine::ListFilter::EVERY {
                     if ui.selectable_label(s.filter == f, tl!(f.label())).clicked() {
                         acts.push(Action::Run("list.filter", json!({"value": f.code()})));
                         ui.close();
@@ -347,9 +347,9 @@ pub(super) fn ribbon_view(ui: &mut Ui, s: &Session, t: Tokens, dark: Option<bool
     let r = widgets::menu_tool_button(ui, Icon::Compact, "Folder density", &t, true).on_hover_text(tl!("How tightly the folder pane's folders sit"));
     crate::menus::drop_down(&r).show(|ui| {
         for (d, label) in [
-            (mailcraft_engine::FolderDensity::Spacious, "Spacious"),
-            (mailcraft_engine::FolderDensity::Medium, "Medium"),
-            (mailcraft_engine::FolderDensity::Compact, "Compact"),
+            (sammail_engine::FolderDensity::Spacious, "Spacious"),
+            (sammail_engine::FolderDensity::Medium, "Medium"),
+            (sammail_engine::FolderDensity::Compact, "Compact"),
         ] {
             if ui.selectable_label(s.prefs.folder_density == d, tl!(label)).clicked() {
                 acts.push(Action::Run("view.folderDensity", json!({"value": d.code()})));

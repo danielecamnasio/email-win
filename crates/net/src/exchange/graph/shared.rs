@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use mailcraft_model::FolderRole;
+use sammail_model::FolderRole;
 
 use super::*;
 
@@ -151,7 +151,7 @@ impl Client {
         if role_of.is_empty()
             && batched.iter().any(|(s, b)| *s == 403 && b.pointer("/error/code").and_then(Value::as_str) == Some("ErrorAccessDenied"))
         {
-            return Err(NetError::No(mailcraft_model::SHARED_MAILBOX_REFUSED.into()));
+            return Err(NetError::No(sammail_model::SHARED_MAILBOX_REFUSED.into()));
         }
         let skip: Vec<String> = bodies.iter().skip(roles.len()).filter_map(id).collect();
         let root = bodies.first().and_then(Option::as_ref).and_then(|b| b.get("parentFolderId").and_then(Value::as_str)).map(str::to_string);
@@ -174,7 +174,7 @@ impl Client {
                 }
                 Ok(theirs) => {
                     log::info!("shared mailbox {}: no folders ({} came back)", address, theirs.len());
-                    refused.push((address, mailcraft_model::SHARED_MAILBOX_EMPTY.to_string()));
+                    refused.push((address, sammail_model::SHARED_MAILBOX_EMPTY.to_string()));
                 }
                 Err(e) => {
                     log::warn!("shared mailbox {}: {e}", address);

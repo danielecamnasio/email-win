@@ -12,14 +12,14 @@ use crate::memory::{self, Text};
 
 /// As wide as an address in this program.
 const WIDE: usize = size_of::<usize>();
-/// Most files taken, as many as MailCraft attaches from one start (`MAX_ATTACHED`, `args.rs`).
+/// Most files taken, as many as SamMail attaches from one start (`MAX_ATTACHED`, `args.rs`).
 const MAX_FILES: usize = 100;
 /// Most recipients taken.
 const MAX_PEOPLE: usize = 1000;
-/// Longest text read, in bytes; a longer one wouldn't fit MailCraft's command line either.
+/// Longest text read, in bytes; a longer one wouldn't fit SamMail's command line either.
 const MAX_TEXT: usize = 1 << 17;
 
-/// A message to write in MailCraft.
+/// A message to write in SamMail.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Message {
     /// The addresses (or the names, where a program gives no address) by `to`, `cc` and `bcc`.
@@ -107,7 +107,7 @@ impl Record {
     }
 }
 
-/// Who a recipient is, as MailCraft's To takes one: the address without its kind (`SMTP:`), or the
+/// Who a recipient is, as SamMail's To takes one: the address without its kind (`SMTP:`), or the
 /// name where there's no address. A comma would make two of one.
 fn person(address: &str, name: &str) -> String {
     let who = if address.trim().is_empty() { name } else { address }.trim();

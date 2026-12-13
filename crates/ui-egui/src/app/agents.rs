@@ -1,4 +1,4 @@
-//! AI agents in the open window (issue #255): what MailCraft's MCP server asks of it, over the
+//! AI agents in the open window (issue #255): what SamMail's MCP server asks of it, over the
 //! control channel the desktop app serves while the user lets agents in (File › Options › AI
 //! agents). What reads (the agents' tools, the commands there are, what the window shows) is
 //! answered at once and changes nothing. A command waits for the user, in a small window of its
@@ -104,7 +104,7 @@ struct Settling {
 }
 
 /// A reply's error, refused because agents are off.
-pub const AGENTS_OFF: &str = "AI agents are turned off in MailCraft: File › Options › AI agents › Let AI agents use MailCraft";
+pub const AGENTS_OFF: &str = "AI agents are turned off in SamMail: File › Options › AI agents › Let AI agents use SamMail";
 
 impl MailApp {
     /// Answer a request an agent sent the window: `method` with `params`, as the control channel
@@ -180,11 +180,11 @@ impl MailApp {
 
     /// Whether agents run `command` with `params` without the window asking first: always
     /// allowed on its own, or every command is, and it isn't one still asked about
-    /// ([`mailcraft_engine::CommandSpec::asks`]). Without `params`, one that may be is taken as
+    /// ([`sammail_engine::CommandSpec::asks`]). Without `params`, one that may be is taken as
     /// being.
     fn agent_runs_unasked(&self, command: &str, params: Option<&Value>) -> bool {
         let s = &self.session;
-        let asks = |c: &mailcraft_engine::CommandSpec| c.asks.is_some_and(|f| params.is_none_or(|v| f(s, v)));
+        let asks = |c: &sammail_engine::CommandSpec| c.asks.is_some_and(|f| params.is_none_or(|v| f(s, v)));
         s.prefs.agents_always.iter().any(|c| c == command) || (s.prefs.agents_always_all && s.registry().get(command).is_some_and(|c| !asks(c)))
     }
 
@@ -195,7 +195,7 @@ impl MailApp {
     fn agent_gate(&self, command: &str, params: &Value) -> Result<&'static str, String> {
         let label = self.session.agent_may_run(command, params)?;
         if self.agent_window_shows_kept() {
-            return Err("MailCraft's window shows an account kept from AI agents: no command of theirs runs while it does".into());
+            return Err("SamMail's window shows an account kept from AI agents: no command of theirs runs while it does".into());
         }
         Ok(label)
     }
@@ -208,8 +208,8 @@ impl MailApp {
             return false;
         }
         let view = match &s.view {
-            mailcraft_engine::View::Folder { account, .. } => !s.agent_sees(account),
-            mailcraft_engine::View::Empty => false,
+            sammail_engine::View::Folder { account, .. } => !s.agent_sees(account),
+            sammail_engine::View::Empty => false,
             _ => true,
         };
         view || s.selection.iter().any(|k| !s.agent_sees(&k.account))
@@ -396,8 +396,8 @@ impl MailApp {
         json!({
             "module": s.module,
             "view": match &s.view {
-                mailcraft_engine::View::Folder { account, .. } if !s.agent_sees(account) => Value::Null,
-                mailcraft_engine::View::Folder { account, folder } => json!({"account": account, "folder": folder}),
+                sammail_engine::View::Folder { account, .. } if !s.agent_sees(account) => Value::Null,
+                sammail_engine::View::Folder { account, folder } => json!({"account": account, "folder": folder}),
                 other => json!(format!("{other:?}")),
             },
             "search": s.search.as_ref().map(|(q, _)| q.clone()),
@@ -422,7 +422,7 @@ impl MailApp {
         self.agents_recheck();
         let Some(ask) = self.ui.agents.asks.first().cloned() else { return };
         // Easy to miss behind the agent's own window (issue #255: calls timed out waiting): each
-        // ask, as it comes up, brings MailCraft forward and is said in a notification.
+        // ask, as it comes up, brings SamMail forward and is said in a notification.
         if ask.ticket != self.ui.agents.announced {
             self.ui.agents.announced = ask.ticket;
             if self.ui.in_tray {
@@ -491,7 +491,7 @@ impl MailApp {
     fn described(&self, params: &Value) -> Vec<String> {
         let s = &self.session;
         let text = |k: &str| params.get(k).and_then(Value::as_str).map(str::trim).filter(|v| !v.is_empty());
-        let when = |t: i64| crate::i18n::date(&mailcraft_engine::model::dates::full_time(t, &s.clock));
+        let when = |t: i64| crate::i18n::date(&sammail_engine::model::dates::full_time(t, &s.clock));
         let mut out = Vec::new();
         if let Some(uid) = text("uid") {
             if let Some((_, e)) = s.find_event(uid) {
@@ -505,7 +505,7 @@ impl MailApp {
         }
         let keys = params.get("keys").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
         for k in text("key").into_iter().chain(keys).take(5) {
-            if let Some(m) = mailcraft_engine::model::MessageKey::from_id(k).and_then(|k| s.summary(&k)) {
+            if let Some(m) = sammail_engine::model::MessageKey::from_id(k).and_then(|k| s.summary(&k)) {
                 let from = if m.from.name.is_empty() { m.from.email.as_str() } else { m.from.name.as_str() };
                 out.push(tf!("Message: “{subject}”, from {from}", subject = m.subject, from = from));
             }

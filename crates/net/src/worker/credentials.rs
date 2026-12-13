@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use mailcraft_model::AccountConfig;
+use sammail_model::AccountConfig;
 
 #[cfg(test)]
 mod tests;
@@ -95,7 +95,7 @@ impl super::Sink {
         let message = format!("{what} could not be saved in the keychain: {error}");
         // In the log too: a notice alone was gone by the time the next start asked again (#260).
         log::warn!("{account}: {message}");
-        self.emit(mailcraft_model::job::Event::Notice { account: account.to_string(), message });
+        self.emit(sammail_model::job::Event::Notice { account: account.to_string(), message });
     }
 }
 
@@ -120,13 +120,13 @@ impl super::Worker {
                     // Found where a portable copy keeps it when asked: said, so that asked again
                     // (the server turning it down) the box to keep it starts ticked.
                     if creds.remembered(&self.acc) == Some(true) {
-                        self.sink.emit(mailcraft_model::job::Event::Remembered { account: self.acc.id.clone() });
+                        self.sink.emit(sammail_model::job::Event::Remembered { account: self.acc.id.clone() });
                     }
                     p
                 }
                 None => {
                     self.no_password.store(true, std::sync::atomic::Ordering::Relaxed);
-                    self.status(mailcraft_model::job::SyncStatus::NeedsPassword { error: String::new() });
+                    self.status(sammail_model::job::SyncStatus::NeedsPassword { error: String::new() });
                     return false;
                 }
             },

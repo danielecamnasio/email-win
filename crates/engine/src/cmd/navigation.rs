@@ -383,7 +383,7 @@ pub(super) fn sync_folder(s: &mut Session, _: &Value) -> CmdResult {
     if s.module != crate::Module::Mail {
         let accounts: Vec<String> = s.accounts.iter().filter(|a| a.config.has_server()).map(|a| a.config.id.clone()).collect();
         for account in &accounts {
-            let job = mailcraft_model::Job::SyncDav { account: account.clone() };
+            let job = sammail_model::Job::SyncDav { account: account.clone() };
             if !s.jobs.contains(&job) {
                 s.push_job(job);
             }
@@ -398,7 +398,7 @@ pub(super) fn sync_folder(s: &mut Session, _: &Value) -> CmdResult {
     };
     for (account, folder) in folders {
         if s.account(&account).is_some_and(|a| !a.is_local()) {
-            s.push_job(mailcraft_model::Job::SyncFolder { account, folder });
+            s.push_job(sammail_model::Job::SyncFolder { account, folder });
             n += 1;
         }
     }
@@ -449,7 +449,7 @@ pub(super) fn unified(s: &mut Session, v: &Value) -> CmdResult {
 pub(super) const QUICK_STEP_PARAMS: &str = r#"{"name": string, "actions": [{"do": "markRead"|"flag"|"pin"} | {"do": "categorize", "value": name} | {"do": "moveTo", "value": folder} | {"do": "moveToRole", "value": "archive"|"trash"|…} | {"do": "delete"}] (a move comes last; one at most), "forward"?: {"to": addresses, "addToSubject"?: string} (each message forwarded and sent first; actions may then be left out)}"#;
 
 /// A Quick Step's `actions`, when given.
-pub(super) fn quick_actions(v: &Value) -> Result<Option<Vec<mailcraft_model::organize::RuleAction>>, CmdError> {
+pub(super) fn quick_actions(v: &Value) -> Result<Option<Vec<sammail_model::organize::RuleAction>>, CmdError> {
     match v.get("actions") {
         None | Some(Value::Null) => Ok(None),
         Some(a) => serde_json::from_value(a.clone()).map(Some).map_err(|e| CmdError::Params(format!("actions: {e}"))),
@@ -592,7 +592,7 @@ pub(super) fn filter(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"messages": s.list.len()}))
 }
 
-pub(super) fn summary_json(m: &mailcraft_model::Summary) -> Value {
+pub(super) fn summary_json(m: &sammail_model::Summary) -> Value {
     json!({
         "key": m.key.to_id(),
         "date": m.date,
@@ -644,8 +644,8 @@ pub(super) fn read_message(s: &mut Session, v: &Value) -> CmdResult {
             "key": r.key.to_id(),
             "subject": m.subject,
             "from": m.from.to_string(),
-            "to": mailcraft_model::addr::format_list(&m.to),
-            "cc": mailcraft_model::addr::format_list(&m.cc),
+            "to": sammail_model::addr::format_list(&m.to),
+            "cc": sammail_model::addr::format_list(&m.cc),
             "date": m.date,
             "text": m.text,
             "attachments": m.attachments.iter().map(|a| json!({"index": a.index, "name": a.name, "mime": a.mime, "size": a.size})).collect::<Vec<_>>(),

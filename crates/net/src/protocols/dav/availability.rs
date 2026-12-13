@@ -6,12 +6,12 @@
 //! at), following no redirect: an href the server names elsewhere is refused, so the password
 //! goes nowhere else.
 
-use mailcraft_model::pim::work_hours::WorkHours;
+use sammail_model::pim::work_hours::WorkHours;
 
 use super::*;
 
-/// The `UID` MailCraft's work time is written with, where the server's had none.
-const UID: &str = "mailcraft-work-time";
+/// The `UID` SamMail's work time is written with, where the server's had none.
+const UID: &str = "sammail-work-time";
 
 impl Dav {
     /// A request to `url`, which must be on `home`'s origin, following no redirect.
@@ -21,7 +21,7 @@ impl Dav {
             return Err(NetError::No(format!("the calendar server named {} for the work time, not one of its own", to.origin())));
         }
         if !to.https && !http::is_loopback(&to.host) {
-            return Err(NetError::Tls(format!("{url} isn't https: MailCraft won't send the calendar password there")));
+            return Err(NetError::Tls(format!("{url} isn't https: SamMail won't send the calendar password there")));
         }
         let mut req = Request {
             method: method.into(),
@@ -78,7 +78,7 @@ impl Dav {
     }
 
     /// The work time the `inbox` keeps, with its availability's `UID`: `None` when it keeps
-    /// none; an error for one MailCraft can't hold as a work week (a holiday blocked out beside
+    /// none; an error for one SamMail can't hold as a work week (a holiday blocked out beside
     /// it, say), to be left as it is.
     pub fn work_time(&self, home: &str, inbox: &str, now: i64) -> Result<Option<(WorkHours, Option<String>)>> {
         let items = self.own_props(home, inbox, "<c:calendar-availability/>")?;

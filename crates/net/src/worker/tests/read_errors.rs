@@ -10,9 +10,9 @@ fn folder(path: &str) -> Folder {
 /// A folder `path` cached with one message.
 fn cache_one(store: &Store, path: &str) {
     let key = MessageKey { account: "a1".into(), folder: path.into(), validity: 7, uid: 1 };
-    let m = mailcraft_model::Summary { key, subject: "kept".into(), ..Default::default() };
+    let m = sammail_model::Summary { key, subject: "kept".into(), ..Default::default() };
     store
-        .save_folder("a1", path, &mailcraft_store::FolderState { validity: 7, uid_next: 2, messages: vec![m.into()], ..Default::default() })
+        .save_folder("a1", path, &sammail_store::FolderState { validity: 7, uid_next: 2, messages: vec![m.into()], ..Default::default() })
         .unwrap();
 }
 
@@ -83,7 +83,7 @@ fn jmap_numbers_are_kept_when_the_changes_cant_be_read() {
     // Message 2, moved here, is waiting to be moved on the server.
     let (cached, waiting) = (w.jstate.number("M-cached"), w.jstate.number("M-waiting"));
     let key = MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 7, uid: waiting };
-    store.add_op("a1", Op::SetFlag { keys: vec![key], flag: mailcraft_model::Flag::Seen, on: true }).unwrap();
+    store.add_op("a1", Op::SetFlag { keys: vec![key], flag: sammail_model::Flag::Seen, on: true }).unwrap();
     assert_eq!((cached, waiting), (1, 2));
     for unreadable in ["ops.json", "state.json"] {
         store.fail(Some(unreadable), None);

@@ -28,7 +28,7 @@ impl Data {
             return err(if create { "ErrorItemSave" } else { "ErrorItemNotFound" });
         }
         let Some(data) = op.find("XmlData").map(|x| x.text.trim().to_string()) else { return err("ErrorInvalidRequest") };
-        if mailcraft_mime::decode_base64(&data).is_none() {
+        if sammail_mime::decode_base64(&data).is_none() {
             return err("ErrorInvalidRequest");
         }
         self.work_hours = Some(data);

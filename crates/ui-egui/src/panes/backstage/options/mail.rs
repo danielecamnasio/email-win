@@ -6,7 +6,7 @@ use super::*;
 /// The buttons a message in the list shows under the pointer (issue #274: Archive among them),
 /// each on or off, as many as a row has room for.
 fn row_actions(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    use mailcraft_engine::{ROW_ACTIONS_MAX, RowAction};
+    use sammail_engine::{ROW_ACTIONS_MAX, RowAction};
     let chosen = &s.prefs.row_actions;
     let about = tf!("Shown when the pointer is over a message, up to {n}.", n = ROW_ACTIONS_MAX);
     setting_by(s, "options.rowActions", ui, t, false, tl!("Buttons on a message in the list"), Some(&about), |ui| {
@@ -80,7 +80,7 @@ pub(super) fn reading(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Actio
         if on {
             // When, one drop-down (two radio buttons and a box for seconds, it was).
             setting(ui, t, false, tl!("Marked as read"), None, |ui| {
-                let shown = s.prefs.read_in_pane == mailcraft_engine::ReadInPane::Shown;
+                let shown = s.prefs.read_in_pane == sammail_engine::ReadInPane::Shown;
                 let secs = s.prefs.read_after_secs;
                 let said = |shown: bool, secs: u32| match (shown, secs) {
                     (false, _) => tl!("When I choose another message").to_string(),
@@ -208,7 +208,7 @@ fn writing(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
         );
         // Issue #115: Ctrl+Enter sends at once only when that's chosen.
         setting_by(s, "options.ctrlEnter", ui, t, false, tl!("Ctrl+Enter in a message"), None, |ui| {
-            use mailcraft_engine::CtrlEnter;
+            use sammail_engine::CtrlEnter;
             let ways = [CtrlEnter::Ask, CtrlEnter::Send, CtrlEnter::Nothing];
             let now = ways.iter().position(|w| *w == s.prefs.ctrl_enter).unwrap_or(0);
             if let Some(i) = widgets::segmented(ui, t, "ctrl-enter", &[tl!("Ask first"), tl!("Send"), tl!("Do nothing")], now)
@@ -250,7 +250,7 @@ fn writing(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
             tl!("Save drafts as you write"),
             Some(tl!("A message being written is saved in Drafts this often while it changes")),
             |ui| {
-                let now = s.prefs.save_drafts_minutes.min(mailcraft_engine::SAVE_DRAFTS_MAX);
+                let now = s.prefs.save_drafts_minutes.min(sammail_engine::SAVE_DRAFTS_MAX);
                 let mut every = vec![0u32, 1, 3, 5, 10];
                 if !every.contains(&now) {
                     every.push(now);
@@ -302,7 +302,7 @@ pub(super) fn kept(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>)
                 }
             });
             // Issue #4: an account kept online only has none of its mail here.
-            let servers: Vec<&mailcraft_engine::model::AccountConfig> =
+            let servers: Vec<&sammail_engine::model::AccountConfig> =
                 s.accounts.iter().map(|a| &a.config).filter(|c| c.can_be_online_only()).collect();
             for (i, c) in servers.iter().enumerate() {
                 let label = tf!("Online only: {email}", email = c.email);
@@ -320,7 +320,7 @@ pub(super) fn kept(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>)
 /// How often each account looks for new mail (issue #58: each account its own). Not in the
 /// browser, which waits on its server's own news.
 pub(super) fn checking(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let checked: Vec<&mailcraft_engine::model::AccountConfig> = s.accounts.iter().map(|a| &a.config).filter(|c| !c.is_local()).collect();
+    let checked: Vec<&sammail_engine::model::AccountConfig> = s.accounts.iter().map(|a| &a.config).filter(|c| !c.is_local()).collect();
     if s.jmap_only || checked.is_empty() {
         return;
     }
@@ -375,7 +375,7 @@ pub(super) fn checking(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
 /// Which accounts' mail asks for a read receipt (issue #418: each account its own, as a work
 /// account's may and a home one's not), as each message's Options can.
 pub(super) fn receipts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let sending: Vec<&mailcraft_engine::model::AccountConfig> =
+    let sending: Vec<&sammail_engine::model::AccountConfig> =
         s.accounts.iter().map(|a| &a.config).filter(|c| s.send_block(&c.id).is_none()).collect();
     if sending.is_empty() {
         return;
@@ -397,7 +397,7 @@ pub(super) fn receipts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Acti
 /// What opens at the start (issue #172), as Outlook's "Start Outlook in this folder": the first
 /// account's Inbox, All Inboxes, the folder open last, or any account's folder.
 fn start_in(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    use mailcraft_engine::StartIn;
+    use sammail_engine::StartIn;
     let folder_name = |account: &str, folder: &str| -> Option<String> {
         let a = s.account(account)?;
         let f = a.folders.iter().find(|f| f.path == folder)?;
@@ -410,7 +410,7 @@ fn start_in(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
         StartIn::Last => tl!("The folder open last").to_string(),
         StartIn::Folder { account, folder } => folder_name(account, folder).unwrap_or_else(|| tl!("The first account's Inbox").to_string()),
     };
-    setting_by(s, "options.startIn", ui, t, false, tl!("Start in"), Some(tl!("What opens when MailCraft starts")), |ui| {
+    setting_by(s, "options.startIn", ui, t, false, tl!("Start in"), Some(tl!("What opens when SamMail starts")), |ui| {
         let r = egui::ComboBox::from_id_salt("start-in")
             .width(260.0)
             .height(400.0)
@@ -459,9 +459,9 @@ fn start_in(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
 }
 
 /// The size new messages are written in (issue #267), with their font: one the message's size
-/// box offers, MailCraft's own 11 points unless chosen.
+/// box offers, SamMail's own 11 points unless chosen.
 fn compose_size(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    use mailcraft_engine::mime::rich::{DEFAULT_SIZE, SIZES};
+    use sammail_engine::mime::rich::{DEFAULT_SIZE, SIZES};
     let about = tl!("New messages, replies and forwards are written in it. Text you set a size on keeps its own.");
     setting_by(s, "options.composeSize", ui, t, false, tl!("Font size for new messages"), Some(about), |ui| {
         let now = s.prefs.compose_size.unwrap_or(DEFAULT_SIZE);
@@ -487,7 +487,7 @@ fn compose_size(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
 }
 
 /// The font new messages are written in (issue #166), as Outlook's "New mail messages" font:
-/// MailCraft's own, or any installed on the computer (none offered in the browser, nor the row).
+/// SamMail's own, or any installed on the computer (none offered in the browser, nor the row).
 fn compose_font(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     let families = crate::mail_fonts::families();
     if families.is_empty() {

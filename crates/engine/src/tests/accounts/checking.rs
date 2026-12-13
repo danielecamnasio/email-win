@@ -2,10 +2,10 @@
 //! in its windows): the account as it would be, checked by the network layer, nothing added.
 
 use super::*;
-use mailcraft_model::{Checked, CheckedAt};
+use sammail_model::{Checked, CheckedAt};
 
 fn session(name: &str) -> Session {
-    Session::open(Some(temp(name)), mailcraft_model::dates::Clock::new(NOW, 0))
+    Session::open(Some(temp(name)), sammail_model::dates::Clock::new(NOW, 0))
 }
 
 /// The check is of the account `account.add` would add, with the password typed, and adds
@@ -126,7 +126,7 @@ fn a_certificate_trusted_while_checking_is_saved_with_the_changes() {
 /// offer before trusting it; one that only no authority vouches for, or on this computer, isn't.
 #[test]
 fn a_certificate_for_other_names_has_the_mail_service_s_servers_looked_for() {
-    use mailcraft_model::{Security, ServerConfig, UntrustedCertificate};
+    use sammail_model::{Security, ServerConfig, UntrustedCertificate};
     let mut s = session("check-other-names");
     let params =
         json!({"email": "Riley@Studio.example", "password": "pw", "imapHost": "imap.studio.example", "imapPort": 993, "imapSecurity": "tls"});

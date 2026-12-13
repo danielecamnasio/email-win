@@ -102,11 +102,11 @@ fn flags_filters_and_conversations() {
     // Follow Up: flagged with a day it's due; Mark Complete and unflagging put it away.
     let turnaround = |s: &Session| s.list.iter().find(|m| m.subject == "Character turnarounds").cloned().unwrap();
     s.run("list.select", &k).unwrap();
-    let today = mailcraft_model::dates::today(&s.clock);
+    let today = sammail_model::dates::today(&s.clock);
     s.run("mail.flag", &json!({"due": "tomorrow"})).unwrap();
     assert_eq!(s.follow_up_due(&turnaround(&s)), Some(today + 1));
     s.run("mail.flag", &json!({"due": "2026-12-01"})).unwrap();
-    assert_eq!(s.follow_up_due(&turnaround(&s)).map(mailcraft_model::dates::day_string).as_deref(), Some("2026-12-01"));
+    assert_eq!(s.follow_up_due(&turnaround(&s)).map(sammail_model::dates::day_string).as_deref(), Some("2026-12-01"));
     assert!(s.run("mail.flag", &json!({"due": "someday"})).is_err());
     s.run("mail.flag", &json!({"complete": true})).unwrap();
     assert!(!turnaround(&s).flags.flagged && s.follow_up_due(&turnaround(&s)).is_none());
@@ -192,7 +192,7 @@ fn snoozed_mail_comes_back_unread() {
     s.run("mail.snooze", &json!({"until": NOW + 3600})).unwrap();
     // Saved, so a restart still brings it back.
     let root = s.store.as_ref().unwrap().root().to_path_buf();
-    let mut s = Session::open(Some(Store::open(&root).unwrap()), mailcraft_model::dates::Clock::new(NOW + 60, 0));
+    let mut s = Session::open(Some(Store::open(&root).unwrap()), sammail_model::dates::Clock::new(NOW + 60, 0));
     assert_eq!(s.snoozes.len(), 1);
     s.tick();
     assert_eq!(s.snoozes.len(), 1, "not due yet");
@@ -215,10 +215,10 @@ fn rules_file_new_mail_as_it_arrives() {
     assert!(s.run("rules.add", &json!({"rule": {"name": "x", "conditions": [], "actions": [{"do": "categorize", "value": "Nope"}]}})).is_err());
     // A message from Zoe arrives in the Inbox.
     let store = s.store.clone().unwrap();
-    let mut m = mailcraft_model::Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
+    let mut m = sammail_model::Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.uid = 500;
     m.subject = "Fresh from Zoe".into();
-    m.from = mailcraft_model::EmailAddress::new("Zoe Park", "zoe@studio.example");
+    m.from = sammail_model::EmailAddress::new("Zoe Park", "zoe@studio.example");
     m.flags.seen = false;
     m.date = NOW;
     file_in(&mut s, m, None);
@@ -229,7 +229,7 @@ fn rules_file_new_mail_as_it_arrives() {
     let filed = s.list.iter().find(|m| m.subject == "Fresh from Zoe").unwrap();
     assert!(filed.flags.has("$label2"));
     // Rules persist, and can run on a folder by hand.
-    let s2 = Session::open(Some(Store::open(store.root()).unwrap()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let s2 = Session::open(Some(Store::open(store.root()).unwrap()), sammail_model::dates::Clock::new(NOW, 0));
     assert_eq!(s2.rules.len(), 1);
     s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
     assert_eq!(s.run("rules.run", &json!({})).unwrap()["matched"], 1, "Zoe's older message in the Inbox");
@@ -293,7 +293,7 @@ fn ignored_conversations_stay_in_deleted_items() {
     assert_eq!(s.run("mail.ignore", &json!({})).unwrap()["moved"], 2, "Zoe's message and Sam's reply");
     assert!(!s.list.iter().any(|m| m.subject.contains("Storyboard review")));
     // A reply in it arrives.
-    let mut m = mailcraft_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
+    let mut m = sammail_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
     let sam = s.folder_state("sample", &trash).messages.iter().find(|m| m.subject.starts_with("Re:")).cloned().unwrap();
     m.key.uid = 600;
     m.subject = "Re: Storyboard review on Thursday".into();
@@ -338,10 +338,10 @@ fn mail_a_rule_deletes_is_not_announced() {
     let mut s = sample_session("rule-quiet");
     s.run("rules.add", &json!({"rule": {"name": "Zoe away", "conditions": [{"if": "from", "value": "zoe@"}], "actions": [{"do": "delete"}]}}))
         .unwrap();
-    let mut m = mailcraft_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
+    let mut m = sammail_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.uid = 700;
     m.subject = "Deleted on arrival".into();
-    m.from = mailcraft_model::EmailAddress::new("Zoe Park", "zoe@studio.example");
+    m.from = sammail_model::EmailAddress::new("Zoe Park", "zoe@studio.example");
     m.flags.seen = false;
     m.date = NOW;
     file_in(&mut s, m, None);
@@ -362,7 +362,7 @@ fn rules_export_and_import() {
     let rule = |name: &str, account: Option<&str>| json!({"rule": {"name": name, "conditions": [{"if": "from", "value": "printshop"}], "actions": [{"do": "categorize", "value": "Clients"}], "account": account}});
     s.run("rules.add", &rule("Print shop", Some("sample"))).unwrap();
     s.run("rules.add", &rule("Everywhere", None)).unwrap();
-    let file = s.store.as_ref().unwrap().root().join("rules.mailcraft-rules");
+    let file = s.store.as_ref().unwrap().root().join("rules.sammail-rules");
     s.run("rules.export", &json!({"path": file.to_string_lossy()})).unwrap();
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(text.contains("\"accountEmail\"") && !text.contains("\"account\": \"sample\""), "an account by its address: {text}");
@@ -394,7 +394,7 @@ fn rules_export_and_import() {
     assert!(!other.rules[0].enabled && other.rules[0].account.is_none());
 
     // Junk, and a file that isn't one.
-    for junk in [&b"{\"rules\": []}"[..], b"not json", b"{\"mailcraftRules\": 1, \"rules\": [{\"name\": 3}]}", &[0xff; 64][..]] {
+    for junk in [&b"{\"rules\": []}"[..], b"not json", b"{\"sammailRules\": 1, \"rules\": [{\"name\": 3}]}", &[0xff; 64][..]] {
         std::fs::write(&file, junk).unwrap();
         assert!(other.run("rules.import", &json!({"path": file.to_string_lossy()})).is_err());
     }
@@ -410,9 +410,9 @@ fn blocked_and_safe_senders_sort_mail_as_it_arrives() {
     let junk = s.account("sample").and_then(|a| a.folder(FolderRole::Junk)).map(|f| f.path.clone()).unwrap();
     let store = s.store.clone().unwrap();
     let arrive = |s: &mut Session, folder: &str, uid: u32, from: &str, subject: &str| {
-        let mut m = mailcraft_model::Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
-        m.key = mailcraft_model::MessageKey { uid, ..next_key(s, "sample", folder) };
-        m.from = mailcraft_model::EmailAddress::new("", from);
+        let mut m = sammail_model::Summary::clone(&store.load_folder("sample", "INBOX").unwrap().messages[0]);
+        m.key = sammail_model::MessageKey { uid, ..next_key(s, "sample", folder) };
+        m.from = sammail_model::EmailAddress::new("", from);
         m.subject = subject.into();
         m.message_id = format!("{uid}@junk.example");
         m.in_reply_to.clear();
@@ -488,7 +488,7 @@ fn clean_up_moves_only_what_a_reply_quotes() {
     let trash = s.account("sample").and_then(|a| a.folder(FolderRole::Trash)).map(|f| f.path.clone()).unwrap();
     let store = s.store.clone().unwrap();
     let mut st = store.load_folder("sample", "INBOX").unwrap();
-    let template = mailcraft_model::Summary::clone(&st.messages[0]);
+    let template = sammail_model::Summary::clone(&st.messages[0]);
     let thread = [
         (801, "Frames for Thursday", "Can you send the frames?\r\n\r\nZoe", true),
         (802, "Re: Frames for Thursday", "Sure.\r\n\r\n> Can you send the frames?\r\n>\r\n> Zoe", true),
@@ -674,7 +674,7 @@ fn quick_steps_mark_then_move_the_selection() {
 /// again with it. What isn't one is refused, and an account with no server has nothing to look at.
 #[test]
 fn an_account_is_set_to_look_for_mail_every_so_often() {
-    let mut s = Session::open(Some(temp("check-every")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("check-every")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let other = s.run("account.add", &json!({"email": "sam@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
@@ -684,7 +684,7 @@ fn an_account_is_set_to_look_for_mail_every_so_often() {
     assert_eq!((every(&s, &id), every(&s, &other)), (Some(30), None), "the other account is its own");
     let jobs = s.take_jobs();
     assert!(jobs.iter().any(|j| matches!(j, Job::Start { account, .. } if account.id == id && account.check_every == Some(30))), "{jobs:?}");
-    let saved: Vec<mailcraft_model::AccountConfig> = s.store.as_ref().unwrap().load_accounts().unwrap();
+    let saved: Vec<sammail_model::AccountConfig> = s.store.as_ref().unwrap().load_accounts().unwrap();
     assert_eq!(saved.iter().find(|c| c.id == id).and_then(|c| c.check_every), Some(30), "kept for next time");
 
     s.run("account.checkEvery", &json!({"account": id, "minutes": 0})).unwrap();
@@ -712,19 +712,19 @@ fn mail_moved_into_the_inbox_is_not_new_mail() {
         &[("INBOX", FolderRole::Inbox), ("Archive", FolderRole::Archive)],
     );
     let store = s.store.clone().unwrap();
-    let mail = |folder: &str, uid: u32, subject: &str, mid: &str| -> mailcraft_model::SharedSummary {
-        mailcraft_model::Summary {
-            key: mailcraft_model::MessageKey { account: id.clone(), folder: folder.into(), validity: 1, uid },
+    let mail = |folder: &str, uid: u32, subject: &str, mid: &str| -> sammail_model::SharedSummary {
+        sammail_model::Summary {
+            key: sammail_model::MessageKey { account: id.clone(), folder: folder.into(), validity: 1, uid },
             subject: subject.into(),
             message_id: mid.into(),
-            from: mailcraft_model::EmailAddress::new("Zoe Park", "zoe@studio.example"),
+            from: sammail_model::EmailAddress::new("Zoe Park", "zoe@studio.example"),
             date: NOW - 60,
             ..Default::default()
         }
         .into()
     };
-    let save = |folder: &str, messages: Vec<mailcraft_model::SharedSummary>| {
-        let st = mailcraft_store::FolderState { validity: 1, uid_next: 100, messages, ..Default::default() };
+    let save = |folder: &str, messages: Vec<sammail_model::SharedSummary>| {
+        let st = sammail_store::FolderState { validity: 1, uid_next: 100, messages, ..Default::default() };
         store.save_folder(&id, folder, &st).unwrap();
     };
     save("INBOX", vec![mail("INBOX", 1, "Old", "old@x")]);
@@ -774,12 +774,12 @@ fn rules_and_snoozes_follow_a_renamed_folder() {
     let snoozed = s.snoozes[0].folder.clone();
     s.run("folder.rename", &json!({"account": "sample", "folder": "Clients", "name": "Customers"})).unwrap();
     s.run("folder.rename", &json!({"account": "sample", "folder": snoozed, "name": "Later"})).unwrap();
-    assert_eq!(s.rules[0].actions, [mailcraft_model::organize::RuleAction::MoveTo("Customers".into())]);
+    assert_eq!(s.rules[0].actions, [sammail_model::organize::RuleAction::MoveTo("Customers".into())]);
     assert_eq!(s.snoozes[0].folder, "Later");
-    // Kept: MailCraft opened again has them so.
+    // Kept: SamMail opened again has them so.
     let root = s.store.as_ref().unwrap().root().to_path_buf();
-    let mut s = Session::open(Some(Store::open(&root).unwrap()), mailcraft_model::dates::Clock::new(NOW + 3601, 0));
-    assert_eq!(s.rules[0].actions, [mailcraft_model::organize::RuleAction::MoveTo("Customers".into())]);
+    let mut s = Session::open(Some(Store::open(&root).unwrap()), sammail_model::dates::Clock::new(NOW + 3601, 0));
+    assert_eq!(s.rules[0].actions, [sammail_model::organize::RuleAction::MoveTo("Customers".into())]);
     s.tick();
     assert!(s.folder_state("sample", "INBOX").messages.iter().any(|m| m.subject == "Character turnarounds"), "back from the renamed folder");
 }

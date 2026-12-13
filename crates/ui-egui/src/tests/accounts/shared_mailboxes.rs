@@ -1,6 +1,6 @@
 //! UI tests: an Exchange or Microsoft 365 account's shared mailboxes in Account settings.
 
-use mailcraft_engine::model::{SHARED_MAILBOX_DENIED, SHARED_MAILBOX_REFUSED};
+use sammail_engine::model::{SHARED_MAILBOX_DENIED, SHARED_MAILBOX_REFUSED};
 
 use super::*;
 
@@ -26,7 +26,7 @@ fn drawn_coloured(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2) -> Vec
 
 /// A shared mailbox the account couldn't open is said under Shared mailboxes, with why: it was
 /// only in the log, and the mailbox just never came. Only the refusal is in the warning's colour
-/// (the mailboxes added stay in the note's), and MailCraft's own reason is translated. One no
+/// (the mailboxes added stay in the note's), and SamMail's own reason is translated. One no
 /// longer added isn't said, and the next listing's word (none refused) takes it away.
 #[test]
 fn a_shared_mailbox_that_cant_be_opened_is_said_in_account_settings() {
@@ -38,7 +38,7 @@ fn a_shared_mailbox_that_cant_be_opened_is_said_in_account_settings() {
         a.session.run("account.addSharedMailbox", &json!({"account": id, "address": address})).unwrap();
     }
     a.session.take_jobs();
-    // As the worker says it: the transport's refusal around MailCraft's reason.
+    // As the worker says it: the transport's refusal around SamMail's reason.
     let refused = |who: &str| (who.to_string(), format!("the server refused: {SHARED_MAILBOX_REFUSED}"));
     a.session
         .apply(MailEvent::SharedRefused { account: id.clone(), refused: vec![refused("sales@contoso.example"), refused("gone@contoso.example")] });
@@ -63,7 +63,7 @@ fn a_shared_mailbox_that_cant_be_opened_is_said_in_account_settings() {
     let anywhere = |shapes: &[Vec<(String, egui::Color32)>], who: &str| shapes.iter().any(|parts| said(parts, who).is_some());
     assert!(!anywhere(&shapes, "help@contoso.example") && !anywhere(&shapes, "gone@contoso.example"), "only one added and refused: {shapes:?}");
 
-    // In German, MailCraft's own reason too (Exchange's, this time).
+    // In German, SamMail's own reason too (Exchange's, this time).
     a.session.apply(MailEvent::SharedRefused { account: id.clone(), refused: vec![("sales@contoso.example".into(), SHARED_MAILBOX_DENIED.into())] });
     a.ui.language = "de".into();
     crate::i18n::set_current(crate::i18n::Lang::from_code("de").unwrap());

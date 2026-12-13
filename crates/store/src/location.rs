@@ -1,10 +1,10 @@
-//! Where MailCraft keeps its things, and moving its data files (as Outlook moves a `.pst`).
+//! Where SamMail keeps its things, and moving its data files (as Outlook moves a `.pst`).
 //!
 //! As Outlook keeps each account in a `.pst` in Documents\Outlook Files and its settings
-//! elsewhere, MailCraft keeps each account in a data file (`<address>.mailcraft`) in
-//! Documents\MailCraft Files ([`files_dir`]), and its account list and window state in the
+//! elsewhere, SamMail keeps each account in a data file (`<address>.sammail`) in
+//! Documents\SamMail Files ([`files_dir`]), and its account list and window state in the
 //! per-user app folder ([`base_root`]). The data files' folder can be moved: the move is asked
-//! for while MailCraft runs ([`schedule_move`]) and carried out when it next starts, before
+//! for while SamMail runs ([`schedule_move`]) and carried out when it next starts, before
 //! anything is open ([`apply_pending_move`]); then `location.json` in the app folder points at
 //! the new folder. The old files go only once every file has been copied and checked.
 
@@ -34,11 +34,11 @@ fn write_pointer(file: &Path, path: &Path) -> Result<(), String> {
     crate::write_atomic(file, &json).map_err(|e| e.to_string())
 }
 
-/// The per-user app folder: `%APPDATA%\MailCraft` on Windows, `~/Library/Application
-/// Support/MailCraft` on macOS, `$XDG_DATA_HOME/mailcraft` (or `~/.local/share/mailcraft`)
+/// The per-user app folder: `%APPDATA%\SamMail` on Windows, `~/Library/Application
+/// Support/SamMail` on macOS, `$XDG_DATA_HOME/sammail` (or `~/.local/share/sammail`)
 /// elsewhere.
 pub fn base_root() -> Option<PathBuf> {
-    // A relative value (`APPDATA=data`, an empty `HOME`) would put the mail wherever MailCraft was
+    // A relative value (`APPDATA=data`, an empty `HOME`) would put the mail wherever SamMail was
     // started from; the XDG spec says to ignore one (craft-libs' app folders found this).
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     if cfg!(target_os = "windows") {
@@ -106,7 +106,7 @@ fn has_files(p: &Path) -> bool {
     fs::read_dir(p).is_ok_and(|mut d| d.next().is_some())
 }
 
-/// Ask for the data files to move into `to` when MailCraft next starts; returns the folder
+/// Ask for the data files to move into `to` when SamMail next starts; returns the folder
 /// they'll be in. A folder that already has other files gets a "SamMail Files" folder inside
 /// it; moving into, or above, the folder in use is refused.
 pub fn schedule_move(base: &Path, to: &Path) -> Result<PathBuf, String> {
@@ -255,8 +255,8 @@ mod tests {
     /// An app folder whose data files were moved to `files` (as if from Documents).
     fn seed(base: &Path, files: &Path) {
         fs::create_dir_all(files).unwrap();
-        fs::write(files.join("zoe@studio.example.mailcraft"), vec![7u8; 3 << 20]).unwrap();
-        fs::write(files.join("old.mailcraft"), b"small").unwrap();
+        fs::write(files.join("zoe@studio.example.sammail"), vec![7u8; 3 << 20]).unwrap();
+        fs::write(files.join("old.sammail"), b"small").unwrap();
         fs::create_dir_all(base).unwrap();
         write_pointer(&base.join(LOCATION), files).unwrap();
     }
@@ -270,11 +270,11 @@ mod tests {
         // Asked for: nothing moves yet.
         assert_eq!(schedule_move(&base, &elsewhere).unwrap(), elsewhere);
         assert_eq!(pending_move(&base), Some(elsewhere.clone()));
-        assert!(first.join("old.mailcraft").exists() && !elsewhere.exists());
+        assert!(first.join("old.sammail").exists() && !elsewhere.exists());
         // At the next start: copied, checked, pointed at, and the old ones gone.
         assert_eq!(apply_pending_move(&base).unwrap(), Some(elsewhere.clone()));
         assert_eq!(files_dir(&base), elsewhere);
-        assert_eq!(fs::read(elsewhere.join("zoe@studio.example.mailcraft")).unwrap(), vec![7u8; 3 << 20]);
+        assert_eq!(fs::read(elsewhere.join("zoe@studio.example.sammail")).unwrap(), vec![7u8; 3 << 20]);
         assert!(!first.exists(), "the old folder went once empty");
         assert_eq!(pending_move(&base), None);
         assert_eq!(apply_pending_move(&base).unwrap(), None, "done once");
@@ -300,7 +300,7 @@ mod tests {
         write_pointer(&base.join(PENDING), &blocked.join("x")).unwrap();
         assert!(apply_pending_move(&base).is_err());
         assert_eq!(files_dir(&base), files);
-        assert!(files.join("old.mailcraft").exists() && pending_move(&base).is_none());
+        assert!(files.join("old.sammail").exists() && pending_move(&base).is_none());
         // A damaged pointer is ignored.
         fs::write(base.join(LOCATION), b"{nope").unwrap();
         assert_eq!(files_dir(&base), default_files_dir(&base));
@@ -353,11 +353,11 @@ mod tests {
         assert_eq!(schedule_move(&base, &target).unwrap(), target);
         // Meanwhile, an older copy of one of them turns up there.
         fs::create_dir_all(&target).unwrap();
-        fs::write(target.join("old.mailcraft"), b"an older copy").unwrap();
+        fs::write(target.join("old.sammail"), b"an older copy").unwrap();
         assert!(apply_pending_move(&base).is_err());
-        assert_eq!(fs::read(target.join("old.mailcraft")).unwrap(), b"an older copy", "what was there stays");
-        assert!(!target.join("zoe@studio.example.mailcraft").exists(), "what the move copied goes");
+        assert_eq!(fs::read(target.join("old.sammail")).unwrap(), b"an older copy", "what was there stays");
+        assert!(!target.join("zoe@studio.example.sammail").exists(), "what the move copied goes");
         assert_eq!(files_dir(&base), files);
-        assert!(files.join("old.mailcraft").exists() && files.join("zoe@studio.example.mailcraft").exists(), "nothing moved");
+        assert!(files.join("old.sammail").exists() && files.join("zoe@studio.example.sammail").exists(), "nothing moved");
     }
 }

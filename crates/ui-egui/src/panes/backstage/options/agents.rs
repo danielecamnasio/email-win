@@ -1,4 +1,4 @@
-//! Options' AI agents card (issue #255): whether agents may use MailCraft through its MCP server,
+//! Options' AI agents card (issue #255): whether agents may use SamMail through its MCP server,
 //! how they connect, and the commands they run without asking. What they asked lately is in File
 //! › Info ([`log`]).
 
@@ -7,14 +7,14 @@ use super::*;
 pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     card(ui, t, tl!("AI agents"), None, |ui| {
         let about = tl!(
-            "An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through MailCraft's MCP server, and asks here before each command it wants to run. Off, it reaches nothing."
+            "An AI assistant on this computer (Claude Desktop, Claude Code…) reads your mail, calendar, tasks and people through SamMail's MCP server, and asks here before each command it wants to run. Off, it reaches nothing."
         );
         switch_row(
             s,
             ui,
             t,
             true,
-            Switch { label: tl!("Let AI agents use MailCraft"), about: Some(about), on: s.prefs.agents, cmd: "options.agents" },
+            Switch { label: tl!("Let AI agents use SamMail"), about: Some(about), on: s.prefs.agents, cmd: "options.agents" },
             acts,
         );
         if s.prefs.agents {
@@ -23,7 +23,7 @@ pub(super) fn agents(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action
                 t,
                 false,
                 tl!("Connect an assistant"),
-                Some(tl!("Add MailCraft's MCP server to it: the command mailcraft-cli with the argument mcp")),
+                Some(tl!("Add SamMail's MCP server to it: the command sammail-cli with the argument mcp")),
                 |_| {},
             );
             let about =

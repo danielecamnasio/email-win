@@ -15,9 +15,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
 
-use mailcraft_model::search::IndexDoc;
-use mailcraft_store::search::{self, Pass};
-use mailcraft_store::{Result as StoreResult, StoreError};
+use sammail_model::search::IndexDoc;
+use sammail_store::search::{self, Pass};
+use sammail_store::{Result as StoreResult, StoreError};
 
 use super::*;
 
@@ -212,7 +212,7 @@ pub(super) fn want(pending: &mut Pending, account: String, folders: Vec<String>,
 /// The indexer's thread: each account's pass once its asks have gone quiet, one at a time.
 fn run(rx: &Receiver<Ask>, store: &Store, sink: &Sink, shared: &Shared) {
     let mut pending = Pending::new();
-    // The accounts whose index another copy of MailCraft was writing at their last try: said
+    // The accounts whose index another copy of SamMail was writing at their last try: said
     // once, not at every retry.
     let mut elsewhere: HashSet<String> = HashSet::new();
     // The accounts whose index was found damaged and is being made again.
@@ -255,7 +255,7 @@ fn run(rx: &Receiver<Ask>, store: &Store, sink: &Sink, shared: &Shared) {
                 sink.wake();
             }
         };
-        let result = pass(store, &account, &folders, &stop, readers(), &mailcraft_mime::index_doc, &mut report);
+        let result = pass(store, &account, &folders, &stop, readers(), &sammail_mime::index_doc, &mut report);
         *lock(&shared.running) = None;
         if !matches!(result, Err(StoreError::Busy { .. })) {
             elsewhere.remove(&account);
@@ -270,7 +270,7 @@ fn run(rx: &Receiver<Ask>, store: &Store, sink: &Sink, shared: &Shared) {
             // is said once; searches meanwhile read the index as that writer leaves it.
             Err(StoreError::Busy { .. }) => {
                 if !search::held_here(store, &account) && elsewhere.insert(account.clone()) {
-                    log::info!("another copy of MailCraft is writing {account}'s search index; searching it as it stands");
+                    log::info!("another copy of SamMail is writing {account}'s search index; searching it as it stands");
                 }
                 want(&mut pending, account, folders, Instant::now() + RETRY);
             }

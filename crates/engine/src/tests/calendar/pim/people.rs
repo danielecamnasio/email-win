@@ -26,12 +26,12 @@ fn a_contact_is_found_by_its_whole_address() {
 /// names, each looked up by address as the reading pane does), the People pane (everyone, A to
 /// Z) and the Notes pane searched (its count, then its notes). 5,000 contacts and 1,000 notes of
 /// about 2 KB. Run under the heavy lock:
-/// `cargo test --release -p mailcraft-engine --lib measure_people_frame -- --ignored --nocapture`.
+/// `cargo test --release -p sammail-engine --lib measure_people_frame -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement: run in release"]
 fn measure_people_frame() {
-    use mailcraft_model::pim::{StoredCard, StoredNote};
-    use mailcraft_model::vcard::{Card, Typed};
+    use sammail_model::pim::{StoredCard, StoredNote};
+    use sammail_model::vcard::{Card, Typed};
     let mut s = sample_session("measure-people");
     let p = s.pim_mut("sample");
     let book = p.books.first().map(|b| b.id.clone()).unwrap_or_default();
@@ -48,7 +48,7 @@ fn measure_people_frame() {
     }
     let text = "Notes from the review, kept to see a search's cost. ".repeat(40);
     for i in 0..1000 {
-        let note = mailcraft_model::pim::Note { uid: format!("n{i}"), text: format!("Note {i}\n{text}"), ..Default::default() };
+        let note = sammail_model::pim::Note { uid: format!("n{i}"), text: format!("Note {i}\n{text}"), ..Default::default() };
         p.notes.push(StoredNote { note, ..Default::default() });
     }
     let header: Vec<String> = (0..50).map(|i| format!("Person{}@Example.org", i * 97)).collect();
@@ -166,9 +166,9 @@ fn the_address_book_opens_with_the_one_chosen() {
 #[test]
 fn a_contact_deleted_goes_from_its_server() {
     let mut s = sample_session("contact-delete-server");
-    let card = mailcraft_model::vcard::Card { uid: "ben".into(), name: "Ben".into(), ..Default::default() };
+    let card = sammail_model::vcard::Card { uid: "ben".into(), name: "Ben".into(), ..Default::default() };
     let book = s.pim["sample"].books[0].id.clone();
-    let stored = mailcraft_model::pim::StoredCard { book, href: "https://d.example/book/ben.vcf".into(), etag: "7".into(), card, dirty: false };
+    let stored = sammail_model::pim::StoredCard { book, href: "https://d.example/book/ben.vcf".into(), etag: "7".into(), card, dirty: false };
     s.pim.get_mut("sample").unwrap().cards.push(stored);
     s.run("contact.delete", &json!({"uid": "ben"})).unwrap();
     let gone: Vec<(&str, &str)> = s.pim["sample"].deleted.iter().map(|t| (t.href.as_str(), t.etag.as_str())).collect();
@@ -179,9 +179,9 @@ fn a_contact_deleted_goes_from_its_server() {
 /// changed or deleted.
 #[test]
 fn shared_contacts_are_read_only() {
-    use mailcraft_model::pim::{BookInfo, DavSync, StoredCard};
+    use sammail_model::pim::{BookInfo, DavSync, StoredCard};
     let mut s = sample_session("shared-contacts");
-    let card = mailcraft_model::vcard::Card { uid: "desk".into(), name: "Front desk".into(), ..Default::default() };
+    let card = sammail_model::vcard::Card { uid: "desk".into(), name: "Front desk".into(), ..Default::default() };
     let mut books = s.pim.get("sample").unwrap().books.clone();
     books.push(BookInfo { id: "public:pc".into(), name: "Company contacts".into(), read_only: true, ctag: String::new() });
     let sync = DavSync {

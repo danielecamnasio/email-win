@@ -71,9 +71,9 @@ fn past_the_depth_cap_a_response_keeps_its_properties() {
 #[test]
 fn item_names_dont_collide() {
     assert_eq!(resource_name("plain-uid_1.2", "ics"), "plain-uid_1.2.ics", "a plain uid is its own name");
-    // Issue #401: MailCraft's own uids (`…@mailcraft`) too, as Zimbra has it: it sends any other
+    // Issue #401: SamMail's own uids (`…@sammail`) too, as Zimbra has it: it sends any other
     // name away (302, to the uid's own) and an event made here never reached it.
-    let ours = "77b039e448c87230-1796389125001@mailcraft";
+    let ours = "77b039e448c87230-1796389125001@sammail";
     assert_eq!(resource_name(ours, "ics"), format!("{ours}.ics"));
     let odd = resource_name("a/b c@x", "ics");
     assert!(odd.starts_with("a-b-c@x~") && odd.ends_with(".ics"), "{odd}");
@@ -151,12 +151,12 @@ fn calendars_owned_by_someone_else_are_told_apart() {
 /// A first sync of a calendar and an address book of 20,000 items each (every item read), and
 /// one with 20,000 events changed here in a calendar of another server (none sent: what's timed
 /// is finding each one's parts). Run by hand, in release:
-/// `cargo test --release -p mailcraft-net --lib measure_big_collections -- --ignored --nocapture`.
+/// `cargo test --release -p sammail-net --lib measure_big_collections -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement: run in release"]
 fn measure_big_collections() {
     use crate::fakes::fake_dav::{BOOK, CAL, PASSWORD, USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
     const N: usize = 20_000;
     let uid = |i: usize| format!("{i:08x}-5f2c-4b1e-9a7d-3c6e8f0a1b2c");
     let event = |i: usize| {
@@ -188,7 +188,7 @@ fn measure_big_collections() {
     let out = sync(&dav, &at, &pim_at(&server.base), 100, Zone::UTC).unwrap();
     let read = t.elapsed();
     assert_eq!((out.events.len(), out.cards.len(), out.kept.len(), out.errors.len()), (N, N, 0, 0));
-    let digest = mailcraft_store::fnv64(&format!("{out:?}").replace(&server.base, ""));
+    let digest = sammail_store::fnv64(&format!("{out:?}").replace(&server.base, ""));
     println!("MEASURE first read of {N} events and {N} cards: {:.0} ms (result {digest:016x})", read.as_secs_f64() * 1000.0);
 
     let empty = serve();
@@ -206,12 +206,12 @@ fn measure_big_collections() {
     let out = sync(&dav, &at, &pim, 100, Zone::UTC).unwrap();
     let pushed = t.elapsed();
     assert_eq!((out.pushed_events.len(), out.errors.len()), (0, 0));
-    let digest = mailcraft_store::fnv64(&format!("{out:?}").replace(&empty.base, ""));
+    let digest = sammail_store::fnv64(&format!("{out:?}").replace(&empty.base, ""));
     println!("MEASURE sync with {N} events changed for another server: {:.0} ms (result {digest:016x})", pushed.as_secs_f64() * 1000.0);
 }
 
 /// An invitation whose uid holds control characters, kept, stored in the calendar at `calendar`
-/// as MailCraft stores it, then looked for by the uid kept: found, and read back with that uid.
+/// as SamMail stores it, then looked for by the uid kept: found, and read back with that uid.
 /// The item is deleted after.
 fn an_odd_uid_is_found(dav: &Dav, calendar: &str, tag: &str) {
     let invitation = format!(
@@ -240,20 +240,20 @@ fn an_invitations_odd_uid_is_found_where_it_was_stored() {
 }
 
 /// The same on a real CalDAV server on this computer (Radicale; a made-up account):
-/// `MAILCRAFT_REAL_CALDAV="http://127.0.0.1:21232/odd/work/ odd pw"` (the calendar, made first).
+/// `SAMMAIL_REAL_CALDAV="http://127.0.0.1:21232/odd/work/ odd pw"` (the calendar, made first).
 #[test]
-#[ignore = "needs a real CalDAV server in MAILCRAFT_REAL_CALDAV"]
+#[ignore = "needs a real CalDAV server in SAMMAIL_REAL_CALDAV"]
 fn real_an_invitations_odd_uid_is_found_where_it_was_stored() {
-    let Ok(v) = std::env::var("MAILCRAFT_REAL_CALDAV") else {
-        eprintln!("MAILCRAFT_REAL_CALDAV isn't set: skipped");
+    let Ok(v) = std::env::var("SAMMAIL_REAL_CALDAV") else {
+        eprintln!("SAMMAIL_REAL_CALDAV isn't set: skipped");
         return;
     };
     let p: Vec<&str> = v.split_whitespace().collect();
-    let [url, user, password] = p.as_slice() else { panic!("MAILCRAFT_REAL_CALDAV: url user password") };
+    let [url, user, password] = p.as_slice() else { panic!("SAMMAIL_REAL_CALDAV: url user password") };
     an_odd_uid_is_found(&Dav::new(user, password), url, &std::process::id().to_string());
 }
 
-/// A Google account signed in before MailCraft asked for calendars: Google refuses its token
+/// A Google account signed in before SamMail asked for calendars: Google refuses its token
 /// the permission (403, `insufficient_scope`). That's said, the rest syncs and none is saved;
 /// it isn't asked again at every sync, only a day on or once signed in again (the engine then
 /// saves the last look as long ago).
@@ -261,7 +261,7 @@ fn real_an_invitations_odd_uid_is_found_where_it_was_stored() {
 fn a_token_without_the_permission_waits_for_a_new_sign_in() {
     const T: i64 = 1_800_000_000;
     use crate::fakes::fake_dav::{USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     let server = serve();
     let token = "test-token";
@@ -280,7 +280,7 @@ fn a_token_without_the_permission_waits_for_a_new_sign_in() {
     let out = sync(&dav, &at, &pim, T, Zone::UTC).unwrap();
     assert_eq!(out.caldav_home, None);
     // Said for the calendars and the contacts, both looked for at the address given.
-    assert_eq!(out.errors, ["sign in again to allow MailCraft this permission: https://www.googleapis.com/auth/calendar"; 2], "{out:?}");
+    assert_eq!(out.errors, ["sign in again to allow SamMail this permission: https://www.googleapis.com/auth/calendar"; 2], "{out:?}");
 
     // As the engine saves it: none, looked for at T. The next sync doesn't ask.
     (pim.caldav_home, pim.carddav_home, pim.dav_checked) = (Some(String::new()), Some(String::new()), Some(T));
@@ -304,11 +304,11 @@ fn a_refused_token_says_what_google_said() {
     let header = |v: &str| vec![("www-authenticate".to_string(), v.to_string())];
     assert_eq!(
         bearer::refusal(&header("Bearer realm=\"https://accounts.google.com/\", error=\"insufficient_scope\""), b""),
-        Some("sign in again to allow MailCraft this permission".into())
+        Some("sign in again to allow SamMail this permission".into())
     );
     assert_eq!(
         bearer::refusal(&header("Bearer error=\"insufficient_scope\", scope=\"https://www.googleapis.com/auth/carddav\""), b""),
-        Some("sign in again to allow MailCraft this permission: https://www.googleapis.com/auth/carddav".into())
+        Some("sign in again to allow SamMail this permission: https://www.googleapis.com/auth/carddav".into())
     );
     let body = b"<errors xmlns='http://schemas.google.com/g/2005'><error><domain>GData</domain><code>accessNotConfigured</code>\
         <internalReason>CalDAV API has not been used in project 123 before or it is disabled. Enable it by visiting \
@@ -391,7 +391,7 @@ fn read(out: &DavSync) -> (Vec<&str>, Vec<&str>) {
 #[test]
 fn a_token_syncs_calendars_and_contacts() {
     use crate::fakes::fake_dav::{USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     let server = serve();
     server.data.lock().unwrap().bearer = Some("test-token".into());
@@ -410,13 +410,13 @@ fn a_token_syncs_calendars_and_contacts() {
 }
 
 /// A sign-in that granted the calendars and not the contacts (Google asks for each, and an
-/// account signed in before MailCraft asked for contacts has the calendars' alone): the calendars
+/// account signed in before SamMail asked for contacts has the calendars' alone): the calendars
 /// sync, the contacts' refusal is said once and they're saved as none, looked for again a day on
 /// or once signed in again, not at every sync.
 #[test]
 fn a_token_without_contacts_syncs_the_calendars() {
     use crate::fakes::fake_dav::{USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     const T: i64 = 1_800_000_000;
     let server = serve();
@@ -436,7 +436,7 @@ fn a_token_without_contacts_syncs_the_calendars() {
     assert_eq!(out.caldav_home, Some(format!("{}/dav/cal/", server.base)));
     assert_eq!(read(&out), (vec!["g-event"], vec![]), "the calendars synced");
     assert_eq!((out.carddav_home.as_deref(), out.books.as_ref()), (None, None));
-    assert_eq!(out.errors, ["sign in again to allow MailCraft this permission: https://www.googleapis.com/auth/carddav"]);
+    assert_eq!(out.errors, ["sign in again to allow SamMail this permission: https://www.googleapis.com/auth/carddav"]);
 
     // As the engine saves it. The next sync doesn't ask for the contacts.
     (pim.caldav_home, pim.carddav_home, pim.dav_checked) = (out.caldav_home.clone(), Some(String::new()), Some(T));
@@ -459,7 +459,7 @@ fn a_token_without_contacts_syncs_the_calendars() {
 #[test]
 fn contacts_refused_after_a_new_sign_in_leave_the_calendars_syncing() {
     use crate::fakes::fake_dav::{USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     let server = serve();
     {
@@ -489,8 +489,8 @@ fn contacts_refused_after_a_new_sign_in_leave_the_calendars_syncing() {
 #[test]
 fn a_contact_deletion_refused_its_token_waits_and_the_calendars_sync() {
     use crate::fakes::fake_dav::{BOOK, USER, serve};
-    use mailcraft_model::pim::Tombstone;
-    use mailcraft_model::zone::Zone;
+    use sammail_model::pim::Tombstone;
+    use sammail_model::zone::Zone;
 
     let server = serve();
     {
@@ -514,7 +514,7 @@ fn a_contact_deletion_refused_its_token_waits_and_the_calendars_sync() {
     let out = sync(&dav, &at, &pim, 1_800_000_600, Zone::UTC).unwrap();
     assert_eq!(read(&out).0, ["g-event"], "the calendars synced");
     assert!(!out.deleted.contains(&gone), "kept to delete later");
-    assert_eq!(out.errors, ["sign in again to allow MailCraft this permission: https://www.googleapis.com/auth/carddav"]);
+    assert_eq!(out.errors, ["sign in again to allow SamMail this permission: https://www.googleapis.com/auth/carddav"]);
     assert_eq!(out.carddav_home, None);
 }
 
@@ -524,7 +524,7 @@ fn a_contact_deletion_refused_its_token_waits_and_the_calendars_sync() {
 #[test]
 fn a_token_refused_its_calendars_leaves_the_contacts_syncing() {
     use crate::fakes::fake_dav::{CAL, USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     let server = serve();
     {
@@ -548,7 +548,7 @@ fn a_token_refused_its_calendars_leaves_the_contacts_syncing() {
     let out = sync(&dav, &at, &pim, 1_800_000_600, Zone::UTC).unwrap();
     assert_eq!(read(&out), (vec![], vec!["g-card"]), "the contacts synced");
     assert_eq!((out.caldav_home.as_deref(), out.calendars.as_ref()), (None, None));
-    assert_eq!(out.errors, ["sign in again to allow MailCraft this permission: https://www.googleapis.com/auth/calendar"]);
+    assert_eq!(out.errors, ["sign in again to allow SamMail this permission: https://www.googleapis.com/auth/calendar"]);
     let log = server.data.lock().unwrap().log.clone();
     assert_eq!(log.iter().filter(|l| !l.contains("/dav/card/")).count(), 1, "one request to the calendars: {log:?}");
 
@@ -568,7 +568,7 @@ fn a_token_refused_its_calendars_leaves_the_contacts_syncing() {
 #[test]
 fn a_token_refused_outright_keeps_the_contacts_server() {
     use crate::fakes::fake_dav::{USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     let server = serve();
     {
@@ -602,7 +602,7 @@ fn a_token_refused_outright_keeps_the_contacts_server() {
 #[test]
 fn a_server_not_found_is_looked_for_again_a_day_after_the_look() {
     use crate::fakes::fake_dav::{PASSWORD, USER, serve};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::zone::Zone;
 
     const T: i64 = 1_800_000_000;
     let server = serve();
@@ -631,8 +631,8 @@ fn a_server_not_found_is_looked_for_again_a_day_after_the_look() {
 #[test]
 fn a_deletion_waits_for_its_own_parts_server() {
     use crate::fakes::fake_dav::{BOOK, CAL, PASSWORD, USER, serve};
-    use mailcraft_model::pim::{BookInfo, CalendarInfo, Tombstone};
-    use mailcraft_model::zone::Zone;
+    use sammail_model::pim::{BookInfo, CalendarInfo, Tombstone};
+    use sammail_model::zone::Zone;
 
     const T: i64 = 1_800_000_000;
     let server = serve();

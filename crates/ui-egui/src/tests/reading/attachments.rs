@@ -86,7 +86,7 @@ impl Clocked {
         }
         assert!(a.ui.attachment_view.is_none(), "{what}: a double-click left a preview");
         // In its app (here, a notice that it can't), or an attached message in a window of
-        // MailCraft's own (#434).
+        // SamMail's own (#434).
         assert!(a.session.notices.len() > notices || a.session.windows.len() > windows, "{what}: a double-click opens the file");
         // That window closed again (drawn here inside the test's one window, over the chip).
         if a.session.windows.len() > windows {
@@ -188,10 +188,10 @@ fn a_file_previewed_before_it_came_shows_once_it_does() {
     frame(&ctx, &mut a, vec![]);
     let key = a.session.list.iter().find(|m| !m.has_attachments).map(|m| m.key.clone()).unwrap();
     a.session.open_message(&key);
-    let d = mailcraft_engine::mime::Draft { subject: "Notes".into(), body: "The notes are attached.".into(), ..Default::default() };
-    let file = mailcraft_engine::mime::PendingFile { name: "notes.txt".into(), mime: "text/plain".into(), size: 40, ..Default::default() };
-    let from = mailcraft_engine::model::EmailAddress::new("Sam", "sam@studio.example");
-    let first = mailcraft_engine::mime::text_first(&d, &from, NOW, "<n@x>", &[file]).unwrap();
+    let d = sammail_engine::mime::Draft { subject: "Notes".into(), body: "The notes are attached.".into(), ..Default::default() };
+    let file = sammail_engine::mime::PendingFile { name: "notes.txt".into(), mime: "text/plain".into(), size: 40, ..Default::default() };
+    let from = sammail_engine::model::EmailAddress::new("Sam", "sam@studio.example");
+    let first = sammail_engine::mime::text_first(&d, &from, NOW, "<n@x>", &[file]).unwrap();
     a.session.apply(MailEvent::Body { key: key.clone(), raw: first });
     frame(&ctx, &mut a, vec![]);
     let notes = |a: &MailApp| {
@@ -383,7 +383,7 @@ fn an_attachment_its_app_still_has_open_opens_again() {
     assert_eq!(*opened.borrow(), [first.clone(), first.clone()], "the same file, opened again");
     drop(held);
 
-    // The file there now isn't this attachment (another of its name, or an earlier MailCraft's).
+    // The file there now isn't this attachment (another of its name, or an earlier SamMail's).
     std::fs::write(&first, b"another file of the same name").unwrap();
     a.ui.opened_files.clear();
     let held = hold(&first);
@@ -491,10 +491,10 @@ fn attachments_run_from_the_right_in_arabic() {
 }
 
 /// Issue #434: Open on a message attached to a message shows it in a message window of
-/// MailCraft's own, as a message file opened is, not in the system's mail app (whose Reply and
+/// SamMail's own, as a message file opened is, not in the system's mail app (whose Reply and
 /// Forward were from an account not set up there). Another file is still handed to its app.
 #[test]
-fn an_attached_message_opens_in_a_window_of_mailcrafts_own() {
+fn an_attached_message_opens_in_a_window_of_sammails_own() {
     let (mut a, _) = app("attach-message-opens");
     let ctx = egui::Context::default();
     let raw = b"From: Sam <sam@studio.example>\r\nSubject: Forwarded as a file\r\nMIME-Version: 1.0\r\n\
@@ -528,11 +528,11 @@ fn an_attached_message_opens_in_a_window_of_mailcrafts_own() {
     assert!(own_scratch_dir("open").is_some_and(|d| d.join("notes.txt").exists()));
 }
 
-/// Issue #434 for Outlook's own kinds: an attached `.msg` is read by MailCraft as one opened with
+/// Issue #434 for Outlook's own kinds: an attached `.msg` is read by SamMail as one opened with
 /// it is (from a file, by the network layer), and an attached `message/global` (RFC 6532) opens
-/// in a window of MailCraft's own as `message/rfc822` does.
+/// in a window of SamMail's own as `message/rfc822` does.
 #[test]
-fn an_attached_outlook_message_opens_in_mailcraft_too() {
+fn an_attached_outlook_message_opens_in_sammail_too() {
     let (mut a, _) = app("attach-msg-opens");
     let ctx = egui::Context::default();
     // An Outlook message file begins as every compound file does (D0 CF 11 E0 A1 B1 1A E1).
@@ -564,10 +564,10 @@ fn an_attached_outlook_message_opens_in_mailcraft_too() {
     a.act(crate::Action::OpenAttachment(msg));
     let jobs = a.session.take_jobs();
     let read = jobs.iter().find_map(|j| match j {
-        mailcraft_engine::model::Job::ReadMessageFile { path } => Some(path.clone()),
+        sammail_engine::model::Job::ReadMessageFile { path } => Some(path.clone()),
         _ => None,
     });
-    assert!(read.as_deref().is_some_and(|p| p.ends_with("older.msg")), "read by MailCraft: {read:?}");
+    assert!(read.as_deref().is_some_and(|p| p.ends_with("older.msg")), "read by SamMail: {read:?}");
     let windows = a.session.windows.len();
     a.act(crate::Action::OpenAttachment(global));
     frame(&ctx, &mut a, vec![]);

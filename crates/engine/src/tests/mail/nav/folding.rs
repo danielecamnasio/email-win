@@ -254,9 +254,9 @@ fn down_goes_past_a_heading_that_comes_twice() {
     list.truncate(4);
     for (m, name) in list.iter_mut().zip(["Ann", "ann", "Ann", "Zoe"]) {
         let mut x = (**m).clone();
-        x.from = mailcraft_model::EmailAddress::new(name, "ann@example.net");
+        x.from = sammail_model::EmailAddress::new(name, "ann@example.net");
         // Read already: opening one changes nothing, which would read it from the folder again.
-        x.flags = mailcraft_model::Flags { seen: true, ..Default::default() };
+        x.flags = sammail_model::Flags { seen: true, ..Default::default() };
         *m = x.into();
     }
     s.take_list(list);

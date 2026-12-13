@@ -1,16 +1,16 @@
-//! The store: an Outlook data file read again into the copy MailCraft keeps of it (`beside.rs`),
+//! The store: an Outlook data file read again into the copy SamMail keeps of it (`beside.rs`),
 //! once the file has changed since. The file is read afresh into a store of its own; what it has
 //! that the copy hasn't is then added to the copy, and nothing of the copy is changed or taken
-//! out, so whatever was done in MailCraft stays: a message read, flagged, moved or deleted there
+//! out, so whatever was done in SamMail stays: a message read, flagged, moved or deleted there
 //! stays so. What came from the file before is noted by its identity ([`SEEN_DOC`]), so a message
-//! or a contact deleted in MailCraft isn't brought back by the next read. What the file changed in
-//! an item MailCraft has already (a message's flags in Outlook, a contact edited there) isn't
+//! or a contact deleted in SamMail isn't brought back by the next read. What the file changed in
+//! an item SamMail has already (a message's flags in Outlook, a contact edited there) isn't
 //! merged: the item as changed is new to the copy, and comes in beside it (a message by its
 //! Message-ID is the same message, so it doesn't).
 
-use mailcraft_model::FolderRole;
-use mailcraft_model::organize::{FOLLOW_UP_DOC, FOLLOW_UP_DONE_DOC, merge_follow_up};
-use mailcraft_model::pim::{LOCAL, PIM_DOC, Pim};
+use sammail_model::FolderRole;
+use sammail_model::organize::{FOLLOW_UP_DOC, FOLLOW_UP_DONE_DOC, merge_follow_up};
+use sammail_model::pim::{LOCAL, PIM_DOC, Pim};
 
 use crate::*;
 
@@ -110,11 +110,11 @@ fn message_id(s: &Summary) -> u64 {
 }
 
 /// The node (hex) named by a Message-ID the import made up
-/// (`pst.<account>.<tag>.<node>@mailcraft.invalid`, lowercase), or `None` for any other.
+/// (`pst.<account>.<tag>.<node>@sammail.invalid`, lowercase), or `None` for any other.
 fn made_up_node(id: &str) -> Option<&str> {
     let id = id.strip_prefix('<').unwrap_or(id);
     let id = id.strip_suffix('>').unwrap_or(id);
-    let local = id.strip_prefix("pst.")?.strip_suffix("@mailcraft.invalid")?;
+    let local = id.strip_prefix("pst.")?.strip_suffix("@sammail.invalid")?;
     let mut parts = local.rsplitn(3, '.');
     let node = parts.next()?;
     let (Some(tag), Some(account)) = (parts.next(), parts.next()) else { return None };
@@ -323,7 +323,7 @@ impl Store {
                 // second Inbox or Sent Items.
                 let role = if list.iter().any(|x| x.role == theirs.role) { FolderRole::Other } else { theirs.role };
                 list.push(Folder { account: account.to_string(), total, unread, role, ..theirs.clone() });
-                mailcraft_model::sort_folders(&mut list);
+                sammail_model::sort_folders(&mut list);
             }
         }
         self.write_folders(account, &list)
@@ -364,7 +364,7 @@ impl Store {
         let mut n = uids.len();
         let mut fresh = || loop {
             n = n.saturating_add(1);
-            let uid = format!("pst-{account}-{n}@mailcraft.invalid");
+            let uid = format!("pst-{account}-{n}@sammail.invalid");
             if uids.insert(uid.clone()) {
                 return uid;
             }

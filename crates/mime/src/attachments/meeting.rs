@@ -2,7 +2,7 @@
 //! carries, for the list to mark an invitation as Outlook does (issue #424).
 
 use mail_parser::{Encoding, MessagePart};
-use mailcraft_model::Meeting;
+use sammail_model::Meeting;
 
 /// The most parts looked at (a message of thousands of parts is hostile, not a meeting's).
 const PARTS_MAX: usize = 64;

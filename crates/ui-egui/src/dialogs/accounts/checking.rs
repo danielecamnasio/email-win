@@ -7,8 +7,8 @@
 //! where the certificate is for them, as the main window does (issue #402).
 
 use super::*;
-use mailcraft_engine::model::{Checked, CheckedAt, Security, ServerConfig, UntrustedCertificate};
-use mailcraft_engine::{AccountCheck, ProviderServers};
+use sammail_engine::model::{Checked, CheckedAt, Security, ServerConfig, UntrustedCertificate};
+use sammail_engine::{AccountCheck, ProviderServers};
 
 /// A form's check: what was checked, the answer acted on, certificates trusted on the way.
 #[derive(Clone, Debug, Default)]
@@ -163,7 +163,7 @@ pub(crate) fn under(ui: &mut Ui, t: &Tokens, said: &Said, field: Field) {
             crate::dialogs::field_error(ui, t, e);
             if said.anyway && said.first() == Some(field) {
                 ui.add_space(2.0);
-                let note = tl!("A server didn't answer as expected. Check the settings, or go on anyway: MailCraft keeps trying to connect.");
+                let note = tl!("A server didn't answer as expected. Check the settings, or go on anyway: SamMail keeps trying to connect.");
                 ui.add(egui::Label::new(RichText::new(note).color(t.dim).small()).wrap());
             }
         })
@@ -239,7 +239,7 @@ pub(crate) fn certificate(ui: &mut Ui, s: &Session, t: &Tokens, shown: &Untruste
             ui.add(egui::Label::new(RichText::new(super::trust::why(shown)).color(t.dim)).wrap());
             ui.add_space(8.0);
             let use_them = tf!(
-                "Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.",
+                "Your mail service gives {servers} for this, which the certificate is made out to. SamMail can use that instead, checked as usual: nothing needs trusting.",
                 servers = servers.join(", ")
             );
             ui.add(egui::Label::new(RichText::new(use_them).color(t.text)).wrap());
@@ -278,7 +278,7 @@ mod tests {
     /// certificate kept, and a refused password never added anyway.
     #[test]
     fn each_failure_is_said_under_its_field() {
-        let mut s = Session::open(None, mailcraft_engine::model::dates::Clock::new(0, 0));
+        let mut s = Session::open(None, sammail_engine::model::dates::Clock::new(0, 0));
         let mut acts = Vec::new();
         let mut c = Check::default();
         c.ask(&s, json!({"email": "riley@studio.example", "password": "pw"}), &mut acts);
@@ -286,7 +286,7 @@ mod tests {
         let n = s.run("account.check", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["check"].as_u64().unwrap();
         assert!(c.running(&s));
         let failed = |at, error: &str| Checked::Failed { error: error.into(), at, certificate: None };
-        s.apply(mailcraft_engine::model::Event::AccountChecked {
+        s.apply(sammail_engine::model::Event::AccountChecked {
             check: n,
             incoming: failed(CheckedAt::Port, "nothing answered"),
             outgoing: failed(CheckedAt::Password, "refused"),

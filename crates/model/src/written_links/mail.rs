@@ -34,7 +34,7 @@ pub(super) fn around(text: &str, floor: usize, at: usize) -> Option<WrittenLink>
         let written = text.get(from..end + fields)?.trim_end_matches(CLOSING);
         return Some(WrittenLink { at: from..from + written.len(), url: written.to_string() });
     }
-    // Read by MailCraft's own `mailto` alone: only what it would take for something else is
+    // Read by SamMail's own `mailto` alone: only what it would take for something else is
     // encoded, so that the link's note reads as the address.
     let mut url = String::from("mailto:");
     for c in name.chars() {

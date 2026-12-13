@@ -1,4 +1,4 @@
-//! MailCraft data model.
+//! SamMail data model.
 //!
 //! Pure data and algorithms shared by every layer: accounts and servers, folders (with their
 //! RFC 6154 special-use roles), message keys and summaries, flags, the jobs the engine asks the

@@ -18,7 +18,7 @@
 
 use std::collections::VecDeque;
 
-use mailcraft_model::Flags;
+use sammail_model::Flags;
 
 use super::*;
 

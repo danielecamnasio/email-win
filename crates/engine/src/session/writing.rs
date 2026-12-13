@@ -1,6 +1,6 @@
 //! The session: messages being written, drafts and sending.
 
-use mailcraft_model::lookalike;
+use sammail_model::lookalike;
 
 use super::*;
 
@@ -49,7 +49,7 @@ pub enum SendCheck {
     /// service on its own).
     Exposed { count: usize },
     /// Its text says something is attached (`word`, as
-    /// `mailcraft_model::messages::attachment_words` finds it), but nothing is (issue #406).
+    /// `sammail_model::messages::attachment_words` finds it), but nothing is (issue #406).
     NoAttachment { word: String },
 }
 
@@ -57,7 +57,7 @@ pub enum SendCheck {
 pub(super) struct ReplyHead {
     pub(super) account: String,
     pub(super) from: String,
-    pub(super) signature: Option<mailcraft_model::Signature>,
+    pub(super) signature: Option<sammail_model::Signature>,
     pub(super) encrypted: bool,
     pub(super) scheme: Option<Scheme>,
 }
@@ -165,7 +165,7 @@ pub struct Compose {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote: Option<Arc<Quote>>,
     /// The draft last sent to a server to save, while it may still be on the way: its source,
-    /// folder and the copy it replaces. Kept as it was if MailCraft closes meanwhile, so the two
+    /// folder and the copy it replaces. Kept as it was if SamMail closes meanwhile, so the two
     /// are the same draft (one Message-ID) and not kept twice (#53).
     #[serde(skip)]
     pub on_its_way: Option<(Vec<u8>, String, Option<MessageKey>)>,
@@ -173,7 +173,7 @@ pub struct Compose {
     /// each is said done ([`Session::draft_saved`]).
     #[serde(skip)]
     pub saves: u32,
-    /// A reply, forward or draft opened again as MailCraft made it ([`Compose::mark_made`]):
+    /// A reply, forward or draft opened again as SamMail made it ([`Compose::mark_made`]):
     /// unchanged since, nothing was written in it ([`Session::written`]), so closing it asks
     /// nothing and keeps no draft, as Outlook's.
     #[serde(skip)]
@@ -222,7 +222,7 @@ impl Compose {
         h.finish()
     }
 
-    /// Note the message as it was made: a reply or forward as MailCraft wrote it, a draft as it
+    /// Note the message as it was made: a reply or forward as SamMail wrote it, a draft as it
     /// was opened or last saved ([`Compose::made`]).
     pub(crate) fn mark_made(&mut self) {
         self.made = Some(self.as_now());
@@ -267,9 +267,9 @@ impl Session {
         v
     }
 
-    /// A new message from a `mailto:` link (MailCraft as the system's mail app): its addresses,
+    /// A new message from a `mailto:` link (SamMail as the system's mail app): its addresses,
     /// subject and first words, above the signature. Nothing is attached and nothing is sent.
-    pub fn mailto_compose(&mut self, m: &mailcraft_model::mailto::Mailto) -> CmdResult {
+    pub fn mailto_compose(&mut self, m: &sammail_model::mailto::Mailto) -> CmdResult {
         let c = self.new_compose(None)?;
         let account = c.account.clone();
         let cap = |x: &str| x.chars().take(1 << 20).collect::<String>();
@@ -651,7 +651,7 @@ impl Session {
         if self.prefs.attachment_reminder
             && d.attachments.is_empty()
             && !c.own_pictures()
-            && let Some(word) = mailcraft_model::messages::attachment_words::says_attached(c.body.get(..c.own_text_end()).unwrap_or(&c.body))
+            && let Some(word) = sammail_model::messages::attachment_words::says_attached(c.body.get(..c.own_text_end()).unwrap_or(&c.body))
         {
             found.push(SendCheck::NoAttachment { word: word.to_string() });
         }
@@ -779,7 +779,7 @@ impl Session {
                 self.finish_sent(c, false, String::new());
                 return Ok(serde_json::json!({ "queued": c.id, "sendAfter": at, "undo": true }));
             }
-            self.finish_sent(c, false, format!("It will be sent {}", mailcraft_model::dates::full_time(at, &self.clock)));
+            self.finish_sent(c, false, format!("It will be sent {}", sammail_model::dates::full_time(at, &self.clock)));
             return Ok(serde_json::json!({ "queued": c.id, "sendAfter": at }));
         }
         if local {

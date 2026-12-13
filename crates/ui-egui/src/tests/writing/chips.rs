@@ -235,7 +235,7 @@ fn a_long_box_is_one_line_with_how_many_more() {
 /// box or within their own, several at once. Nothing else in the boxes changes.
 #[test]
 fn chips_done_on_the_boxes() {
-    let mut c = mailcraft_engine::Compose { to: "Zoe <zoe@x.example>; ops@x.example; jo".into(), cc: "ann@x.example; ".into(), ..Default::default() };
+    let mut c = sammail_engine::Compose { to: "Zoe <zoe@x.example>; ops@x.example; jo".into(), cc: "ann@x.example; ".into(), ..Default::default() };
     assert!(!apply(&mut c, Recipients::To, vec![ChipDone::Move(vec![1], Recipients::Bcc)]));
     assert_eq!((c.to.as_str(), c.bcc.as_str(), c.show_bcc), ("Zoe <zoe@x.example>; jo", "ops@x.example; ", true));
     assert!(apply(&mut c, Recipients::To, vec![ChipDone::Edit(0)]));
@@ -302,8 +302,8 @@ fn a_groups_chip_is_expanded_by_its_plus() {
 /// A new message from an Exchange account, Everyone (a group of two, as its server said) and a
 /// person in To.
 fn group_in_to(name: &str) -> (MailApp, egui::Context) {
-    use mailcraft_engine::model::Event as NetEvent;
-    use mailcraft_engine::model::pim::GroupMember;
+    use sammail_engine::model::Event as NetEvent;
+    use sammail_engine::model::pim::GroupMember;
     let (mut a, _) = app(name);
     a.session.prefs.new_mail_window = false;
     let ctx = egui::Context::default();
@@ -396,7 +396,7 @@ fn a_meetings_guests_are_chips() {
 
 /// Nothing is left being typed after the guests: the last is a chip as the others are.
 fn all_chips(guests: &str) -> bool {
-    let (list, at) = mailcraft_engine::model::addr::split_entries(guests);
+    let (list, at) = sammail_engine::model::addr::split_entries(guests);
     !list.is_empty() && guests.get(at..).is_some_and(|rest| rest.trim().is_empty())
 }
 
@@ -446,7 +446,7 @@ fn a_reopened_meetings_last_guest_is_a_chip() {
         _ => panic!("not the event form"),
     };
     let sent = params["attendees"].as_str().unwrap_or_default();
-    assert_eq!(mailcraft_engine::model::addr::parse_list(sent).map(|l| l.len()), Ok(3), "{sent}");
+    assert_eq!(sammail_engine::model::addr::parse_list(sent).map(|l| l.len()), Ok(3), "{sent}");
 
     // The address book's OK: what it had, each a chip.
     click_named(&ctx, &mut a, "Invite…");

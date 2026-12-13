@@ -76,8 +76,8 @@ fn an_account_needing_its_password_is_said_in_the_windows_language() {
     set_current(ru);
     assert_eq!(notice("ann@studio.example needs its password"), "Для ann@studio.example нужен пароль");
     assert_eq!(notice("ann@studio.example needs you to sign in again"), "ann@studio.example: войдите снова");
-    let google = format!("ann@gmail.com needs its password: sign-in failed: {}", mailcraft_engine::model::GOOGLE_APP_PASSWORD_NEEDED);
-    assert_eq!(notice(&google), format!("Для ann@gmail.com нужен пароль: {}", t(mailcraft_engine::model::GOOGLE_APP_PASSWORD_NEEDED)));
+    let google = format!("ann@gmail.com needs its password: sign-in failed: {}", sammail_engine::model::GOOGLE_APP_PASSWORD_NEEDED);
+    assert_eq!(notice(&google), format!("Для ann@gmail.com нужен пароль: {}", t(sammail_engine::model::GOOGLE_APP_PASSWORD_NEEDED)));
     assert_eq!(notice("ann@studio.example needs its password: LOGIN refused"), "Для ann@studio.example нужен пароль: LOGIN refused");
     // Not this notice: words before the address, or something else after it.
     assert_eq!(notice("Your mail needs its password checked"), "Your mail needs its password checked");
@@ -86,12 +86,12 @@ fn an_account_needing_its_password_is_said_in_the_windows_language() {
     assert_eq!(notice("ann@studio.example needs its password"), "ann@studio.example needs its password");
 }
 
-/// Every interface string is in every catalog. With `MAILCRAFT_DUMP_STRINGS=<file>` set, the
+/// Every interface string is in every catalog. With `SAMMAIL_DUMP_STRINGS=<file>` set, the
 /// strings are also written to that file, one a line, for a new language's catalog to start from.
 #[test]
 fn every_interface_string_is_translated() {
     let strings = interface_strings();
-    if let Ok(path) = std::env::var("MAILCRAFT_DUMP_STRINGS") {
+    if let Ok(path) = std::env::var("SAMMAIL_DUMP_STRINGS") {
         let _ = std::fs::write(path, strings.iter().map(|s| s.replace('\n', "\\n")).collect::<Vec<_>>().join("\n"));
     }
     assert!(strings.len() > 200, "{} strings found", strings.len());
@@ -153,7 +153,7 @@ fn tags_templates_and_dates() {
 /// reads back as itself, whichever language it's typed in; as do the hours the calendar shows.
 #[test]
 fn every_time_shown_in_a_box_reads_back() {
-    use mailcraft_engine::model::dates::{DateStyle, hour_label};
+    use sammail_engine::model::dates::{DateStyle, hour_label};
     for lang in Lang::all() {
         set_current(lang);
         for hours12 in [false, true] {
@@ -218,7 +218,7 @@ fn a_tour_in_the_pseudo_language_only_draws_known_strings() {
     // catalog; the only text drawn that isn't, the values the tour hands the interface.
     let values = [
         "Archive.pst: 100 messages imported".to_string(),
-        format!("{}. Turn on IMAP on Outlook.com.", mailcraft_engine::model::MICROSOFT_IMAP_CLOSED),
+        format!("{}. Turn on IMAP on Outlook.com.", sammail_engine::model::MICROSOFT_IMAP_CLOSED),
     ];
     let wording: Vec<&String> = unknown
         .iter()
@@ -355,7 +355,7 @@ fn every_catalog_reads_as_it_did() {
 /// The first time typed into a box (the words for before and after noon of every language),
 /// cold; then parsing all the catalogs, as showing the interface in each language once does.
 #[test]
-#[ignore = "a measurement: cargo test --release -p mailcraft-ui-egui --lib measure_catalogs -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --release -p sammail-ui-egui --lib measure_catalogs -- --ignored --nocapture"]
 fn measure_catalogs() {
     let start = std::time::Instant::now();
     let halves = build_day_halves();
@@ -397,7 +397,7 @@ fn contexted_strings_are_found_without_a_key() {
 /// A folder's name looked up with its context, as the folder pane does for every folder on
 /// every frame: in English, and in German (which has the folder's own word).
 #[test]
-#[ignore = "a measurement: cargo test --release -p mailcraft-ui-egui --lib measure_contexted_lookup -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --release -p sammail-ui-egui --lib measure_contexted_lookup -- --ignored --nocapture"]
 fn measure_contexted_lookup() {
     for code in ["en", "de"] {
         set_current(Lang::from_code(code).unwrap_or(Lang::EN));
@@ -433,7 +433,7 @@ fn the_file_rail_names_each_place_apart() {
 
 /// Audit S15: a label is in sentence case, its first word alone capitalised ("Address Book",
 /// "Save As" and "Current Mailbox" stood beside "Save draft" and "Date & time"), but for names:
-/// MailCraft's, other products', the special folders' and a few features'. A word after a
+/// SamMail's, other products', the special folders' and a few features'. A word after a
 /// separator (" / ", " & ", " · ", a bullet) starts a phrase of its own. Short labels only: a sentence
 /// can name a folder or a feature in passing.
 #[test]
@@ -459,7 +459,7 @@ fn labels_are_in_sentence_case() {
         "Open & Export",
     ];
     const WORDS: [&str; 16] = [
-        "MailCraft",
+        "SamMail",
         "Outlook",
         "Microsoft",
         "Windows",
@@ -502,7 +502,7 @@ fn labels_are_in_sentence_case() {
 }
 
 /// Every Hebrew and Arabic sentence reads from the right, as it's written: one whose first word
-/// is in Latin letters ("MailCraft ישאל שוב אם…", "Ctrl+Enter שולח…") was laid out left to right,
+/// is in Latin letters ("SamMail ישאל שוב אם…", "Ctrl+Enter שולח…") was laid out left to right,
 /// read back to front, its full stop at its start.
 #[test]
 fn right_to_left_translations_read_from_the_right() {

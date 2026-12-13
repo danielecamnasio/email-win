@@ -3,9 +3,9 @@
 
 use std::time::Duration;
 
-use mailcraft_model::ical::ShowAs;
-use mailcraft_model::job::Secret;
-use mailcraft_model::{AccountConfig, DavSettings, MessageKey, SyncStatus};
+use sammail_model::ical::ShowAs;
+use sammail_model::job::Secret;
+use sammail_model::{AccountConfig, DavSettings, MessageKey, SyncStatus};
 
 use super::*;
 use crate::fakes::fake_dav::{BOOK, CAL, PASSWORD, USER, serve};
@@ -47,16 +47,16 @@ fn syncs_calendars_and_contacts_from_the_bare_server_address() {
     let server = serve();
     {
         let mut d = server.data.lock().unwrap();
-        let event = mailcraft_model::ical::CalEvent {
+        let event = sammail_model::ical::CalEvent {
             uid: "e1".into(),
             summary: "Dentist".into(),
             start: 1_800_000_000,
             end: 1_800_003_600,
             ..Default::default()
         };
-        d.put(&format!("{CAL}e1.ics"), &mailcraft_model::ical::write(&[event], None, 0));
-        let card = mailcraft_model::vcard::Card { uid: "c1".into(), name: "Zoe Park".into(), ..Default::default() };
-        d.put(&format!("{BOOK}c1.vcf"), &mailcraft_model::vcard::write(&card));
+        d.put(&format!("{CAL}e1.ics"), &sammail_model::ical::write(&[event], None, 0));
+        let card = sammail_model::vcard::Card { uid: "c1".into(), name: "Zoe Park".into(), ..Default::default() };
+        d.put(&format!("{BOOK}c1.vcf"), &sammail_model::vcard::write(&card));
     }
     let mut pool = start("calendar-only-sync", &server.base, PASSWORD);
     let first = until(&pool, "the first sync", synced).pop().unwrap();
@@ -146,14 +146,14 @@ fn a_server_taking_digest_only_is_signed_in_to() {
     server.data.lock().unwrap().digest = Some("n1".into());
     {
         let mut d = server.data.lock().unwrap();
-        let event = mailcraft_model::ical::CalEvent {
+        let event = sammail_model::ical::CalEvent {
             uid: "e1".into(),
             summary: "Dentist".into(),
             start: 1_800_000_000,
             end: 1_800_003_600,
             ..Default::default()
         };
-        d.put(&format!("{CAL}e1.ics"), &mailcraft_model::ical::write(&[event], None, 0));
+        d.put(&format!("{CAL}e1.ics"), &sammail_model::ical::write(&[event], None, 0));
     }
     let mut pool = start("calendar-only-digest", &server.base, PASSWORD);
     let first = until(&pool, "the first sync", synced).pop().unwrap();
@@ -178,8 +178,8 @@ fn a_server_taking_digest_only_is_signed_in_to() {
 
 /// Where the account's calendars are, kept as the engine keeps it after a sync.
 fn save_home(pool: &Pool, base: &str) {
-    let pim = mailcraft_model::pim::Pim { caldav_home: Some(format!("{base}/dav/cal/")), ..Default::default() };
-    pool.store.save_account_doc("a1", mailcraft_model::pim::PIM_DOC, &pim).unwrap();
+    let pim = sammail_model::pim::Pim { caldav_home: Some(format!("{base}/dav/cal/")), ..Default::default() };
+    pool.store.save_account_doc("a1", sammail_model::pim::PIM_DOC, &pim).unwrap();
 }
 
 /// Issue #242: colleagues' free/busy times from a server that schedules (RFC 6638), asked of the
@@ -240,7 +240,7 @@ fn colleagues_times_come_from_a_server_that_schedules() {
 /// server kept none.
 #[test]
 fn the_work_time_is_kept_by_a_server_that_schedules() {
-    use mailcraft_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
+    use sammail_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
     let ask = |pool: &mut Pool, set: Option<WorkHours>, seen: Option<WorkHours>| {
         pool.submit(Job::WorkTime { account: "a1".into(), request: 7, set, seen });
         let e = until(pool, "the work time", |e| matches!(e, Event::WorkTime { .. })).pop().unwrap();
@@ -265,7 +265,7 @@ fn the_work_time_is_kept_by_a_server_that_schedules() {
     let one = WorkHours { periods: vec![WorkPeriod::default()], zone: WorkZone::default() };
     assert_eq!(ask(&mut pool, Some(one.clone()), None), (Some(work.clone()), None, false));
     assert_eq!(server.data.lock().unwrap().availability.as_deref(), Some(kept.as_str()));
-    // Written over one of the server's own: under its UID, not MailCraft's.
+    // Written over one of the server's own: under its UID, not SamMail's.
     let theirs = "BEGIN:VCALENDAR\r\nBEGIN:VAVAILABILITY\r\nUID:the-servers-own\r\nBEGIN:AVAILABLE\r\nDTSTART:20240101T090000Z\r\n\
 DTEND:20240101T170000Z\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nEND:AVAILABLE\r\nEND:VAVAILABILITY\r\nEND:VCALENDAR\r\n";
     server.data.lock().unwrap().availability = Some(theirs.into());
@@ -273,7 +273,7 @@ DTEND:20240101T170000Z\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nEND:AVAILABLE\r\nEND:VAV
     let (_, error, written) = ask(&mut pool, Some(WorkHours { periods: work.periods.clone(), zone: work.zone.clone() }), read);
     assert_eq!((error, written), (None, true));
     let kept = server.data.lock().unwrap().availability.clone().unwrap_or_default();
-    assert!(kept.contains("UID:the-servers-own\r\n") && !kept.contains("UID:mailcraft-work-time\r\n"), "{kept}");
+    assert!(kept.contains("UID:the-servers-own\r\n") && !kept.contains("UID:sammail-work-time\r\n"), "{kept}");
     // Refused: said, with what the server keeps left as it was.
     server.data.lock().unwrap().refuses_availability = Some("403 Forbidden");
     let (work, error, _) = ask(&mut pool, Some(one), Some(work));
@@ -291,12 +291,12 @@ DTEND:20240101T170000Z\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\nEND:AVAILABLE\r\nEND:VAV
     pool.submit(Job::Remove { account: "a1".into() });
 }
 
-/// The work time is never written over one MailCraft can't hold (a holiday blocked out beside
+/// The work time is never written over one SamMail can't hold (a holiday blocked out beside
 /// the week), never sent to an inbox the server names on another origin, and not set again on
 /// a server that refused to keep one.
 #[test]
 fn a_servers_work_time_is_written_only_where_it_should_be() {
-    use mailcraft_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
+    use sammail_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
     let ask = |pool: &mut Pool, set: Option<WorkHours>| {
         pool.submit(Job::WorkTime { account: "a1".into(), request: 0, set, seen: None });
         let e = until(pool, "the work time", |e| matches!(e, Event::WorkTime { .. })).pop().unwrap();

@@ -1,9 +1,9 @@
 //! UI tests: an organisation's profile in the window (issue #245). A locked setting is greyed
 //! out and said to be the organisation's, and clicking it changes nothing; a locked theme and
 //! language hold; File › Info says what the profile sets and takes the person's details for its
-//! signature; File › About names the organisation beside MailCraft.
+//! signature; File › About names the organisation beside SamMail.
 
-use mailcraft_engine::policy::Organisation;
+use sammail_engine::policy::Organisation;
 use serde_json::Value;
 
 use crate::Action;
@@ -11,7 +11,7 @@ use crate::Action;
 use super::*;
 
 fn org(v: Value) -> Organisation {
-    Organisation::from_sources(vec![("C:\\ProgramData\\MailCraft\\policies.json".into(), v, true)])
+    Organisation::from_sources(vec![("C:\\ProgramData\\SamMail\\policies.json".into(), v, true)])
 }
 
 fn page(ctx: &egui::Context, a: &mut MailApp, p: crate::backstage::Page) -> Vec<String> {
@@ -84,9 +84,9 @@ fn file_info_says_what_the_profile_sets_and_takes_the_details() {
     let c = &a.session.account("sample").unwrap().config;
     assert_eq!(c.details.get("title").map(String::as_str), Some("Producer"));
     assert!(c.signature_named("Contoso").is_some_and(|g| g.text.contains("Producer")), "{:?}", c.signatures);
-    // About names the organisation beside MailCraft.
+    // About names the organisation beside SamMail.
     let texts = page(&ctx, &mut a, crate::backstage::Page::About);
-    assert!(texts.iter().any(|t| t == "Set up for Contoso") && texts.iter().any(|t| t.starts_with("MailCraft ")), "{texts:?}");
+    assert!(texts.iter().any(|t| t == "Set up for Contoso") && texts.iter().any(|t| t.starts_with("SamMail ")), "{texts:?}");
 }
 
 /// A domain's profile that locks the theme and language holds them as soon as an account of the
@@ -111,7 +111,7 @@ fn a_domains_locked_look_holds_once_its_account_comes() {
 fn a_profile_refused_is_said() {
     let (mut a, _) = app("org-refused");
     let ctx = egui::Context::default();
-    let why = "C:\\ProgramData\\MailCraft\\policies.json: refused, as it can be changed by people who aren't administrators";
+    let why = "C:\\ProgramData\\SamMail\\policies.json: refused, as it can be changed by people who aren't administrators";
     a.set_organisation(Organisation { ignored: vec![why.into()], ..Default::default() }, None);
     let texts = page(&ctx, &mut a, crate::backstage::Page::Info);
     assert!(texts.iter().any(|t| t.contains(why)), "{texts:?}");

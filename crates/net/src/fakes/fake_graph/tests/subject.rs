@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::job::Secret;
-use mailcraft_model::{Event, Job, Op, SyncStatus};
-use mailcraft_store::Store;
+use sammail_model::job::Secret;
+use sammail_model::{Event, Job, Op, SyncStatus};
+use sammail_store::Store;
 
 use super::*;
 use crate::waiting::{eventually, until};
@@ -32,13 +32,13 @@ fn a_subject_changes_in_place() {
     let data = server.data.clone();
     eventually("listed", || store.load_folder("a1", "INBOX").is_ok_and(|st| !st.messages.is_empty()));
     let key = store.load_folder("a1", "INBOX").unwrap().messages[0].key.clone();
-    let on_server = || mailcraft_mime::parse(&data.lock().unwrap().message(&id).unwrap().raw).unwrap().subject;
+    let on_server = || sammail_mime::parse(&data.lock().unwrap().message(&id).unwrap().raw).unwrap().subject;
     let subject = "[Paid] Invoice & <receipt>";
     pool.submit(Job::Apply { account: "a1".into(), op: Op::SetSubject { key: key.clone(), subject: subject.into(), was: "Invoice".into() } });
     eventually("changed on the server", || on_server() == subject);
     eventually("every change sent", || store.load_ops("a1").is_ok_and(|ops| ops.is_empty()));
     assert_eq!(store.load_folder("a1", "INBOX").unwrap().find(key.uid).map(|m| m.subject.clone()).as_deref(), Some(subject), "the same key");
-    let here = || store.read_body(&key).and_then(|raw| mailcraft_mime::parse(&raw)).map(|p| p.subject);
+    let here = || store.read_body(&key).and_then(|raw| sammail_mime::parse(&raw)).map(|p| p.subject);
     eventually("its source here says it", || here().as_deref() == Some(subject));
     // Longer than Exchange keeps: cut there.
     let long = "y".repeat(300);
@@ -54,7 +54,7 @@ fn a_subject_changes_in_place() {
 }
 
 /// Without the permission Microsoft asks for (403), or refused as Microsoft's reference has it
-/// (400): said in words of MailCraft's own, and nothing changed.
+/// (400): said in words of SamMail's own, and nothing changed.
 #[test]
 fn a_subject_refused_says_why() {
     refused_with(403, "graph-subject-refused", "administrator");
@@ -78,7 +78,7 @@ fn refused_with(status: u16, name: &str, words: &str) {
     });
     assert!(said.as_deref().is_some_and(|e| e.contains(words)), "{status}: {said:?}");
     let raw = server.data.lock().unwrap().message(&id).unwrap().raw.clone();
-    assert_eq!(mailcraft_mime::parse(&raw).unwrap().subject, "Invoice", "unchanged there");
-    assert_eq!(store.read_body(&key).and_then(|raw| mailcraft_mime::parse(&raw)).map(|p| p.subject).as_deref(), Some("Invoice"), "and here");
+    assert_eq!(sammail_mime::parse(&raw).unwrap().subject, "Invoice", "unchanged there");
+    assert_eq!(store.read_body(&key).and_then(|raw| sammail_mime::parse(&raw)).map(|p| p.subject).as_deref(), Some("Invoice"), "and here");
     pool.submit(Job::Remove { account: "a1".into() });
 }

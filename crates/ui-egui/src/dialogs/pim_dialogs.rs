@@ -2,8 +2,8 @@
 
 use crate::menus::Choices as _;
 use egui::{Color32, Margin, RichText, Sense, Ui, vec2};
-use mailcraft_engine::Session;
-use mailcraft_engine::model::dates;
+use sammail_engine::Session;
+use sammail_engine::model::dates;
 use serde_json::{Value, json};
 
 use crate::icons::{self, Icon};
@@ -120,7 +120,7 @@ pub struct EventForm {
     pub dates: dates::DateOrder,
     pub repeat: Repeat,
     /// How it repeats, when the form can show the rule (issue #103): sent in place of `repeat`.
-    pub pattern: Option<mailcraft_engine::model::ical::Pattern>,
+    pub pattern: Option<sammail_engine::model::ical::Pattern>,
     /// The series' last day as typed (`YYYY-MM-DD`).
     pub until_text: String,
     /// Its length in minutes, from its start and end as typed: a new start keeps it (issue #103).
@@ -133,8 +133,8 @@ pub struct EventForm {
     /// The accounts whose calendars keep one reminder an event (Exchange's).
     pub one_reminder: Vec<String>,
     /// Who sees what of it, and how it shows its time (issue #32).
-    pub privacy: mailcraft_engine::model::ical::Privacy,
-    pub show_as: mailcraft_engine::model::ical::ShowAs,
+    pub privacy: sammail_engine::model::ical::Privacy,
+    pub show_as: sammail_engine::model::ical::ShowAs,
     pub organizer: Option<String>,
     /// Its guests and their answers, as it was opened.
     pub attendees: Vec<Guest>,
@@ -167,7 +167,7 @@ pub struct EventForm {
     pub can_forward: bool,
     /// Someone else's meeting the user is a guest of: their place can be handed on (issue #254).
     pub can_delegate: bool,
-    /// The user's own meeting with guests, whose cancellation MailCraft sends: deleting it asks
+    /// The user's own meeting with guests, whose cancellation SamMail sends: deleting it asks
     /// how they're told (issue #235). Exchange, through Graph, sends its own.
     pub asks_cancel: bool,
     pub read_only: bool,
@@ -271,8 +271,8 @@ impl EventForm {
                 f.calendar = i;
             }
         }
-        let guests: Vec<mailcraft_engine::model::EmailAddress> = guests.iter().map(|e| mailcraft_engine::model::EmailAddress::new("", e)).collect();
-        f.guests = mailcraft_engine::model::addr::format_field(&guests);
+        let guests: Vec<sammail_engine::model::EmailAddress> = guests.iter().map(|e| sammail_engine::model::EmailAddress::new("", e)).collect();
+        f.guests = sammail_engine::model::addr::format_field(&guests);
         f
     }
 
@@ -296,7 +296,7 @@ impl EventForm {
         account: Option<&str>,
         uid: &str,
         occurrence: i64,
-        e: &mailcraft_engine::model::ical::CalEvent,
+        e: &sammail_engine::model::ical::CalEvent,
         this_occurrence: bool,
     ) -> Option<EventForm> {
         let (account, stored) = s.find_event_in(account, uid)?;
@@ -314,13 +314,13 @@ impl EventForm {
             .unwrap_or_default();
         // As an address is written in a recipient box (a name with a comma quoted), so that the
         // guests read back as they were.
-        let written = |a: &mailcraft_engine::model::ical::Attendee| mailcraft_engine::model::EmailAddress::new(&a.name, &a.email).to_string();
-        let shown = |a: &mailcraft_engine::model::ical::Attendee| if a.name.is_empty() { a.email.clone() } else { a.name.clone() };
+        let written = |a: &sammail_engine::model::ical::Attendee| sammail_engine::model::EmailAddress::new(&a.name, &a.email).to_string();
+        let shown = |a: &sammail_engine::model::ical::Attendee| if a.name.is_empty() { a.email.clone() } else { a.name.clone() };
         let links = e.links();
-        let pattern = e.rrule.as_deref().and_then(|r| mailcraft_engine::model::ical::Pattern::read(r, s.clock.local_day(start)));
-        let reminders = mailcraft_engine::model::ical::reminders_minutes(e);
+        let pattern = e.rrule.as_deref().and_then(|r| sammail_engine::model::ical::Pattern::read(r, s.clock.local_day(start)));
+        let reminders = sammail_engine::model::ical::reminders_minutes(e);
         let until_text = match pattern.as_ref().map(|p| p.end) {
-            Some(mailcraft_engine::model::ical::PatternEnd::Until(d)) => dates::day_string(d),
+            Some(sammail_engine::model::ical::PatternEnd::Until(d)) => dates::day_string(d),
             _ => String::new(),
         };
         Some(EventForm {
@@ -344,8 +344,8 @@ impl EventForm {
             reminder: reminders.first().copied(),
             more_reminders: reminders.get(1..).unwrap_or_default().to_vec(),
             one_reminder: reminders::one_reminder(s),
-            privacy: mailcraft_engine::model::ical::privacy(e),
-            show_as: mailcraft_engine::model::ical::show_as(e),
+            privacy: sammail_engine::model::ical::privacy(e),
+            show_as: sammail_engine::model::ical::show_as(e),
             repeat: pattern.as_ref().map_or_else(|| Repeat::from_rrule(e.rrule.as_deref()), pattern::repeat_of),
             pattern,
             until_text,
@@ -377,18 +377,18 @@ impl EventForm {
             guest,
             // A separator after the last, as after the others: each is a chip, none still being
             // typed (issue #378).
-            guests: mailcraft_engine::model::addr::format_field(
-                &e.attendees.iter().map(|a| mailcraft_engine::model::EmailAddress::new(&a.name, &a.email)).collect::<Vec<_>>(),
+            guests: sammail_engine::model::addr::format_field(
+                &e.attendees.iter().map(|a| sammail_engine::model::EmailAddress::new(&a.name, &a.email)).collect::<Vec<_>>(),
             ),
             rooms: e.attendees.iter().filter(|a| a.is_room()).map(|a| a.email.to_ascii_lowercase()).collect(),
             can_invite: !guest && e.organizer.as_ref().is_none_or(|o| mine.contains(&o.email.to_ascii_lowercase())),
             can_forward: (guest || e.organizer.as_ref().is_some_and(|o| !mine.contains(&o.email.to_ascii_lowercase())))
-                && mailcraft_engine::forwarding_allowed(e),
+                && sammail_engine::forwarding_allowed(e),
             can_delegate: guest && e.attendees.iter().any(|a| here.contains(&a.email.to_ascii_lowercase())) && s.delegates_from(account),
             asks_cancel: !guest
                 && e.organizer.as_ref().is_none_or(|o| mine.contains(&o.email.to_ascii_lowercase()))
                 && !e.attendees.is_empty()
-                && s.meeting_route(account, &e.uid) != mailcraft_engine::Route::Server,
+                && s.meeting_route(account, &e.uid) != sammail_engine::Route::Server,
             reading_notes: read_only || !links.is_empty(),
             links,
             join: s.join_link(e),
@@ -503,7 +503,7 @@ pub(crate) fn my_addresses(s: &Session) -> Vec<String> {
         .collect()
 }
 
-/// The categories to pick from (name, colour): the ones made in MailCraft, and any an event
+/// The categories to pick from (name, colour): the ones made in SamMail, and any an event
 /// already has from elsewhere.
 fn all_categories(s: &Session, has: &[String]) -> Vec<(String, u8)> {
     let mut out: Vec<(String, u8)> = s.prefs.categories.iter().map(|c| (c.name.clone(), c.color)).collect();

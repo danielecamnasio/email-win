@@ -2,7 +2,7 @@
 //! additional mailboxes are): their folders listed with the account's, their mail read and
 //! changed in them, and mail sent from them.
 
-use mailcraft_model::{Event, FolderRole, Job, MessageKey, Op, Secret, SyncStatus};
+use sammail_model::{Event, FolderRole, Job, MessageKey, Op, Secret, SyncStatus};
 
 use super::*;
 
@@ -77,7 +77,7 @@ fn mail_in_the_shared_mailbox_is_read_there() {
     pool.submit(Job::FetchBody { key: key.clone() });
     until(&pool, "the mail", |e| matches!(e, Event::Body { key: k, raw: r } if k == &key && r == &raw));
     // Read here, read there.
-    pool.submit(Job::Apply { account: "g1".into(), op: Op::SetFlag { keys: vec![key], flag: mailcraft_model::Flag::Seen, on: true } });
+    pool.submit(Job::Apply { account: "g1".into(), op: Op::SetFlag { keys: vec![key], flag: sammail_model::Flag::Seen, on: true } });
     // The change reaches the shared mailbox's copy on its server (its FolderChanged here is the
     // folder's own, from the change carried out), and none of the account's own.
     eventually("the mail marked read in the shared mailbox", || server.data.lock().unwrap().shared[0].messages[0].read);
@@ -179,7 +179,7 @@ fn a_change_on_mail_in_both_mailboxes_is_asked_for_in_each() {
     // would be looked for in the shared mailbox's and not found there.
     let own: MessageKey = store.load_folder("g1", "INBOX").unwrap().messages[0].key.clone();
     let shared: MessageKey = store.load_folder("g1", "help@contoso.example/Inbox").unwrap().messages[0].key.clone();
-    pool.submit(Job::Apply { account: "g1".into(), op: Op::SetFlag { keys: vec![shared, own], flag: mailcraft_model::Flag::Seen, on: true } });
+    pool.submit(Job::Apply { account: "g1".into(), op: Op::SetFlag { keys: vec![shared, own], flag: sammail_model::Flag::Seen, on: true } });
     eventually("the mail marked read in the shared mailbox", || server.data.lock().unwrap().shared[0].messages[0].read);
     eventually("the account's own read", || server.data.lock().unwrap().messages[0].read);
     until_idle(&pool, "g1");
@@ -235,7 +235,7 @@ fn the_copies_of_mail_sent_from_the_shared_mailbox_come_in_from_its_sent_items()
 /// Mail moved between the account's own mailbox and a shared one goes there: Graph moves (and
 /// copies) within one mailbox only, so it's read in its own, filed in the other's folder with
 /// its read state, and removed where it was. Asked for as a move, the server refused it (not
-/// found there) and the mail stayed, while MailCraft showed it moved until the next sync. Both
+/// found there) and the mail stayed, while SamMail showed it moved until the next sync. Both
 /// ways: into the shared mailbox's Inbox, and deleted from it into the account's own Deleted
 /// Items (where Delete puts mail of a shared mailbox, as on EWS).
 #[test]

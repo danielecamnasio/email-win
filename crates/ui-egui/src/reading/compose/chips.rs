@@ -6,7 +6,7 @@ use super::*;
 /// The attachments under the subject, wrapped into rows and scrolling past two, as Outlook's
 /// are; each one's × takes it out, and a double-click (or Open in its menu) opens it, as an
 /// attachment read opens.
-pub(super) fn attachment_chips(ui: &mut Ui, t: &Tokens, keep_photo_location: bool, c: &mailcraft_engine::Compose, acts: &mut Vec<Action>) {
+pub(super) fn attachment_chips(ui: &mut Ui, t: &Tokens, keep_photo_location: bool, c: &sammail_engine::Compose, acts: &mut Vec<Action>) {
     ui.horizontal(|ui| {
         ui.add_space(past_send(ui) + label_w(ui));
         let mut remove = None;

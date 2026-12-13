@@ -41,14 +41,14 @@ impl Session {
     }
 
     /// Whether the open message's attachment `index` is a message (`message/rfc822`, its
-    /// international kind `message/global`, or an `.eml` file), which MailCraft shows itself
+    /// international kind `message/global`, or an `.eml` file), which SamMail shows itself
     /// ([`Session::open_attached_message`]).
     pub fn is_attached_message(&self, index: usize) -> bool {
         self.attachment_kind(index, &["message/rfc822", "message/global"], "eml")
     }
 
     /// Whether the open message's attachment `index` is an Outlook message file (`.msg`), which
-    /// MailCraft shows itself as it does one opened with it (issue #434): the network layer reads
+    /// SamMail shows itself as it does one opened with it (issue #434): the network layer reads
     /// it from a file (`file.open`).
     pub fn is_attached_outlook_message(&self, index: usize) -> bool {
         self.attachment_kind(index, &["application/vnd.ms-outlook"], "msg")

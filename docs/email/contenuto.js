@@ -39,7 +39,7 @@ module.exports = {
         ["p", "L'app è divisa in tre parti, ognuna con un compito preciso."],
         ["table", ["Parte", "Cartella", "Linguaggio", "Compito"], [
           ["Interfaccia", "`winui/`", "C#, XAML", "La finestra: cartelle, elenco, lettura, comandi"],
-          ["Ponte", "`apps/mailcraft-host/`", "Rust", "Tiene aperto il motore e parla con l'interfaccia"],
+          ["Ponte", "`apps/sammail-host/`", "Rust", "Tiene aperto il motore e parla con l'interfaccia"],
           ["Motore", "`crates/`", "Rust", "Account, IMAP, SMTP, Exchange, cache, ricerca"],
         ], [18, 26, 16, 40]],
         ["p", "L'interfaccia avvia il ponte come programma separato e gli scrive in **JSON**, un messaggio per riga. Ogni azione è un **comando** con un nome (`mail.delete`, `folder.open`…). Dopo ogni modifica l'interfaccia chiede lo stato aggiornato e ridisegna i riquadri."],
@@ -75,7 +75,7 @@ module.exports = {
         ["h2", "Cosa è stato fatto"],
         ["ul", [
           "Studiato il motore: come si apre una sessione, come girano i comandi e come arrivano gli eventi dalla rete.",
-          "Scritto il **ponte** `mailcraft-host` in Rust: apre la posta, esegue i comandi, legge lo stato e avvisa l'interfaccia quando qualcosa cambia.",
+          "Scritto il **ponte** `sammail-host` in Rust: apre la posta, esegue i comandi, legge lo stato e avvisa l'interfaccia quando qualcosa cambia.",
           "Scritti due **test automatici** del ponte: uno manda richieste sbagliate e controlla che non vada mai in crash, l'altro apre la casella di esempio, legge un messaggio e lo apre.",
           "Creato il progetto **WinUI 3** in `winui/`: un'app che gira dalla sua cartella, senza installazione (Windows App SDK incluso).",
           "Creato il flusso **GitHub Actions** `winui.yml`: a ogni modifica compila motore e app su Windows e pubblica lo zip con `Email.exe`.",
@@ -84,9 +84,9 @@ module.exports = {
         ]],
         ["h2", "File principali"],
         ["table", ["File", "Cosa contiene"], [
-          ["`apps/mailcraft-host/src/main.rs`", "Avvio del motore e ciclo che smista richieste ed eventi"],
-          ["`apps/mailcraft-host/src/protocol.rs`", "Le richieste che il ponte capisce e i suoi test"],
-          ["`apps/mailcraft-host/src/state.rs`", "Lo stato della finestra in JSON"],
+          ["`apps/sammail-host/src/main.rs`", "Avvio del motore e ciclo che smista richieste ed eventi"],
+          ["`apps/sammail-host/src/protocol.rs`", "Le richieste che il ponte capisce e i suoi test"],
+          ["`apps/sammail-host/src/state.rs`", "Lo stato della finestra in JSON"],
           ["`winui/Engine/HostClient.cs`", "Il lato C# del ponte: avvio, richieste, eventi"],
           ["`winui/MainWindow.xaml`", "L'aspetto della finestra"],
           ["`winui/MainWindow.xaml.cs`", "Il comportamento della finestra"],
@@ -119,7 +119,7 @@ module.exports = {
           "**Casella di esempio** per provare tutto senza un account vero.",
         ]],
         ["box", "suggerimento", "Build pronta", [
-          "Dall'11 dicembre 2026 lo zip **Email-win-x64** contiene `Email.exe`, il motore `mailcraft-host.exe` e le risorse dell'app (`resources.pri`). Se l'avvio non riesce, l'app mostra l'errore e lo salva in `%LOCALAPPDATA%\\Email\\errori.log`.",
+          "Dall'11 dicembre 2026 lo zip **Email-win-x64** contiene `Email.exe`, il motore `sammail-host.exe` e le risorse dell'app (`resources.pri`). Se l'avvio non riesce, l'app mostra l'errore e lo salva in `%LOCALAPPDATA%\\Email\\errori.log`.",
         ]],
         ["h2", "Come si è chiusa"],
         ["ul", [

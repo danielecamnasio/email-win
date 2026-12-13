@@ -2,8 +2,8 @@
 //! searchable once it's done with nothing read again, and nothing left for the next pass to add.
 //! Whatever becomes of the index, the import is the same.
 
-use mailcraft_store::Store;
-use mailcraft_store::search::{self, Field, Reader, Writer};
+use sammail_store::Store;
+use sammail_store::search::{self, Field, Reader, Writer};
 
 use super::super::ImportOptions;
 use super::super::out::held;

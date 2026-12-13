@@ -2,7 +2,7 @@
 //! which the work week shows and the calendar shades outside of; and the day weeks start on
 //! (issue #444).
 
-use mailcraft_engine::model::dates;
+use sammail_engine::model::dates;
 
 use super::*;
 

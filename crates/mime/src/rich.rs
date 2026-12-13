@@ -460,7 +460,7 @@ pub fn to_html(text: &str, styles: &Styles) -> String {
 }
 
 /// [`to_html`], its text in typeface `font` and `size` points where none is set on it (issues
-/// #166 and #267: the font and size chosen for new messages), else in MailCraft's own.
+/// #166 and #267: the font and size chosen for new messages), else in SamMail's own.
 pub fn to_html_in(text: &str, styles: &Styles, font: Option<&str>, size: Option<u8>) -> String {
     let mut st = styles.clone();
     st.fit(text);
@@ -545,8 +545,8 @@ pub fn from_rich(lines: &RichText) -> (String, Styles) {
     editable(lines, false)
 }
 
-/// [`from_rich`] for a message MailCraft wrote ([`crate::written_rich`]: a draft opened again),
-/// each run in the typeface and size it was written in (issue #323: it came back in MailCraft's
+/// [`from_rich`] for a message SamMail wrote ([`crate::written_rich`]: a draft opened again),
+/// each run in the typeface and size it was written in (issue #323: it came back in SamMail's
 /// own font).
 pub fn from_written(lines: &RichText) -> (String, Styles) {
     editable(lines, true)
@@ -622,7 +622,7 @@ fn span_style(sp: &Span, fonts: bool) -> Style {
         highlight: sp.background,
         link: sp.link.clone().filter(|l| safe_link(l)),
         // In the typeface and size it was written in, when asked (issue #323: a draft opened
-        // again came back in MailCraft's own).
+        // again came back in SamMail's own).
         font: sp.font.as_deref().and_then(font_name).filter(|_| fonts),
         size: heading.or_else(|| sp.size.filter(|_| fonts).and_then(|px| crate::html::fonts::points(f32::from(px)))),
         ..Default::default()

@@ -1,14 +1,14 @@
-//! MailCraft's own copies of a draft on an IMAP server. Each copy it files carries a random mark
+//! SamMail's own copies of a draft on an IMAP server. Each copy it files carries a random mark
 //! of its own ([`COPY_HEADER`]), remembered with the draft's Message-ID before the copy goes, so
-//! a later filing of the draft (kept on this computer as MailCraft closed while its save got there
+//! a later filing of the draft (kept on this computer as SamMail closed while its save got there
 //! too) replaces exactly that copy, even kept at another size than sent (a server that adds
 //! headers). Another program's copy under the same Message-ID, built anew without the mark, stays.
 
 use super::*;
 
-use mailcraft_mime::COPY_HEADER;
+use sammail_mime::COPY_HEADER;
 
-/// The drafts MailCraft filed on an account's IMAP server, by Message-ID and the mark on the copy
+/// The drafts SamMail filed on an account's IMAP server, by Message-ID and the mark on the copy
 /// ([`Worker::copies_of`]).
 const FILED_DRAFTS: &str = "drafts-filed.json";
 /// Drafts filed remembered, at most (the oldest forgotten).
@@ -42,12 +42,12 @@ pub(super) fn marked(raw: &[u8], mark: &str) -> Vec<u8> {
 
 /// Whether a copy's header (`head`) carries one of `marks`.
 fn has_mark(head: &[u8], marks: &[String]) -> bool {
-    let end = mailcraft_mime::header_end(head).map_or(head.len(), |blank| blank.start).min(MAX_HEADER);
-    mailcraft_mime::header_fields(head.get(..end).unwrap_or_default(), COPY_HEADER).any(|value| marks.iter().any(|m| !m.is_empty() && *m == value))
+    let end = sammail_mime::header_end(head).map_or(head.len(), |blank| blank.start).min(MAX_HEADER);
+    sammail_mime::header_fields(head.get(..end).unwrap_or_default(), COPY_HEADER).any(|value| marks.iter().any(|m| !m.is_empty() && *m == value))
 }
 
 impl Worker {
-    /// A draft filed on the server, its copy marked `mark`, remembered as MailCraft's own
+    /// A draft filed on the server, its copy marked `mark`, remembered as SamMail's own
     /// ([`Self::copies_of`]); not for an account removed since the worker started.
     pub(super) fn filed_draft(&self, message_id: &str, mark: &str) {
         if message_id.is_empty() || mark.is_empty() {
@@ -69,7 +69,7 @@ impl Worker {
         }
     }
 
-    /// MailCraft's own copies of a draft (its Message-ID) in `folder` on an IMAP server, as it
+    /// SamMail's own copies of a draft (its Message-ID) in `folder` on an IMAP server, as it
     /// filed them, but the copy the filing replaces (`but`), which goes as any replaced copy does:
     /// found by the header, then each one's Message-ID and mark read to be sure (a server's search
     /// may match the words of it, and another program may have saved the draft again with the
@@ -112,7 +112,7 @@ impl Worker {
         })
     }
 
-    /// `op` takes drafts out of Drafts (sent, deleted or moved): MailCraft's own earlier copies of
+    /// `op` takes drafts out of Drafts (sent, deleted or moved): SamMail's own earlier copies of
     /// them that their saves could only mark deleted there ([`old_copies_gone`], a server without
     /// UIDPLUS), to remove once it's made ([`Self::remove_left`]); those of a draft that left
     /// before without them (the connection lost meanwhile) too ([`own_among`]).
@@ -173,7 +173,7 @@ impl Worker {
         }
     }
 
-    /// The copy a draft filed replaces, and MailCraft's own earlier copies of it (`own`), gone
+    /// The copy a draft filed replaces, and SamMail's own earlier copies of it (`own`), gone
     /// from the folder ([`old_copies_gone`]). Only the former's failure is the filing's: an
     /// earlier copy left is a copy too many, and filing the draft again would only add another.
     pub(super) fn remove_copies(&mut self, own: &[MessageKey], replaces: Option<MessageKey>, trash: Option<&str>) -> Result<()> {
@@ -192,7 +192,7 @@ impl Worker {
     }
 }
 
-/// Which of `deleted` (messages of the folder open, marked deleted) are copies MailCraft replaced,
+/// Which of `deleted` (messages of the folder open, marked deleted) are copies SamMail replaced,
 /// by the marks it remembers (`filed`): any copy of the drafts `going`, and of another draft any
 /// but its newest, which may be the draft itself, crossed out in another program.
 fn own_among<S: std::io::Read + std::io::Write>(c: &mut Client<S>, deleted: &[u32], filed: &[FiledDraft], going: &[String]) -> Result<Vec<u32>> {
@@ -210,8 +210,8 @@ fn own_among<S: std::io::Read + std::io::Write>(c: &mut Client<S>, deleted: &[u3
 
 /// Earlier copies of a draft gone from their folder: removed exactly with UIDPLUS's `UID EXPUNGE`.
 /// Without it, a plain `EXPUNGE` removes whatever is marked deleted there (what another program
-/// marks in the moment before it, too): sent when that's only copies MailCraft replaced. With another program's mail marked deleted there too, they
-/// are only marked, which MailCraft doesn't show, and go with the draft ([`Worker::copies_left`]):
+/// marks in the moment before it, too): sent when that's only copies SamMail replaced. With another program's mail marked deleted there too, they
+/// are only marked, which SamMail doesn't show, and go with the draft ([`Worker::copies_left`]):
 /// that mail has to be unmarked for the moment of an `EXPUNGE` ([`Client::expunge`]), and would
 /// show again if the connection was lost just then, so not at every save, minutes apart. (Moving
 /// each to Trash filled it with every version saved.)
@@ -232,7 +232,7 @@ fn old_copies_gone<S: std::io::Read + std::io::Write>(
             if others.is_empty() {
                 return c.expunge(set);
             }
-            // Copies left there by an older MailCraft, or a connection lost: they go along.
+            // Copies left there by an older SamMail, or a connection lost: they go along.
             if others.len() <= MAX_FILED && own_among(c, &others, filed, &[])?.len() == others.len() {
                 return c.expunge(&format!("{set},{}", crate::imap::uid_set(&others)));
             }

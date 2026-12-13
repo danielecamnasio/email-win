@@ -1,7 +1,7 @@
 //! Engine tests: a received message's subject changed (issue #392), as Outlook lets one be
 //! changed to keep mail in order.
 
-use mailcraft_model::{Flags, MessageKey, Summary};
+use sammail_model::{Flags, MessageKey, Summary};
 
 use super::*;
 
@@ -23,10 +23,10 @@ fn on_an_account(name: &str, mail: &[u8], add: serde_json::Value) -> (Session, S
     let (mut s, account) = server_account(name, add, &[("INBOX", FolderRole::Inbox), ("Drafts", FolderRole::Drafts)]);
     let key = MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 9, uid: 7 };
     let flags = Flags { keywords: vec!["work".into()], ..Default::default() };
-    let m: Summary = mailcraft_mime::summary_from_full(mail, key.clone(), flags, 0, NOW);
+    let m: Summary = sammail_mime::summary_from_full(mail, key.clone(), flags, 0, NOW);
     let store = s.store.clone().unwrap();
     store
-        .save_folder(&account, "INBOX", &mailcraft_store::FolderState { validity: 9, uid_next: 8, messages: vec![m.into()], ..Default::default() })
+        .save_folder(&account, "INBOX", &sammail_store::FolderState { validity: 9, uid_next: 8, messages: vec![m.into()], ..Default::default() })
         .unwrap();
     store.write_body(&key, mail).unwrap();
     s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
@@ -77,7 +77,7 @@ fn a_subject_changes_at_once_and_is_asked_of_the_server() {
 
 /// Offline, the change waiting for the server: the message opened again shows its new subject
 /// (its source here is the server's until then), in its own window and the reading pane, after
-/// MailCraft starts again too.
+/// SamMail starts again too.
 #[test]
 fn a_message_opened_again_shows_the_subject_waiting() {
     let (mut s, account, key) = on_a_server("subject-waiting");
@@ -96,9 +96,9 @@ fn a_message_opened_again_shows_the_subject_waiting() {
 
     let root = s.store.as_ref().unwrap().root().to_path_buf();
     drop(s);
-    let mut s = Session::open(Some(mailcraft_store::Store::open(&root).unwrap()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(sammail_store::Store::open(&root).unwrap()), sammail_model::dates::Clock::new(NOW, 0));
     let inbox =
-        mailcraft_model::Folder { account: account.clone(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
+        sammail_model::Folder { account: account.clone(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
     s.apply(Event::Folders { account: account.clone(), folders: vec![inbox] });
     s.run("folder.open", &json!({"account": account, "folder": "INBOX"})).unwrap();
     assert_eq!(subjects(&s), ["Paid"]);
@@ -122,9 +122,9 @@ fn what_pointed_at_the_message_follows_its_copy() {
     assert_eq!(s.reading.as_ref().map(|r| r.key.clone()), Some(copy.clone()));
     // The server's list read again: the copy, unread, and the message gone.
     let store = s.store.clone().unwrap();
-    let m: Summary = mailcraft_mime::summary_from_full(&mailcraft_mime::with_subject(MAIL, "Paid"), copy.clone(), Flags::default(), 0, NOW);
+    let m: Summary = sammail_mime::summary_from_full(&sammail_mime::with_subject(MAIL, "Paid"), copy.clone(), Flags::default(), 0, NOW);
     store
-        .save_folder(&account, "INBOX", &mailcraft_store::FolderState { validity: 9, uid_next: 9, messages: vec![m.into()], ..Default::default() })
+        .save_folder(&account, "INBOX", &sammail_store::FolderState { validity: 9, uid_next: 9, messages: vec![m.into()], ..Default::default() })
         .unwrap();
     s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
     assert_eq!(subjects(&s), ["Paid"]);
@@ -149,9 +149,9 @@ fn the_copy_listed_first_is_followed_too() {
     let copy = MessageKey { uid: 8, ..key.clone() };
     let store = s.store.clone().unwrap();
     let flags = Flags { seen: true, ..Default::default() };
-    let m: Summary = mailcraft_mime::summary_from_full(&mailcraft_mime::with_subject(MAIL, "Paid"), copy.clone(), flags, 0, NOW);
+    let m: Summary = sammail_mime::summary_from_full(&sammail_mime::with_subject(MAIL, "Paid"), copy.clone(), flags, 0, NOW);
     store
-        .save_folder(&account, "INBOX", &mailcraft_store::FolderState { validity: 9, uid_next: 9, messages: vec![m.into()], ..Default::default() })
+        .save_folder(&account, "INBOX", &sammail_store::FolderState { validity: 9, uid_next: 9, messages: vec![m.into()], ..Default::default() })
         .unwrap();
     s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
     assert_eq!(s.reading.as_ref().map(|r| r.key.clone()), Some(copy.clone()), "still open");
@@ -178,10 +178,10 @@ fn only_a_copy_awaited_is_followed() {
     s.apply(Event::Replaced { from: key.clone(), to: copy.clone() });
     assert_eq!(s.reading.as_ref().map(|r| r.key.clone()), Some(copy.clone()));
     let other = MessageKey { uid: 9, ..key.clone() };
-    let m: Summary = mailcraft_mime::summary_from_full(&mailcraft_mime::with_subject(MAIL, "Paid"), other, Flags::default(), 0, NOW);
+    let m: Summary = sammail_mime::summary_from_full(&sammail_mime::with_subject(MAIL, "Paid"), other, Flags::default(), 0, NOW);
     let store = s.store.clone().unwrap();
     store
-        .save_folder(&account, "INBOX", &mailcraft_store::FolderState { validity: 9, uid_next: 10, messages: vec![m.into()], ..Default::default() })
+        .save_folder(&account, "INBOX", &sammail_store::FolderState { validity: 9, uid_next: 10, messages: vec![m.into()], ..Default::default() })
         .unwrap();
     s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
     s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
@@ -203,17 +203,17 @@ fn the_copy_of_a_message_without_a_message_id_isnt_new_mail() {
     let copy = MessageKey { uid: 8, ..key.clone() };
     s.apply(Event::Replaced { from: key, to: copy.clone() });
     let store = s.store.clone().unwrap();
-    let m: Summary = mailcraft_mime::summary_from_full(&mailcraft_mime::with_subject(mail, "Paid"), copy, Flags::default(), 0, NOW);
+    let m: Summary = sammail_mime::summary_from_full(&sammail_mime::with_subject(mail, "Paid"), copy, Flags::default(), 0, NOW);
     assert!(m.message_id.is_empty());
     store
-        .save_folder(&account, "INBOX", &mailcraft_store::FolderState { validity: 9, uid_next: 9, messages: vec![m.into()], ..Default::default() })
+        .save_folder(&account, "INBOX", &sammail_store::FolderState { validity: 9, uid_next: 9, messages: vec![m.into()], ..Default::default() })
         .unwrap();
     s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
     assert_eq!(subjects(&s), ["Paid"]);
     assert!(s.new_mail.is_empty(), "{:?}", s.new_mail);
     // New mail after it is still new.
     let later = MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 9, uid: 9 };
-    let n: Summary = mailcraft_mime::summary_from_full(mail, later, Flags::default(), 0, NOW);
+    let n: Summary = sammail_mime::summary_from_full(mail, later, Flags::default(), 0, NOW);
     let mut st = store.load_folder(&account, "INBOX").unwrap();
     st.messages.push(n.into());
     st.uid_next = 10;
@@ -294,10 +294,10 @@ fn a_message_kept_here_is_rewritten_in_place() {
     let kept = store.load_folder(&key.account, &key.folder).unwrap();
     assert_eq!(kept.find(key.uid).map(|m| m.subject.clone()).as_deref(), Some("Résumé: Storyboard"));
     let raw = store.read_body(&key).unwrap();
-    assert_eq!(mailcraft_mime::parse(&raw).unwrap().subject, "Résumé: Storyboard");
+    assert_eq!(sammail_mime::parse(&raw).unwrap().subject, "Résumé: Storyboard");
     s.run("edit.undo", &json!({})).unwrap();
     assert_eq!(store.load_folder(&key.account, &key.folder).unwrap().find(key.uid).map(|m| m.subject.clone()), Some(was.clone()));
-    assert_eq!(mailcraft_mime::parse(&store.read_body(&key).unwrap()).unwrap().subject, was);
+    assert_eq!(sammail_mime::parse(&store.read_body(&key).unwrap()).unwrap().subject, was);
 }
 
 /// No copy is coming: on a POP account (its message rewritten here, under its key), or once the
@@ -344,10 +344,10 @@ fn refused_where_it_cant_change() {
     let (mut s, account, key) = on_a_server("subject-refusals");
     // A draft, a message waiting to be sent, a message that isn't there.
     let draft = MessageKey { folder: "Drafts".into(), uid: 1, ..key.clone() };
-    let m: Summary = mailcraft_mime::summary_from_full(MAIL, draft.clone(), Flags { draft: true, ..Default::default() }, 0, NOW);
+    let m: Summary = sammail_mime::summary_from_full(MAIL, draft.clone(), Flags { draft: true, ..Default::default() }, 0, NOW);
     let store = s.store.clone().unwrap();
     store
-        .save_folder(&account, "Drafts", &mailcraft_store::FolderState { validity: 9, uid_next: 2, messages: vec![m.into()], ..Default::default() })
+        .save_folder(&account, "Drafts", &sammail_store::FolderState { validity: 9, uid_next: 2, messages: vec![m.into()], ..Default::default() })
         .unwrap();
     s.apply(Event::FolderChanged { account: account.clone(), folder: "Drafts".into() });
     for (k, why) in [
@@ -373,7 +373,7 @@ fn refused_where_it_cant_change() {
 fn microsoft_365_changes_it_in_place() {
     let (mut s, account, key) = on_a_server("subject-graph");
     if let Some(a) = s.accounts.iter_mut().find(|a| a.config.id == account) {
-        a.config.graph = Some(mailcraft_model::GRAPH_URL.into());
+        a.config.graph = Some(sammail_model::GRAPH_URL.into());
     }
     s.run("mail.editSubject", &json!({"key": key.to_id(), "subject": "Paid"})).unwrap();
     assert_eq!(subjects(&s), ["Paid"]);

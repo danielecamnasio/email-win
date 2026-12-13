@@ -14,7 +14,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if s.activate_compose(id) { Ok(json!({"active": id})) } else { Err(CmdError::Params(format!("no message {id} is being written"))) }
         })
         .params(r#"{"id": number (from compose.list)}"#),
-        CommandSpec::new("compose.keepAll", "Keep the messages being written", "Closing MailCraft", |s, _| {
+        CommandSpec::new("compose.keepAll", "Keep the messages being written", "Closing SamMail", |s, _| {
             let kept = s.keep_drafts();
             Ok(json!({ "kept": kept }))
         }),
@@ -36,7 +36,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("compose.pickName", "Pick a name", "Message › Check names", |s, v| {
             let field = p::req_str(v, "field")?;
             let typed = p::req_str(v, "typed")?;
-            let person = mailcraft_model::EmailAddress { name: p::str(v, "name").unwrap_or_default().to_string(), email: p::req_str(v, "email")?.to_string() };
+            let person = sammail_model::EmailAddress { name: p::str(v, "name").unwrap_or_default().to_string(), email: p::req_str(v, "email")?.to_string() };
             s.pick_name(field, typed, &person)
         })
         .params(r#"{"field": "to"|"cc"|"bcc", "typed": string (as Check Names said it), "email": string, "name"?: string}"#)
@@ -53,9 +53,9 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let c = s.compose.as_mut().ok_or_else(|| CmdError::Disabled("no message is being written".into()))?;
             let n = c.body.chars().count();
             let at = p::u64(v, "at").map_or(n, |a| usize::try_from(a).unwrap_or(n).min(n));
-            let parts = mailcraft_mime::pasted_tables(html).unwrap_or_else(|| {
-                let (text, styles) = mailcraft_mime::rich::from_rich(&mailcraft_mime::html_to_rich(html));
-                vec![mailcraft_mime::Pasted::Text(text, styles)]
+            let parts = sammail_mime::pasted_tables(html).unwrap_or_else(|| {
+                let (text, styles) = sammail_mime::rich::from_rich(&sammail_mime::html_to_rich(html));
+                vec![sammail_mime::Pasted::Text(text, styles)]
             });
             let cursor = c.paste_parts(at..at, parts);
             Ok(json!({ "at": cursor, "tables": c.table_places().len() }))
@@ -141,8 +141,8 @@ fn pop_out(s: &mut Session, window: bool) -> CmdResult {
 /// Styles sent beside a text by an editor, made safe: a palette of at most 4,096 looks, each
 /// character one of them (any other the plain look), links and names of a sensible length,
 /// sizes within reason, and one layout a paragraph.
-fn editor_styles(v: &Value, text: &str) -> Result<mailcraft_mime::rich::Styles, CmdError> {
-    use mailcraft_mime::rich::{Style, Styles};
+fn editor_styles(v: &Value, text: &str) -> Result<sammail_mime::rich::Styles, CmdError> {
+    use sammail_mime::rich::{Style, Styles};
     let mut st: Styles = serde_json::from_value(v.clone()).map_err(|e| CmdError::Params(format!("`styles` aren't text styles: {e}")))?;
     st.palette.truncate(4096);
     if st.palette.is_empty() {
@@ -236,7 +236,7 @@ pub(super) fn compose_update(s: &mut Session, v: &Value) -> CmdResult {
             c.styles = editor_styles(st, &text)?;
             c.body = text;
         } else if p::bool(v, "marks").unwrap_or(false) {
-            let (text, styles) = mailcraft_mime::rich::from_markup(&cap(x));
+            let (text, styles) = sammail_mime::rich::from_markup(&cap(x));
             c.body = text;
             c.styles = styles;
         } else {
@@ -378,7 +378,7 @@ const ATTACH_MESSAGES_MAX: usize = 100;
 /// one: those `keys` names, else the selected ones (issue #270: dragged from the list onto the
 /// message). None is attached unless all are: one still to download is said.
 pub(super) fn attach_messages(s: &mut Session, v: &Value) -> CmdResult {
-    use mailcraft_model::MessageKey;
+    use sammail_model::MessageKey;
     let keys: Vec<MessageKey> = match v.get("keys") {
         Some(list) => {
             let list = list.as_array().ok_or_else(|| CmdError::Params("`keys` is a list of message keys".into()))?;
@@ -431,7 +431,7 @@ pub(super) fn insert_picture(s: &mut Session, v: &Value) -> CmdResult {
     if compose_size(c) + data.len() > ATTACH_MAX {
         return Err(CmdError::Failed(format!("pictures and attachments are limited to {ATTACH_MAX_MB} MB in total")));
     }
-    c.inline.push(mailcraft_mime::InlinePicture { cid: cid.clone(), name, mime, data });
+    c.inline.push(sammail_mime::InlinePicture { cid: cid.clone(), name, mime, data });
     c.plain = false;
     if !p::bool(v, "insert").unwrap_or(true) {
         return Ok(json!({"cid": cid}));
@@ -484,7 +484,7 @@ fn picture_width(v: &Value) -> Option<u16> {
 /// Show and send picture `cid` at another width (Outlook's picture handles and Size), or at its
 /// own again.
 pub(super) fn resize_picture(s: &mut Session, v: &Value) -> CmdResult {
-    use mailcraft_mime::rich::{PICTURE, Style};
+    use sammail_mime::rich::{PICTURE, Style};
     let cid = p::req_str(v, "cid")?;
     let width = picture_width(v);
     let c = s.composing_mut()?;
@@ -504,7 +504,7 @@ pub(super) fn resize_picture(s: &mut Session, v: &Value) -> CmdResult {
 
 /// Put picture `cid` into the text at character `at`, `width` wide (`None`: its own width).
 pub fn insert_picture_at(c: &mut crate::session::Compose, at: usize, cid: &str, width: Option<u16>) {
-    use mailcraft_mime::rich::{PICTURE, Style};
+    use sammail_mime::rich::{PICTURE, Style};
     let old = c.body.clone();
     let byte = old.char_indices().nth(at).map_or(old.len(), |(b, _)| b);
     c.body.insert(byte, PICTURE);
@@ -579,7 +579,7 @@ impl Session {
         }
         // A signed or encrypted message's attachments are the ones inside it.
         let raw = self.readable_raw(&r.key).ok_or_else(|| CmdError::Failed("the message isn't downloaded".into()))?;
-        mailcraft_mime::attachment_data(&raw, index).ok_or_else(|| CmdError::Params(format!("no attachment {index}")))
+        sammail_mime::attachment_data(&raw, index).ok_or_else(|| CmdError::Params(format!("no attachment {index}")))
     }
 
     /// The open message's source (`.eml`).
@@ -616,7 +616,7 @@ fn save_picture(s: &mut Session, v: &Value) -> CmdResult {
 /// program, script or shortcut opened from a message would run), never handed on.
 pub(super) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
     let name = std::path::Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned();
-    if mailcraft_mime::runs_code(&name) {
+    if sammail_mime::runs_code(&name) {
         return Err(CmdError::Disabled(format!("{name} could run a program, so it isn't opened from here; save it and check it first")));
     }
     Ok(())
@@ -626,8 +626,8 @@ pub(super) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
 /// browsers and mail programs add: SmartScreen checks a program before it runs, and Office opens
 /// the file in Protected View. Not on a picture that is one, or plain text: there it guards
 /// nothing, and Windows' Photos asks "Is this file from a trusted source?" before every picture
-/// that has it (when MailCraft hands it over). Writing a file keeps the streams it had, so on such
-/// a file a mark an earlier copy at its name left (an older MailCraft marked pictures too) is
+/// that has it (when SamMail hands it over). Writing a file keeps the streams it had, so on such
+/// a file a mark an earlier copy at its name left (an older SamMail marked pictures too) is
 /// removed. Best effort; nothing elsewhere.
 pub(super) fn mark_from_internet(path: &std::path::Path, data: &[u8]) {
     if !cfg!(windows) {
@@ -636,7 +636,7 @@ pub(super) fn mark_from_internet(path: &std::path::Path, data: &[u8]) {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let mut stream = path.as_os_str().to_owned();
     stream.push(":Zone.Identifier");
-    if mailcraft_mime::harmless_to_open(&name, data) {
+    if sammail_mime::harmless_to_open(&name, data) {
         let _ = std::fs::remove_file(stream);
     } else {
         let _ = std::fs::write(
@@ -673,7 +673,7 @@ pub(super) fn save_all_attachments(s: &mut Session, v: &Value) -> CmdResult {
     let (mut saved, mut failed) = (Vec::new(), None);
     // The message parsed once for all of them (it was once per file: a 25 MB message with 30
     // files read 30 times), each file written as it's decoded.
-    mailcraft_mime::attachments_moved(&raw, &wanted, &mut |index, data| {
+    sammail_mime::attachments_moved(&raw, &wanted, &mut |index, data| {
         let Some(name) = names.get(&index).filter(|_| failed.is_none()) else { return };
         match save_beside(&dir, name, &data) {
             Ok(path) => saved.push(path),
@@ -709,21 +709,21 @@ pub(super) fn preview_attachment(s: &mut Session, v: &Value) -> CmdResult {
     let r = s.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
     let parsed = r.parsed.as_ref().ok_or_else(|| CmdError::Disabled("the message is still downloading".into()))?;
     let a = parsed.attachments.iter().find(|a| a.index == index).ok_or_else(|| CmdError::Params(format!("no attachment {index}")))?;
-    let kind = mailcraft_mime::text_preview_kind(&a.mime, &a.name).ok_or_else(|| CmdError::Failed(format!("{} can't be shown as text", a.name)))?;
+    let kind = sammail_mime::text_preview_kind(&a.mime, &a.name).ok_or_else(|| CmdError::Failed(format!("{} can't be shown as text", a.name)))?;
     if r.text_first {
         return Err(CmdError::Failed(crate::session::STILL_COMING.into()));
     }
     let raw = s.readable_raw(&r.key).ok_or_else(|| CmdError::Failed("the message isn't downloaded".into()))?;
     let unreadable = || CmdError::Failed("the attachment can't be read".into());
     if kind == "message" {
-        let data = mailcraft_mime::attachment_data(&raw, index).ok_or_else(unreadable)?;
+        let data = sammail_mime::attachment_data(&raw, index).ok_or_else(unreadable)?;
         let name = a.name.clone();
         return super::message_preview(s, &name, &data);
     }
     // Read in the charset the file names (its saved bytes are as they came); at most 512 KB, cut
     // on a character boundary.
     const MAX: usize = 512 << 10;
-    let mut text = mailcraft_mime::attachment_text(&raw, index).ok_or_else(unreadable)?;
+    let mut text = sammail_mime::attachment_text(&raw, index).ok_or_else(unreadable)?;
     let truncated = text.len() > MAX;
     if truncated {
         let cut = (0..=MAX).rev().find(|i| text.is_char_boundary(*i)).unwrap_or(0);

@@ -45,7 +45,7 @@ fn an_accounts_mail_asks_for_a_read_receipt_when_it_says() {
     s.run("compose.close", &json!({"save": false})).unwrap();
     // Replies and forwards from the work account.
     let raw = b"From: Ana <ana@example.org>\r\nTo: zoe@work.example\r\nSubject: Hello\r\nMessage-ID: <h@x>\r\n\r\nHi there\r\n";
-    let key = mailcraft_model::MessageKey { uid: 1, ..next_key(&s, &work, "INBOX") };
+    let key = sammail_model::MessageKey { uid: 1, ..next_key(&s, &work, "INBOX") };
     let key = file_whole(&mut s, key, raw);
     s.run("folder.open", &json!({"account": work, "folder": "INBOX"})).unwrap();
     for cmd in ["mail.reply", "mail.replyAll", "mail.forward", "mail.forwardAsAttachment"] {

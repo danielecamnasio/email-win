@@ -4,8 +4,8 @@
 //! question when it's due.
 
 use crate::menus::Choices as _;
-use mailcraft_engine::model::dates;
-use mailcraft_engine::{AgeUnit, ArchiveRule};
+use sammail_engine::model::dates;
+use sammail_engine::{AgeUnit, ArchiveRule};
 
 use super::*;
 

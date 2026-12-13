@@ -1,4 +1,4 @@
-//! What a server that refused MailCraft's secure connection takes instead: asked once more with
+//! What a server that refused SamMail's secure connection takes instead: asked once more with
 //! a hello that offers the older kinds of encryption too (RFC 5246's), its answer says which
 //! version and cipher it chose, and for a DHE key exchange how long its key is. Only to say so
 //! in the error, for the user to pass on to the server's administrator: nothing is sent over
@@ -27,7 +27,7 @@ pub struct Choice {
 }
 
 /// The cipher suites offered, with their names (RFC 5246, 5288, 5289, 4492, 7905): those
-/// MailCraft uses first, so a server that has one of them chooses it, then the older ones.
+/// SamMail uses first, so a server that has one of them chooses it, then the older ones.
 const SUITES: &[(u16, &str)] = &[
     (0xc02b, "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"),
     (0xc02f, "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"),
@@ -202,9 +202,9 @@ fn version_name(version: u16) -> Option<&'static str> {
     }
 }
 
-/// What the server chose, in words, when it's older than MailCraft uses: "TLS 1.2 with RSA key
+/// What the server chose, in words, when it's older than SamMail uses: "TLS 1.2 with RSA key
 /// exchange, which keeps no forward secrecy (TLS_RSA_WITH_AES_256_CBC_SHA)". `None` when it's
-/// what MailCraft uses (TLS 1.2 with ECDHE and AES-GCM or ChaCha20): then the refusal was about
+/// what SamMail uses (TLS 1.2 with ECDHE and AES-GCM or ChaCha20): then the refusal was about
 /// something else.
 pub fn said(c: &Choice) -> Option<String> {
     let version = version_name(c.version)?;

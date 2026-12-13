@@ -122,7 +122,7 @@ impl Worker {
     /// The folders the list on disk has while changes to the folders wait to be sent (none when
     /// none wait); `None`, said in the log, when either can't be read.
     fn kept_while_waiting(&self, id: &str) -> Option<Vec<Folder>> {
-        let read = || -> std::result::Result<Vec<Folder>, mailcraft_store::StoreError> {
+        let read = || -> std::result::Result<Vec<Folder>, sammail_store::StoreError> {
             if self.store.load_ops(id)?.iter().any(Op::is_folder_op) { self.store.load_folders(id) } else { Ok(Vec::new()) }
         };
         read().inspect_err(|e| log::warn!("{id}: the folders gone from the server keep their cache for now: {e}")).ok()
@@ -270,7 +270,7 @@ impl Worker {
         if !matches!(self.conn, Some(Conn::Jmap(_) | Conn::Graph(_) | Conn::Ews(_))) {
             return;
         }
-        let read = || -> std::result::Result<std::collections::HashSet<u32>, mailcraft_store::StoreError> {
+        let read = || -> std::result::Result<std::collections::HashSet<u32>, sammail_store::StoreError> {
             let ops = self.store.load_ops(&self.acc.id)?;
             let mut keep: std::collections::HashSet<u32> = ops.iter().flat_map(|o| o.keys().iter().map(|k| k.uid)).collect();
             for f in &self.folders {
@@ -318,12 +318,12 @@ impl Worker {
     pub(crate) fn renamed(&mut self, from: &str, to: &str) {
         let delimiter = self.folders.iter().find_map(|f| f.delimiter);
         for f in &mut self.folders {
-            if let Some(new) = mailcraft_model::rebase_path(&f.path, from, to, f.delimiter.or(delimiter)) {
+            if let Some(new) = sammail_model::rebase_path(&f.path, from, to, f.delimiter.or(delimiter)) {
                 f.path = new;
             }
         }
         for p in &mut self.counts_unsaid {
-            if let Some(new) = mailcraft_model::rebase_path(p, from, to, delimiter) {
+            if let Some(new) = sammail_model::rebase_path(p, from, to, delimiter) {
                 *p = new;
             }
         }
@@ -338,7 +338,7 @@ impl Worker {
         let (Op::RenameFolder { from: gone, .. } | Op::DeleteFolder { path: gone }) = op else { return };
         let Ok(listed) = self.store.load_folders(&self.acc.id) else { return };
         let delimiter = self.folders.iter().find_map(|f| f.delimiter);
-        let within = self.folders.iter().filter(|f| mailcraft_model::is_within(&f.path, gone, f.delimiter.or(delimiter))).map(|f| f.path.as_str());
+        let within = self.folders.iter().filter(|f| sammail_model::is_within(&f.path, gone, f.delimiter.or(delimiter))).map(|f| f.path.as_str());
         let mut paths: Vec<&str> = std::iter::once(gone.as_str()).chain(within).collect();
         paths.sort_unstable();
         paths.dedup();
@@ -422,7 +422,7 @@ impl Worker {
 
     /// [`Self::sync_one`] for a folder a message was just filed in. A POP account's folders other
     /// than its Inbox are only on this computer, so reading one finds nothing new: said here, or
-    /// the list on screen went without it until MailCraft started again (issue #57).
+    /// the list on screen went without it until SamMail started again (issue #57).
     pub(crate) fn sync_filed(&mut self, path: &str) {
         if matches!(self.conn, Some(Conn::Pop)) {
             self.sink.emit(Event::FolderChanged { account: self.id(), folder: path.to_string() });

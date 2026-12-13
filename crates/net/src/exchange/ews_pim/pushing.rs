@@ -42,13 +42,13 @@ pub(super) fn push_deletions(c: &Client, pim: &Pim, out: &mut DavSync) {
 
 /// The events made or changed here: made in their calendar, or changed field by field (no
 /// meeting mail sent). The user's answer to a meeting in their own calendar is given there, as
-/// the server's own ([`answering`]); one it can't give is said, for MailCraft to mail.
+/// the server's own ([`answering`]); one it can't give is said, for SamMail to mail.
 pub(super) fn push_events(c: &Client, pim: &Pim, out: &mut DavSync) {
     let me = c.own_addresses();
     for e in pim.events.iter().filter(|e| e.dirty) {
         let mine = (e.calendar == CALENDAR).then_some(me.as_slice());
         let fields = event_fields(&e.event);
-        let owner = mailcraft_model::pim::shared_calendar_owner(&e.calendar);
+        let owner = sammail_model::pim::shared_calendar_owner(&e.calendar);
         // A changed occurrence made here (issue #241): made from the series' own occurrence on
         // the server (by the series' item and its number), not a new appointment beside it. Its
         // series not on the server yet: it goes once the series is there.
@@ -179,7 +179,7 @@ fn take_out_occurrences(c: &Client, master: &str, e: &CalEvent, theirs: Option<&
         return Ok(());
     }
     for &at in e.exdates.iter().filter(|at| !theirs.is_some_and(|t| t.contains(at))) {
-        let Some(n) = mailcraft_model::ical::occurrence_number(e, at) else { continue };
+        let Some(n) = sammail_model::ical::occurrence_number(e, at) else { continue };
         let target = format!("<t:OccurrenceItemId RecurringMasterId=\"{}\" InstanceIndex=\"{n}\"/>", esc(master));
         let Some(m) = crate::ews::into_messages(c.call(&deletion(&target))?).into_iter().next() else { continue };
         let done = ["ErrorCalendarOccurrenceIsDeletedFromRecurrence", "ErrorCalendarOccurrenceIndexIsOutOfRecurrenceRange"];
@@ -212,7 +212,7 @@ fn occurrence_of_series(pim: &Pim, e: &StoredEvent, at: i64) -> Option<String> {
     if master.href.is_empty() {
         return None;
     }
-    let n = mailcraft_model::ical::occurrence_number(&master.event, at)?;
+    let n = sammail_model::ical::occurrence_number(&master.event, at)?;
     Some(format!("<t:OccurrenceItemId RecurringMasterId=\"{}\" InstanceIndex=\"{n}\"/>", esc(&master.href)))
 }
 
@@ -226,7 +226,7 @@ pub(super) fn event_updates(e: &CalEvent, fields: &[(&'static str, String)], the
     // The zone goes with the times or the rule it's of, never alone (issue #312): it says how
     // they're counted, and with neither changed it changes nothing. Exchange refused it
     // alone on a meeting someone else organised ("Set action is invalid for property",
-    // `calendar:StartTimeZone`), when its name there wasn't the one MailCraft gives that zone, or
+    // `calendar:StartTimeZone`), when its name there wasn't the one SamMail gives that zone, or
     // the server's copy named none, and the change made here was lost.
     let timed = fields.iter().any(|(n, x)| matches!(*n, "Start" | "End" | "Recurrence") && changed(n, x));
     let mut names = Vec::new();

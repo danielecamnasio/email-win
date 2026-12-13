@@ -140,7 +140,7 @@ fn select_names_runs_from_the_right_in_hebrew() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
 
-/// A message's alert reads from the right in Hebrew: its title (MailCraft) and what's wrong from
+/// A message's alert reads from the right in Hebrew: its title (SamMail) and what's wrong from
 /// the right, after its sign.
 #[test]
 fn a_messages_alert_reads_from_the_right_in_hebrew() {
@@ -155,7 +155,7 @@ fn a_messages_alert_reads_from_the_right_in_hebrew() {
             drawn_text(&ctx, &mut a, size);
         }
         let texts = drawn_text(&ctx, &mut a, size);
-        let title = ink(&texts, "MailCraft");
+        let title = ink(&texts, "SamMail");
         let said = ink(&texts, tl!("Add at least one name in To, Cc or Bcc before sending."));
         let (start, other) = if rtl { (title.max.x, said.max.x) } else { (title.min.x, said.min.x) };
         assert!((start - other).abs() < 2.0, "{lang}: the title over what's wrong, from the start: {title:?} {said:?}");
@@ -372,7 +372,7 @@ fn the_file_pages_start_from_the_right_in_hebrew() {
             (Page::Info, "Account information", "Account settings"),
             (Page::Open, "Open & Export", "Open a data file"),
             (Page::Options, "General", "General"),
-            (Page::About, "About MailCraft", "How MailCraft works"),
+            (Page::About, "About SamMail", "How SamMail works"),
         ] {
             a.act(crate::Action::Backstage(page));
             for _ in 0..4 {

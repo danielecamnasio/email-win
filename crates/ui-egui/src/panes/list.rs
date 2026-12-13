@@ -3,9 +3,9 @@
 //! Only visible rows are laid out, so long folders scroll smoothly.
 
 use egui::{Color32, Rect, RichText, Sense, Ui, pos2, vec2};
-use mailcraft_engine::model::search::Problem;
-use mailcraft_engine::model::{FolderRole, Summary, addr, dates};
-use mailcraft_engine::{ListFilter, Row, SearchScope, Session};
+use sammail_engine::model::search::Problem;
+use sammail_engine::model::{FolderRole, Summary, addr, dates};
+use sammail_engine::{ListFilter, Row, SearchScope, Session};
 use serde_json::json;
 
 use crate::icons::{self, Icon};
@@ -285,7 +285,7 @@ fn search_status(s: &Session, t: &theme::Tokens, ui: &mut Ui) {
             ui.label(RichText::new(tl!("Searching…")).color(t.dim).small());
         }
         if missing {
-            let text = match s.indexing_work().and_then(|w| w.permille(mailcraft_engine::model::job::ITEM_WEIGHT)) {
+            let text = match s.indexing_work().and_then(|w| w.permille(sammail_engine::model::job::ITEM_WEIGHT)) {
                 Some(p) => tf!("Some results may be missing: still indexing ({percent}%)", percent = progress::percent(p)),
                 None => tl!("Some results may be missing: still indexing").to_string(),
             };
@@ -398,7 +398,7 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
     let t = st.tokens;
     let sep = ui.available_rect_before_wrap();
     ui.painter().line_segment([sep.left_top(), sep.right_top()], egui::Stroke::new(1.0, t.border));
-    let sent_view = matches!(s.view_role(), Some(FolderRole::Sent | FolderRole::Drafts)) || s.view == mailcraft_engine::View::Outbox;
+    let sent_view = matches!(s.view_role(), Some(FolderRole::Sent | FolderRole::Drafts)) || s.view == sammail_engine::View::Outbox;
     // The single-line list's columns, named over its rows (issue #345).
     let cols = s.prefs.single_line.then(|| columns::header(s, st, ui, sent_view, acts));
     let cols = cols.as_ref();
@@ -479,7 +479,7 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
         let drafted = if sent_view { Default::default() } else { s.drafted() };
         // A search over several folders, or the unified Inbox: each row says where it is.
         let several_folders =
-            s.search.as_ref().is_some_and(|(_, scope)| *scope != SearchScope::Current) || matches!(s.view, mailcraft_engine::View::Unified { .. });
+            s.search.as_ref().is_some_and(|(_, scope)| *scope != SearchScope::Current) || matches!(s.view, sammail_engine::View::Unified { .. });
         // Tab stops on one row: the list's focus, else the first message.
         let tab_stop = s.focus.as_ref().filter(|k| s.row_index_of(k).is_some()).or_else(|| {
             // The first message shown (the list's first may be under a folded heading).
@@ -646,7 +646,7 @@ fn footer(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
 
 /// Arrange the list by…, as a menu (the list's own and the View tab's).
 pub(crate) fn arrange_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
-    for a in mailcraft_engine::Arrange::ALL {
+    for a in sammail_engine::Arrange::ALL {
         if ui.selectable_label(s.prefs.arrange == a, tl!(a.label())).clicked() {
             acts.push(Action::Run("view.arrange", json!({"by": a.code()})));
             ui.close();
@@ -676,7 +676,7 @@ pub(crate) fn arrange_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     }
     // The headings each time a folder opens, as Outlook's.
     crate::menus::submenu(ui, tl!("Expand/collapse defaults"), |ui| {
-        use mailcraft_engine::OpenGroups;
+        use sammail_engine::OpenGroups;
         for (to, label) in [(OpenGroups::AsLeft, "As last left"), (OpenGroups::Expanded, "All expanded"), (OpenGroups::Collapsed, "All collapsed")] {
             if ui.selectable_label(s.prefs.open_groups == to, tl!(label)).clicked() {
                 acts.push(Action::Run("view.groupDefaults", json!({"value": to.code()})));

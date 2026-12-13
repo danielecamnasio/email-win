@@ -24,7 +24,7 @@ pub const RULE: &str = "________________________________";
 /// The length of the header label a line starts with (`From:`, `Von:`…, in any language), if it
 /// does.
 pub fn header_label(line: &str) -> Option<usize> {
-    mailcraft_model::messages::quoted::label(line).map(|(_, end)| end)
+    sammail_model::messages::quoted::label(line).map(|(_, end)| end)
 }
 
 /// Which lines are the original's header: right after a rule, up to the first line that isn't
@@ -135,7 +135,7 @@ fn next_by(line: &str, find: impl Fn(&str) -> Option<usize>, seen: &mut (usize, 
     if from >= seen.0 && seen.1.is_none_or(|at| at >= from) {
         return seen.1;
     }
-    let at = line.get(from..).and_then(|r| mailcraft_model::work::scanned(r, find(r))).map(|a| from + a);
+    let at = line.get(from..).and_then(|r| sammail_model::work::scanned(r, find(r))).map(|a| from + a);
     *seen = (from, at);
     at
 }
@@ -204,7 +204,7 @@ pub fn inlines<'a>(line: &'a str) -> Vec<Inline<'a>> {
                 }
             })
         } else if is_url_start(rest) && (i == 0 || line[..i].ends_with([' ', '(', '\t'])) {
-            let end = mailcraft_model::work::scanned(rest, rest.find(|c: char| c.is_whitespace() || c == '<' || c == '>' || c == '"'))
+            let end = sammail_model::work::scanned(rest, rest.find(|c: char| c.is_whitespace() || c == '<' || c == '>' || c == '"'))
                 .unwrap_or(rest.len());
             let url = rest[..end].trim_end_matches(['.', ',', ';', ':', '!', '?', ')']);
             (url.len() > 8).then_some((Inline::Url(url), url.len()))
@@ -488,7 +488,7 @@ mod tests {
     #[test]
     fn a_line_of_open_marks_reads_at_once() {
         for line in open_marks() {
-            let pieces = mailcraft_model::work::linear(line.len(), || inlines(&line));
+            let pieces = sammail_model::work::linear(line.len(), || inlines(&line));
             assert!(!pieces.is_empty());
         }
         // What does close reads as it did.
@@ -496,7 +496,7 @@ mod tests {
         assert_eq!(inlines("*a **b** c*"), vec![Inline::Italic("a "), Inline::Italic("b"), Inline::Text("* c*")]);
     }
 
-    /// How long those lines take: `cargo test --release -p mailcraft-mime --lib how_long_open_marks_take -- --ignored --nocapture`.
+    /// How long those lines take: `cargo test --release -p sammail-mime --lib how_long_open_marks_take -- --ignored --nocapture`.
     #[test]
     #[ignore = "a measurement: run in release"]
     fn how_long_open_marks_take() {

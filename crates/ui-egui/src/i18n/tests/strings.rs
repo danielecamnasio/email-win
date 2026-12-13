@@ -118,8 +118,8 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
             }
         }
     }
-    use mailcraft_engine::model::dates::DateGroup;
-    use mailcraft_engine::model::organize::SnoozeUntil;
+    use sammail_engine::model::dates::DateGroup;
+    use sammail_engine::model::organize::SnoozeUntil;
     for g in [
         DateGroup::Today,
         DateGroup::Yesterday,
@@ -140,41 +140,41 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     ] {
         out.insert(g.label().to_string());
     }
-    use mailcraft_engine::model::FolderRole;
+    use sammail_engine::model::FolderRole;
     for r in [FolderRole::Inbox, FolderRole::Drafts, FolderRole::Sent, FolderRole::Archive, FolderRole::Junk, FolderRole::Trash] {
         out.extend(r.label().map(str::to_string));
     }
-    for f in mailcraft_engine::ListFilter::EVERY {
+    for f in sammail_engine::ListFilter::EVERY {
         out.insert(f.label().to_string());
     }
     for p in SnoozeUntil::ALL {
         out.insert(p.label().to_string());
     }
-    for a in mailcraft_engine::Arrange::ALL {
+    for a in sammail_engine::Arrange::ALL {
         out.insert(a.label().to_string());
     }
-    for a in mailcraft_engine::RowAction::ALL {
+    for a in sammail_engine::RowAction::ALL {
         out.insert(a.label().to_string());
     }
-    for c in mailcraft_engine::ListColumn::ALL {
+    for c in sammail_engine::ListColumn::ALL {
         out.insert(c.label().to_string());
     }
     // What can be on each module's toolbar, as Customize toolbar lists them (issue #380).
-    for (m, _) in mailcraft_engine::toolbar::TOOLBAR_MODULES {
-        out.extend(mailcraft_engine::toolbar::toolbar_items(m).iter().map(|i| i.label.to_string()));
+    for (m, _) in sammail_engine::toolbar::TOOLBAR_MODULES {
+        out.extend(sammail_engine::toolbar::toolbar_items(m).iter().map(|i| i.label.to_string()));
     }
     // What each key does, as Keyboard shortcuts lists them (issue #414).
     out.extend(
-        mailcraft_engine::cmd::registry()
+        sammail_engine::cmd::registry()
             .all()
             .iter()
             .filter(|c| !c.shortcut.is_empty() && !c.id.starts_with("quickStep."))
             .map(|c| c.label.to_string()),
     );
-    out.extend(mailcraft_engine::ARRANGE_HEADINGS.map(str::to_string));
-    out.insert(mailcraft_engine::PINNED_HEADING.to_string());
+    out.extend(sammail_engine::ARRANGE_HEADINGS.map(str::to_string));
+    out.insert(sammail_engine::PINNED_HEADING.to_string());
     // What a printed event, contact, task or list says (issue #329).
-    out.extend(mailcraft_engine::PRINT_WORDS.iter().map(|s| s.to_string()));
+    out.extend(sammail_engine::PRINT_WORDS.iter().map(|s| s.to_string()));
     // The forms' labels, those given to a row by a variable too (a contact's emails and phones).
     out.extend(crate::pim_dialogs::ICON_FORM_LABELS.iter().chain(&crate::pim_dialogs::CONTACT_FORM_LABELS).map(|s| s.to_string()));
     // The message editor's ribbon and dialogs; labels chosen at run time.
@@ -216,7 +216,7 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     ] {
         out.insert(s.to_string());
     }
-    for c in mailcraft_engine::model::organize::default_categories() {
+    for c in sammail_engine::model::organize::default_categories() {
         out.insert(c.name);
     }
     for w in [
@@ -340,7 +340,7 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
         "Subject contains",
         "Sender, recipients or subject contain",
         "Has attachments",
-        "MailCraft – Sample mailbox",
+        "SamMail – Sample mailbox",
         // The File page: lists and calls laid out over several lines.
         "Info",
         "Options",
@@ -365,7 +365,7 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
         "See how much space your mail takes, and empty Deleted Items and Junk Email.",
         "Sort mail as it arrives, or as you send it: move it, flag it, categorize it.",
         "Local-first: mail is cached on this computer for fast offline search. Passwords stay in the system keychain.",
-        "MailCraft talks only to your own mail servers, over encrypted connections. Pictures from the web load only when you ask.",
+        "SamMail talks only to your own mail servers, over encrypted connections. Pictures from the web load only when you ask.",
         "Built in the open from the email standards: no code, icons or assets from other mail apps.",
         // Calendar and People: names in lists.
         "January",

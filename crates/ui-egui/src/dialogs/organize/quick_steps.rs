@@ -51,8 +51,8 @@ impl QuickStepForm {
         QuickStepForm { read: true, move_to: StepMove::Role(FolderRole::Archive), folders: Self::folders(s), ..Default::default() }
     }
 
-    pub fn edit(s: &Session, q: &mailcraft_engine::QuickStep) -> QuickStepForm {
-        use mailcraft_engine::model::organize::RuleAction;
+    pub fn edit(s: &Session, q: &sammail_engine::QuickStep) -> QuickStepForm {
+        use sammail_engine::model::organize::RuleAction;
         let mut f = QuickStepForm { original: Some(q.name.clone()), name: q.name.clone(), folders: Self::folders(s), ..Default::default() };
         if let Some(fw) = &q.forward {
             f.forward_to = fw.to.clone();
@@ -110,7 +110,7 @@ impl QuickStepForm {
     /// The first of the people to forward to that isn't an email address, as written.
     pub(crate) fn forward_bad(&self) -> Option<String> {
         let to = self.forward_to.trim();
-        if to.is_empty() { None } else { mailcraft_engine::model::addr::parse_list(to).err() }
+        if to.is_empty() { None } else { sammail_engine::model::addr::parse_list(to).err() }
     }
 
     /// Something for it to do: forward, mark or move.

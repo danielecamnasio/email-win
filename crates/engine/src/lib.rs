@@ -1,4 +1,4 @@
-//! MailCraft engine: the session and its commands.
+//! SamMail engine: the session and its commands.
 //!
 //! **Everything is a command.** Each user-visible action is a [`CommandSpec`] with a stable id
 //! (`mail.reply`, `folder.open`), a label, its place in the UI, a default shortcut, a params
@@ -7,7 +7,7 @@
 //!
 //! **Sans-I/O.** The session reads the local cache ([`Store`]) but never touches the network: it
 //! queues [`Job`]s ([`Session::take_jobs`]) and applies the [`Event`]s that come back
-//! ([`Session::apply`]). The desktop app connects the two to `mailcraft-net`'s worker pool; tests
+//! ([`Session::apply`]). The desktop app connects the two to `sammail-net`'s worker pool; tests
 //! script the events directly.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -23,15 +23,15 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-pub use mailcraft_mime as mime;
-pub use mailcraft_model as model;
-pub use mailcraft_pgp as pgp;
+pub use sammail_mime as mime;
+pub use sammail_model as model;
+pub use sammail_pgp as pgp;
 /// The paper PDFs are laid out on ([`Session::print_paper`]).
-pub use mailcraft_print::Paper;
+pub use sammail_print::Paper;
 /// A title cut to a narrow box at whole words: the Schedule view's and the printed calendar's.
-pub use mailcraft_print::whole_words;
-pub use mailcraft_smime as smime;
-pub use mailcraft_store as store;
+pub use sammail_print::whole_words;
+pub use sammail_smime as smime;
+pub use sammail_store as store;
 pub use session::camel as setting_key;
 pub use session::{
     ACCENTS, ARRANGE_HEADINGS, AccountCheck, AccountState, AgeUnit, ArchiveRule, Arrange, AutoArchive, BY_ORGANISATION, BodyWork, COLUMN_WIDTH,
@@ -60,10 +60,10 @@ pub use session::{
     signature_parts,
 };
 
-/// What `--version` prints for the program `name` (`mailcraft`, `mailcraft-cli`): its version,
+/// What `--version` prints for the program `name` (`sammail`, `sammail-cli`): its version,
 /// plus the commit and date of release builds (packaging/common.sh).
 pub fn version_line(name: &str) -> String {
-    build_line(name, env!("CARGO_PKG_VERSION"), option_env!("MAILCRAFT_BUILD_SHA"), option_env!("MAILCRAFT_BUILD_DATE"))
+    build_line(name, env!("CARGO_PKG_VERSION"), option_env!("SAMMAIL_BUILD_SHA"), option_env!("SAMMAIL_BUILD_DATE"))
 }
 
 /// [`version_line`] of a build: the commit shortened to 9 characters.
@@ -87,8 +87,8 @@ pub enum CmdError {
     Failed(String),
 }
 
-impl From<mailcraft_store::StoreError> for CmdError {
-    fn from(e: mailcraft_store::StoreError) -> Self {
+impl From<sammail_store::StoreError> for CmdError {
+    fn from(e: sammail_store::StoreError) -> Self {
         CmdError::Failed(e.to_string())
     }
 }
@@ -207,7 +207,7 @@ impl Registry {
     pub fn all(&self) -> &[CommandSpec] {
         &self.specs
     }
-    /// The command list as JSON (for agents and `mailcraft-cli commands`).
+    /// The command list as JSON (for agents and `sammail-cli commands`).
     pub fn describe(&self) -> Value {
         Value::Array(
             self.specs

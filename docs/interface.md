@@ -1,6 +1,6 @@
 # How the interface looks
 
-The rules every pane, form and dialog follows, so MailCraft reads as one app. They come from
+The rules every pane, form and dialog follows, so SamMail reads as one app. They come from
 Windows' own design (Fluent 2), with Apple's and GNOME's guidelines where those differ, and from
 an audit of every screen in 0.43 that found each of these decided many times over, differently.
 The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here are in
@@ -65,7 +65,7 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (`ribbon/toolbar.rs`).
 - **The Mac's menu bar** has the application menu, File and Edit, in the window's language
   (`i18n::app_menu_word`); File's Close (⌘W) closes the window in front, and Edit's items are
-  MailCraft's own, given to the window as their keys.
+  SamMail's own, given to the window as their keys.
 
 ## Dialogs and forms
 
@@ -125,7 +125,7 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
   (Quick Steps, Search Folders, Scheduling Assistant)
   (`i18n::tests::labels_are_in_sentence_case`).
 - No full stop after a label, a button or a one-line description; a description is one line.
-- Every string goes through `tl!`/`tf!` and is in every catalog. Names MailCraft gives things are
+- Every string goes through `tl!`/`tf!` and is in every catalog. Names SamMail gives things are
   shown translated: built-in categories (`i18n::category`), a calendar called "Calendar"
   (`i18n::calendar`), numbers as the language writes them (`i18n::number`).
 - **Dates** in the window are written as the message list writes them: `dates::day_short` for a
@@ -135,7 +135,7 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 
 ## Icons
 
-- Drawn in code in `look/icons.rs` on a 16-unit grid, MailCraft's own.
+- Drawn in code in `look/icons.rs` on a 16-unit grid, SamMail's own.
 - One glyph, one meaning: a new meaning gets a new glyph, never one that already stands for
   something else (`look::icons::tests::a_glyph_stands_for_one_thing`).
 
@@ -176,7 +176,7 @@ The values live in `crates/ui-egui/src/look/sizes.rs`; the helpers named here ar
 - There's no status bar. Work in the background is the **Activity** button's, at the top bar's end
   while there's something: a ring round it for how far it all has come, a dot when something needs
   you, and a panel listing each piece, how far it has come, what can be done about it, and what
-  MailCraft said lately (`app/chrome/activity.rs`). Work shows where it is too: a ring beside an
+  SamMail said lately (`app/chrome/activity.rs`). Work shows where it is too: a ring beside an
   account updating, a bar under a data file being imported. What needs you now is a bar over the
   panes with the button that helps, until it's dealt with or put away. A long job's progress is
   never a notice every few seconds: the panel says it. Work going on by itself shows only once it

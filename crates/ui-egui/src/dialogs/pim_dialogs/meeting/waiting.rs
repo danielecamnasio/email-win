@@ -3,7 +3,7 @@
 //! tick; those ticked go into the calendar unanswered. Offered, not done unasked: one deleted
 //! from the calendar on purpose looks the same.
 
-use mailcraft_engine::model::MessageKey;
+use sammail_engine::model::MessageKey;
 
 use super::*;
 

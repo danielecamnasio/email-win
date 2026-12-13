@@ -8,8 +8,8 @@
 //! decrypted message never loads anything from the web, and encryption that isn't authenticated
 //! (CBC, unsigned) says so.
 
-use mailcraft_model::Private;
-use mailcraft_smime as smime;
+use sammail_model::Private;
+use sammail_smime as smime;
 
 use super::*;
 
@@ -131,7 +131,7 @@ pub struct SignedBy {
     /// The signer's certificate, when the signature could be read.
     pub cert: Option<smime::CertInfo>,
     /// Or, signed with OpenPGP, the signer's key.
-    pub key: Option<mailcraft_pgp::KeyInfo>,
+    pub key: Option<sammail_pgp::KeyInfo>,
     pub at: Option<i64>,
     /// Made with SHA-1.
     pub weak: bool,
@@ -147,7 +147,7 @@ pub enum Seal {
     Untrusted(Vec<smime::Problem>),
     /// It doesn't hold (the message changed after it was signed), or can't be read: why.
     Broken(String),
-    /// OpenPGP: made with a key MailCraft doesn't have (its key ID), so it can't be checked.
+    /// OpenPGP: made with a key SamMail doesn't have (its key ID), so it can't be checked.
     UnknownKey(String),
 }
 
@@ -164,7 +164,7 @@ fn sender(raw: &[u8]) -> String {
     mime::parse(raw).map(|p| p.from.email.trim().to_lowercase()).unwrap_or_default()
 }
 
-/// Whether `raw` is encrypted whole (S/MIME, or OpenPGP in a part of its own), as MailCraft
+/// Whether `raw` is encrypted whole (S/MIME, or OpenPGP in a part of its own), as SamMail
 /// keeps a draft and sends a message: not text that has an encrypted block in it, which is
 /// what its writer put there (a draft with one pasted in never opened again otherwise).
 pub(crate) fn is_sealed(raw: &[u8]) -> bool {
@@ -262,7 +262,7 @@ impl Session {
         if data.len() > 1 << 20 {
             return Err(CmdError::Params("that file is too big for a certificate".into()));
         }
-        self.jobs.push(Job::ImportIdentity { account: config, data, password: mailcraft_model::Secret(password.to_string()) });
+        self.jobs.push(Job::ImportIdentity { account: config, data, password: sammail_model::Secret(password.to_string()) });
         Ok(serde_json::json!({ "importing": account }))
     }
 
@@ -402,8 +402,8 @@ impl Session {
         {
             return Err(CmdError::Params(format!(
                 "your certificate is valid from {} to {}: replace it in File › Info › Security, or send without signing or encryption",
-                mailcraft_model::dates::full_time(info.not_before, &self.clock),
-                mailcraft_model::dates::full_time(info.not_after, &self.clock)
+                sammail_model::dates::full_time(info.not_before, &self.clock),
+                sammail_model::dates::full_time(info.not_after, &self.clock)
             )));
         }
         let mut encrypt_to = Vec::new();
@@ -466,7 +466,7 @@ impl Session {
                     let who = |i: smime::CertInfo| i.emails.first().cloned().unwrap_or(i.name);
                     match reading.and_then(|c| smime::cert::info(&c).ok()) {
                         Some(old) => {
-                            let until = mailcraft_model::dates::full_time(old.not_after, &self.clock);
+                            let until = sammail_model::dates::full_time(old.not_after, &self.clock);
                             self.notice(
                                 format!(
                                     "The certificate for {} (valid until {until}) is older than the one in use, so it's kept to read mail encrypted to it",

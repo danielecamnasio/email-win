@@ -46,8 +46,8 @@ fn a_file_is_listed_and_its_lines_are_not_shown() {
     assert!(!p.text.contains("begin 644"), "{}", p.text);
     assert!(p.text.contains("The report, as asked.") && p.text.contains("Regards"), "{}", p.text);
     // The paperclip, its preview, and search's count and names agree.
-    let key = mailcraft_model::MessageKey::default();
-    let s = crate::summary_from_full(&raw, key, mailcraft_model::Flags::default(), 0, 0);
+    let key = sammail_model::MessageKey::default();
+    let s = crate::summary_from_full(&raw, key, sammail_model::Flags::default(), 0, 0);
     assert!(s.has_attachments);
     assert!(!s.preview.contains("begin"), "{}", s.preview);
     let doc = index_doc(&raw);

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/mailcraft", "xtask"]
+members = ["crates/*", "apps/sammail", "xtask"]
 # `fuzz` is its own workspace (nightly, libFuzzer).
 exclude = ["fuzz"]
 
@@ -9,25 +9,25 @@ version = "0.46.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.98"
-repository = "https://github.com/ZIDAN44/mailcraft"
+repository = "https://github.com/danielecamnasio/sammail"
 
 [workspace.dependencies]
 # internal
-mailcraft-model = { path = "crates/model" }
-mailcraft-mime = { path = "crates/mime" }
-mailcraft-store = { path = "crates/store" }
-mailcraft-pst = { path = "crates/pst" }
-mailcraft-jmap = { path = "crates/jmap" }
-mailcraft-print = { path = "crates/print" }
-mailcraft-smime = { path = "crates/smime" }
-mailcraft-pgp = { path = "crates/pgp" }
-mailcraft-keys = { path = "crates/keys" }
-mailcraft-net = { path = "crates/net" }
-mailcraft-engine = { path = "crates/engine" }
-mailcraft-ui-egui = { path = "crates/ui-egui" }
+sammail-model = { path = "crates/model" }
+sammail-mime = { path = "crates/mime" }
+sammail-store = { path = "crates/store" }
+sammail-pst = { path = "crates/pst" }
+sammail-jmap = { path = "crates/jmap" }
+sammail-print = { path = "crates/print" }
+sammail-smime = { path = "crates/smime" }
+sammail-pgp = { path = "crates/pgp" }
+sammail-keys = { path = "crates/keys" }
+sammail-net = { path = "crates/net" }
+sammail-engine = { path = "crates/engine" }
+sammail-ui-egui = { path = "crates/ui-egui" }
 
 # The Craft apps' shared crates (storytold/craft-libs), all at one revision: kept up by the suite,
-# so their fixes reach MailCraft with a bump of this pin.
+# so their fixes reach SamMail with a bump of this pin.
 craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
 # The control channel AI agents reach the open window by, and the MCP server (issue #255).
 craft-control = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
@@ -83,7 +83,7 @@ todo = "warn"
 too_many_arguments = "allow"
 type_complexity = "allow"
 
-# Line tables only for MailCraft's own crates (a panic still says file:line) and no debug
+# Line tables only for SamMail's own crates (a panic still says file:line) and no debug
 # information for the others: links, the target folder and Windows' PDBs shrink a lot (as the
 # other Craft apps build; the shared CI gate already sets it).
 [profile.dev]

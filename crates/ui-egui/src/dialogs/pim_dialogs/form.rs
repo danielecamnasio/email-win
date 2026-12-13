@@ -118,9 +118,9 @@ pub(super) fn notes(ui: &mut Ui, t: &Tokens, text: &str, acts: &mut Vec<Action>)
 pub(super) fn note_lines(ui: &mut Ui, t: &Tokens, text: &str, acts: &mut Vec<Action>) {
     ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
     let mut blank = 0;
-    for line in mailcraft_engine::model::ical::note_lines(text) {
+    for line in sammail_engine::model::ical::note_lines(text) {
         // Runs of blank lines as one gap.
-        if line.iter().all(|p| matches!(p, mailcraft_engine::model::ical::NotePart::Text(s) if s.trim().is_empty())) {
+        if line.iter().all(|p| matches!(p, sammail_engine::model::ical::NotePart::Text(s) if s.trim().is_empty())) {
             blank += 1;
             if blank == 1 {
                 ui.add_space(6.0);
@@ -131,10 +131,10 @@ pub(super) fn note_lines(ui: &mut Ui, t: &Tokens, text: &str, acts: &mut Vec<Act
         ui.horizontal_wrapped(|ui| {
             for part in line {
                 match part {
-                    mailcraft_engine::model::ical::NotePart::Text(s) => {
+                    sammail_engine::model::ical::NotePart::Text(s) => {
                         ui.label(RichText::new(s).color(t.text));
                     }
-                    mailcraft_engine::model::ical::NotePart::Link { label, url } => {
+                    sammail_engine::model::ical::NotePart::Link { label, url } => {
                         let shown = if label == url { link_label(&url, 56) } else { label };
                         if ui.link(shown).on_hover_text(&url).clicked() {
                             acts.push(Action::OpenUrl(url));

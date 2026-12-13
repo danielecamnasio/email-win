@@ -159,7 +159,7 @@ impl Data {
             ("GET", ["me", "messages", id]) if query.contains("$expand=attachments") => match self.message(id) {
                 Some(m) => {
                     let mut v = self.message_json(m);
-                    let p = mailcraft_mime::parse(&m.raw);
+                    let p = sammail_mime::parse(&m.raw);
                     v["body"] = json!({"contentType": "text", "content": p.as_ref().map(|p| p.text.clone())});
                     v["attachments"] = json!(p
                         .map(|p| p
@@ -190,7 +190,7 @@ impl Data {
                         if subject.chars().count() > 255 {
                             return error(400, "ErrorPropertyValidation", "the subject is too long");
                         }
-                        m.raw = mailcraft_mime::with_subject(&m.raw, subject);
+                        m.raw = sammail_mime::with_subject(&m.raw, subject);
                     }
                     if let Some(f) = input["flag"]["flagStatus"].as_str() {
                         m.flagged = f == "flagged";

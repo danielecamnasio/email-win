@@ -14,15 +14,15 @@ fn protected_mail(outside: Option<&str>) -> Vec<u8> {
         "From: Ana <ana@studio.example>\r\nTo: riley@studio.example\r\nSubject: {SUBJECT}\r\nDate: Sat, 24 Oct 2026 09:00:00 +0000\r\n\
          Message-ID: <protected-subject@studio.example>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nThe invoice.\r\n"
     );
-    let (head, entity) = mailcraft_mime::smime::entity_of(raw.as_bytes());
-    let (outer, protected) = mailcraft_mime::smime::protect_headers(&head, &entity, true, true);
+    let (head, entity) = sammail_mime::smime::entity_of(raw.as_bytes());
+    let (outer, protected) = sammail_mime::smime::protect_headers(&head, &entity, true, true);
     let outer = match outside {
         Some(subject) => String::from_utf8_lossy(&outer).replace("Subject: [...]", &format!("Subject: {subject}")).into_bytes(),
         None => outer,
     };
     let cms =
         smime::encrypt(&protected, &[riley().chain[0].clone()], smime::Cipher::Aes256Gcm, &mut rand_core::UnwrapErr(getrandom::SysRng)).unwrap();
-    mailcraft_mime::smime::encrypted_message(&outer, &cms, true)
+    sammail_mime::smime::encrypted_message(&outer, &cms, true)
 }
 
 fn shown_subject(s: &Session) -> String {

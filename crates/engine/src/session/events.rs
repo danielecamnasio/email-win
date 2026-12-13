@@ -84,7 +84,7 @@ impl Session {
             Event::ImportKept { account, error } => self.import_kept(&account, error),
             // A discarded import is a removed account's (only removing one discards it): the
             // account being removed goes now; any other end of one is an account's long gone.
-            Event::Imported { account, error, report: Some(r), .. } if r.stopped == Some(mailcraft_model::job::StopHow::Discard) => {
+            Event::Imported { account, error, report: Some(r), .. } if r.stopped == Some(sammail_model::job::StopHow::Discard) => {
                 self.import_discarded(&account, error)
             }
             Event::Imported { account, messages, skipped, done, error, report } => {
@@ -273,7 +273,7 @@ impl Session {
             let what = if browser { "needs you to sign in again" } else { "needs its password" };
             // Google asking for an app password: its fixed words alone, which are translated
             // (issue #164); the password asked for next names the account.
-            if error == mailcraft_model::GOOGLE_APP_PASSWORD_NEEDED {
+            if error == sammail_model::GOOGLE_APP_PASSWORD_NEEDED {
                 self.notice(error.clone(), true);
             } else {
                 self.notice(format!("{who} {what}{why}"), true);
@@ -315,7 +315,7 @@ impl Session {
             }
         }
         let (root, imap) = self.account(&account).map(|a| (a.config.root_folder.clone(), a.config.is_imap())).unwrap_or_default();
-        mailcraft_model::arrange_folders(&mut folders, root.as_deref(), imap);
+        sammail_model::arrange_folders(&mut folders, root.as_deref(), imap);
         // The pool counts a folder as it syncs it, and lists them all again now and then
         // (Drafts made, a draft's folder synced) with the others' counts from their last
         // sync, from before mail read here since reached the server: a count it reports
@@ -399,7 +399,7 @@ impl Session {
     /// Mail of `account`'s not sent for `error`: where its organisation turned off sending over
     /// SMTP (issue #403), Microsoft Graph, which sends without it, offered once.
     fn offer_graph(&mut self, account: &str, error: &str) {
-        if error.contains(mailcraft_model::MICROSOFT_SMTP_CLOSED)
+        if error.contains(sammail_model::MICROSOFT_SMTP_CLOSED)
             && self.can_use_graph(account)
             && self.asked_graph.len() < 64
             && self.asked_graph.insert(account.to_string())
@@ -458,7 +458,7 @@ impl Session {
             }
             self.jobs.push(Job::Start { account: config, password: None });
             // A calendar or address book the last sign-in was refused (a Google account's, signed
-            // in before MailCraft asked for them) is looked for again with this one, not a day on.
+            // in before SamMail asked for them) is looked for again with this one, not a day on.
             let refused = self
                 .pim
                 .get(account)

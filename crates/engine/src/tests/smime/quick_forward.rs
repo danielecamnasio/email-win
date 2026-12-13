@@ -12,16 +12,16 @@ fn a_forward_refused_after_others_went_finishes_the_step_for_those() {
     s.run("security.defaults", &json!({"encrypt": true})).unwrap();
     let id = s.run("account.add", &json!({"email": "kim@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let inbox =
-        mailcraft_model::Folder { account: id.clone(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
+        sammail_model::Folder { account: id.clone(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
     s.apply(Event::Folders { account: id.clone(), folders: vec![inbox] });
-    let theirs = mailcraft_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 9, uid: 1 };
-    let summary = |key: &mailcraft_model::MessageKey, subject: &str| mailcraft_model::Summary {
+    let theirs = sammail_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 9, uid: 1 };
+    let summary = |key: &sammail_model::MessageKey, subject: &str| sammail_model::Summary {
         key: key.clone(),
         subject: subject.into(),
         date: s.clock.now - 60,
         ..Default::default()
     };
-    let st = mailcraft_store::FolderState {
+    let st = sammail_store::FolderState {
         validity: 9,
         uid_next: 2,
         highest_modseq: 0,
@@ -44,7 +44,7 @@ fn a_forward_refused_after_others_went_finishes_the_step_for_those() {
     let jobs = s.take_jobs();
     let sent: Vec<&str> = jobs.iter().filter_map(|j| if let Job::Send { account, .. } = j { Some(account.as_str()) } else { None }).collect();
     assert_eq!(sent, [id.as_str()], "the first went: {jobs:?}");
-    let flagged = |key: &mailcraft_model::MessageKey| s.summary(key).is_some_and(|m| m.flags.flagged);
+    let flagged = |key: &sammail_model::MessageKey| s.summary(key).is_some_and(|m| m.flags.flagged);
     assert!(flagged(&theirs) && !flagged(&ours), "the rest of the step done to the one that went alone");
     assert_eq!(s.selection, [theirs], "it stays selected");
 }

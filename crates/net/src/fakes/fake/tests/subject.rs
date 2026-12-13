@@ -16,7 +16,7 @@ fn held(st: &Arc<Mutex<State>>) -> Vec<(u32, String, Vec<String>)> {
         .unwrap()
         .msgs
         .iter()
-        .map(|m| (m.uid, mailcraft_mime::parse(&m.raw).map(|p| p.subject).unwrap_or_default(), m.flags.clone()))
+        .map(|m| (m.uid, sammail_mime::parse(&m.raw).map(|p| p.subject).unwrap_or_default(), m.flags.clone()))
         .collect()
 }
 
@@ -40,7 +40,7 @@ fn the_message_is_replaced_by_its_copy() {
     let flags: Vec<String> = ["\\Seen", "\\Flagged", "$label1"].map(String::from).to_vec();
     assert_eq!(held(&st), [(2, "Other".to_string(), Vec::new()), (3, "[Paid] Invoice".to_string(), flags)]);
     let raw = st.lock().unwrap().mailbox("INBOX").unwrap().msgs[1].raw.clone();
-    assert_eq!(mailcraft_mime::written_message_id(&raw), "Invoice-1@studio.example", "the same message");
+    assert_eq!(sammail_mime::written_message_id(&raw), "Invoice-1@studio.example", "the same message");
     assert!(raw.ends_with(b"\r\n\r\nBody of Invoice.\r\n"));
     assert_eq!(store.read_body(&to), Some(raw));
     // Its date as the server keeps it went with it.
@@ -62,7 +62,7 @@ fn asked_again_it_puts_no_second_copy() {
     // Its source kept here, as one open is. A first try put the copy and its answer never came.
     let raw = st.lock().unwrap().mailbox("INBOX").unwrap().msgs[0].raw.clone();
     store.write_body(&inbox(1), &raw).unwrap();
-    let copy = mailcraft_mime::with_subject(&raw, "Paid");
+    let copy = sammail_mime::with_subject(&raw, "Paid");
     c.append("INBOX", "\\Seen", &copy).unwrap();
     let to = imap_set_subject(&mut c, &store, &inbox(1), "Paid", None).unwrap();
     assert_eq!(to, Some(inbox(3)));

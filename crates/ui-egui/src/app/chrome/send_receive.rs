@@ -1,4 +1,4 @@
-//! Send / Receive's progress, as Outlook offers it (in MailCraft's own words): a line for each
+//! Send / Receive's progress, as Outlook offers it (in SamMail's own words): a line for each
 //! account in the Activity panel while it goes ("Downloading: 10 of 158 (27.6 MB of 210 MB)",
 //! "Sending: 4 of 6") and a ring beside the account's name, and a window of its own opened from
 //! the panel or the ribbon (Show progress), and by Send / Receive (F9) itself when asked to: how many tasks
@@ -8,8 +8,8 @@
 //! that failed keeps it open on its problems. Esc puts it away, and a click outside it once
 //! nothing is under way. It can be moved, and doesn't hold the window: mail can be read meanwhile.
 
-use mailcraft_engine::TransferRow;
-use mailcraft_engine::model::job::{Transfer, TransferKind, TransferState};
+use sammail_engine::TransferRow;
+use sammail_engine::model::job::{Transfer, TransferKind, TransferState};
 
 use egui::{Rect, Stroke};
 

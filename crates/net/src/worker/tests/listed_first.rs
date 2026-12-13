@@ -4,8 +4,8 @@
 
 use std::time::Duration;
 
-use mailcraft_model::job::Secret;
-use mailcraft_model::{AccountConfig, SyncStatus};
+use sammail_model::job::Secret;
+use sammail_model::{AccountConfig, SyncStatus};
 
 use super::*;
 use crate::fake::{Hold, LetGo, State, serve_tcp};

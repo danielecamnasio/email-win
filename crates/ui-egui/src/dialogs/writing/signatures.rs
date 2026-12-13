@@ -2,7 +2,7 @@
 //! signatures to pick, make, rename and delete, each formatted here or HTML code made elsewhere,
 //! and which goes into new messages and which into replies and forwards ("(none)" for none).
 
-use mailcraft_engine::model::signature::FIRST_SIGNATURE;
+use sammail_engine::model::signature::FIRST_SIGNATURE;
 use serde_json::Value;
 
 use super::*;
@@ -37,10 +37,10 @@ pub struct SignatureForm {
     /// HTML code with pictures from the web, switched to the editor (which can't hold them,
     /// issue #91): the code and its pictures, and the editor's text and look it made. Switched
     /// back with these unchanged, the code comes back as it was, its pictures too.
-    kept_code: Option<(String, Vec<String>, String, mailcraft_engine::mime::rich::Styles)>,
+    kept_code: Option<(String, Vec<String>, String, sammail_engine::mime::rich::Styles)>,
     /// The account's signatures and its defaults (for new messages, for replies) as the editor
     /// opened: what Cancel puts back, a signature saved on switching or deleted in it included.
-    before: (Vec<mailcraft_engine::model::Signature>, Option<String>, Option<String>),
+    before: (Vec<sammail_engine::model::Signature>, Option<String>, Option<String>),
 }
 
 /// Whether HTML code shows pictures from the web (`<img src="https://…">`), which only the code
@@ -90,10 +90,10 @@ impl SignatureForm {
     /// Edit signature `name` (`None`: a new one, given a name not taken).
     pub fn load(&mut self, s: &Session, name: Option<&str>) {
         let sig = name.and_then(|n| s.signature_of(&self.account, n));
-        let (body, styles, inline) = sig.as_ref().map(mailcraft_engine::signature_parts).unwrap_or_default();
+        let (body, styles, inline) = sig.as_ref().map(sammail_engine::signature_parts).unwrap_or_default();
         let (code, pictures) = match sig.as_ref().map(|g| g.code.clone()).filter(|c| !c.trim().is_empty()) {
             Some(c) => {
-                let (c, p) = mailcraft_engine::mime::code_without_pictures(&c);
+                let (c, p) = sammail_engine::mime::code_without_pictures(&c);
                 (Some(c), p)
             }
             None => (None, Vec::new()),
@@ -104,7 +104,7 @@ impl SignatureForm {
             None => self.free_name(),
         };
         // Its text with no font of its own shows in the font for new messages, as it's sent in
-        // them (issue #267); its size stays MailCraft's own, the one a signature keeps.
+        // them (issue #267); its size stays SamMail's own, the one a signature keeps.
         let font = s.prefs.compose_font.clone();
         self.compose =
             Compose { id: crate::rich_edit::SIGNATURE_ID, account: self.account.clone(), body, styles, inline, font, ..Default::default() };
@@ -130,7 +130,7 @@ impl SignatureForm {
         match &self.code {
             Some(code) => {
                 v["signature"] = json!("");
-                v["code"] = json!(mailcraft_engine::mime::code_with_pictures(code, &self.pictures));
+                v["code"] = json!(sammail_engine::mime::code_with_pictures(code, &self.pictures));
             }
             None => {
                 let text = self.compose.body.trim_end().to_string();
@@ -139,7 +139,7 @@ impl SignatureForm {
                 // Its pictures written into it, so it keeps them.
                 if !styles.is_plain() {
                     v["html"] =
-                        json!(mailcraft_engine::mime::embed_pictures(&mailcraft_engine::mime::rich::to_html(&text, &styles), &self.compose.inline));
+                        json!(sammail_engine::mime::embed_pictures(&sammail_engine::mime::rich::to_html(&text, &styles), &self.compose.inline));
                 }
                 v["signature"] = json!(text);
             }
@@ -150,7 +150,7 @@ impl SignatureForm {
     /// What keeps the one being edited from being saved: no name, or another's (saved under it,
     /// it would take that one's place).
     pub fn problem(&self) -> Option<String> {
-        if mailcraft_engine::model::signature::signature_name(&self.name).is_none() {
+        if sammail_engine::model::signature::signature_name(&self.name).is_none() {
             return Some(tl!("A signature needs a name, on one line.").to_string());
         }
         let mine = |n: &str| self.editing.as_deref().is_some_and(|e| e.eq_ignore_ascii_case(n));
@@ -221,7 +221,7 @@ impl SignatureForm {
     /// To HTML code (the formatted signature's, to start from) or back to the editor (the
     /// code's text and look).
     pub fn switch(&mut self, to_code: bool) {
-        use mailcraft_engine::mime;
+        use sammail_engine::mime;
         if to_code {
             // Back unchanged from code with web pictures: that code, as it was.
             if let Some((code, pictures, body, styles)) = self.kept_code.take()
@@ -254,7 +254,7 @@ impl SignatureForm {
 
     /// The code in a file (as [`mime::signature_file`] reads it), with its pictures written in.
     pub fn take_code(&mut self, html: &str) {
-        let (code, pictures) = mailcraft_engine::mime::code_without_pictures(&mailcraft_engine::mime::signature_code(html));
+        let (code, pictures) = sammail_engine::mime::code_without_pictures(&sammail_engine::mime::signature_code(html));
         self.code = Some(code);
         self.pictures = pictures;
     }
@@ -358,7 +358,7 @@ pub(crate) fn draw(ui: &mut Ui, f: &mut SignatureForm, s: &Session, t: &Tokens, 
     }
     ui.add_space(6.0);
     label_over(ui, t, "Name");
-    ui.add(crate::widgets::line_edit(&mut f.name).desired_width(f32::INFINITY).char_limit(mailcraft_engine::model::signature::MAX_SIGNATURE_NAME));
+    ui.add(crate::widgets::line_edit(&mut f.name).desired_width(f32::INFINITY).char_limit(sammail_engine::model::signature::MAX_SIGNATURE_NAME));
     ui.add_space(6.0);
     // Formatted here, or HTML code made elsewhere (a business card in columns): the segmented
     // control every such choice has (it had a style of its own).

@@ -18,7 +18,7 @@ const DAY_MINUTES: u16 = 24 * 60;
 /// at `now`). `Ok(None)` only when it holds nothing at all: no text, or a calendar with nothing
 /// in it (a time zone's definition alone).
 ///
-/// Anything else MailCraft can't hold as a work week is an error, saying why, so what the server
+/// Anything else SamMail can't hold as a work week is an error, saying why, so what the server
 /// has is left as it is and never written over: a time that isn't every week with no end (a
 /// holiday, every other week, a rule that ends, a numbered weekday), two times on one day (a
 /// lunch break), hours that run past midnight in their zone, a time in no zone or one not
@@ -36,7 +36,7 @@ pub fn read_availability(text: &str, now: i64) -> Result<Option<WorkHours>, Stri
     }
     let begins = |what: &str| lines.iter().filter(|l| l.name == "BEGIN" && l.value.trim().eq_ignore_ascii_case(what)).count();
     if begins("VCALENDAR") != 1 {
-        return Err("its work time isn't a calendar MailCraft can read".into());
+        return Err("its work time isn't a calendar SamMail can read".into());
     }
     // Anything else in the calendar (an event, a to-do) would go with a write.
     let kept = ["VCALENDAR", "VTIMEZONE", "STANDARD", "DAYLIGHT", "VAVAILABILITY", "AVAILABLE"];
@@ -51,7 +51,7 @@ pub fn read_availability(text: &str, now: i64) -> Result<Option<WorkHours>, Stri
             "BEGIN" => depth = depth.saturating_add(1),
             "END" => depth = depth.saturating_sub(1),
             "VERSION" | "PRODID" | "CALSCALE" => {}
-            name if depth <= 1 => return Err(format!("its work time's calendar holds a {name} MailCraft wouldn't keep")),
+            name if depth <= 1 => return Err(format!("its work time's calendar holds a {name} SamMail wouldn't keep")),
             _ => {}
         }
     }
@@ -108,7 +108,7 @@ pub fn read_availability(text: &str, now: i64) -> Result<Option<WorkHours>, Stri
             _ => match block.as_mut() {
                 Some(b) => b.push(l),
                 // Time other than unavailable outside the hours (tentative, say) isn't a work
-                // time MailCraft writes back as it is.
+                // time SamMail writes back as it is.
                 None if l.name == "BUSYTYPE" && what != "BUSY-UNAVAILABLE" => {
                     return Err(format!("its work time marks the time outside it {}", what.to_ascii_lowercase()));
                 }
@@ -145,7 +145,7 @@ pub fn read_availability(text: &str, now: i64) -> Result<Option<WorkHours>, Stri
 const KEPT: [&str; 5] = ["UID", "DTSTAMP", "CREATED", "LAST-MODIFIED", "SEQUENCE"];
 
 fn not_kept(name: &str) -> String {
-    format!("its work time holds a {name} MailCraft wouldn't keep")
+    format!("its work time holds a {name} SamMail wouldn't keep")
 }
 
 /// The `UID` of the availability a value holds, to write it again under.
@@ -186,7 +186,7 @@ fn zone_of(l: &Line, utc: bool) -> Result<Option<Zone>, String> {
     match (utc, l.param("TZID")) {
         (true, _) => Ok(Some(Zone::UTC)),
         (false, Some(id)) => {
-            Zone::named(id).map(Some).ok_or_else(|| format!("its work time is in a time zone MailCraft doesn't know ({})", id.trim()))
+            Zone::named(id).map(Some).ok_or_else(|| format!("its work time is in a time zone SamMail doesn't know ({})", id.trim()))
         }
         (false, None) => Ok(None),
     }
@@ -261,7 +261,7 @@ pub fn write_availability(work: &WorkHours, uid: &str, now: i64) -> String {
     let utc = zone == Zone::UTC;
     let year = civil_from_days(now.div_euclid(86_400)).0;
     let uid = uid.replace(['\r', '\n'], "");
-    let mut out = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//MailCraft//EN".into()];
+    let mut out = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//SamMail//EN".into()];
     if !utc {
         out.extend(zone_definition(&id, zone, year));
     }
@@ -365,7 +365,7 @@ DTSTART:19700101T000000\nEND:STANDARD\nEND:VTIMEZONE\nEND:VCALENDAR\n";
         assert!(kept(&long).contains("too long"));
     }
 
-    /// Only an empty value is "none": anything MailCraft can't hold as a work week is said, so
+    /// Only an empty value is "none": anything SamMail can't hold as a work week is said, so
     /// the server's (a holiday blocked out, say) is left as it is, never written over.
     #[test]
     fn what_isnt_a_week_is_left_as_it_is() {
@@ -519,7 +519,7 @@ DTEND:20240101T160000Z\nRRULE:FREQ=WEEKLY;BYDAY=MO\nEND:AVAILABLE\nEND:VAVAILABI
             ],
             zone: work_zone(berlin, 2026),
         };
-        let text = write_availability(&work, "mailcraft-work-time", NOW);
+        let text = write_availability(&work, "sammail-work-time", NOW);
         assert!(text.contains("BEGIN:VTIMEZONE\r\nTZID:Europe/Berlin\r\n"), "{text}");
         assert!(
             text.contains(

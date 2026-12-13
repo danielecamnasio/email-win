@@ -59,7 +59,7 @@ pub(crate) fn imap_set_subject<S: Read + Write>(
     }
     let uid = key.uid.to_string();
     let was = c.uid_fetch(&uid, "UID FLAGS INTERNALDATE", "")?.into_iter().find(|f| f.uid == key.uid);
-    let kept = store.read_body(key).filter(|raw| !mailcraft_mime::is_text_first(raw));
+    let kept = store.read_body(key).filter(|raw| !sammail_mime::is_text_first(raw));
     let raw = match (kept, &was) {
         (Some(raw), _) => raw,
         (None, Some(_)) => c
@@ -70,8 +70,8 @@ pub(crate) fn imap_set_subject<S: Read + Write>(
             .ok_or_else(|| NetError::No("the message is no longer on the server".into()))?,
         (None, None) => return Ok(None),
     };
-    let new = crlf(&mailcraft_mime::with_subject(&raw, subject));
-    let message_id = mailcraft_mime::written_message_id(&new);
+    let new = crlf(&sammail_mime::with_subject(&raw, subject));
+    let message_id = sammail_mime::written_message_id(&new);
     // A copy put by a try whose answer never came: only one with the message's Message-ID can be
     // told from another message alike (without one, a try asked again puts a second copy rather
     // than take another message for its own and delete this one).
@@ -156,20 +156,20 @@ fn copy_among<S: Read + Write>(c: &mut Client<S>, uid: u32, mut uids: Vec<u32>, 
     if uids.is_empty() {
         return Ok(None);
     }
-    let want = mailcraft_mime::clean_subject(subject);
+    let want = sammail_mime::clean_subject(subject);
     let mut named: Vec<u32> = c
         .uid_fetch(&crate::imap::uid_set(&uids), "UID BODY.PEEK[HEADER.FIELDS (SUBJECT)]", "")?
         .into_iter()
         .filter(|f| {
             let head = f.header.as_deref().unwrap_or_default();
-            mailcraft_mime::summary_from_header(head, MessageKey::default(), mailcraft_model::Flags::default(), 0, 0).subject.trim() == want
+            sammail_mime::summary_from_header(head, MessageKey::default(), sammail_model::Flags::default(), 0, 0).subject.trim() == want
         })
         .map(|f| f.uid)
         .collect();
     named.sort_unstable_by(|a, b| b.cmp(a));
     for u in named.into_iter().take(SOURCES_MAX) {
         let body = c.uid_fetch(&u.to_string(), "UID BODY.PEEK[]", "")?.into_iter().find(|f| f.uid == u).and_then(|f| f.body);
-        if body.is_some_and(|b| mailcraft_mime::same_source(&b, new)) {
+        if body.is_some_and(|b| sammail_mime::same_source(&b, new)) {
             return Ok(Some(u));
         }
     }

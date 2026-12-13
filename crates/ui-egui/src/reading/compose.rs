@@ -3,7 +3,7 @@
 //! the address rows (`addresses`), the attachments (`chips`); here, what they share and the
 //! form put together.
 
-use mailcraft_engine::SendBlock;
+use sammail_engine::SendBlock;
 
 use super::*;
 
@@ -124,11 +124,11 @@ struct Form {
     blocked: Option<SendBlock>,
     blocked_text: Option<String>,
     /// Whether everyone in it can receive it encrypted.
-    reach: Option<mailcraft_engine::Reach>,
+    reach: Option<sammail_engine::Reach>,
     /// The names of its account's signatures.
     signatures: Vec<String>,
     /// The person's templates (issue #327).
-    templates: std::sync::Arc<Vec<mailcraft_engine::Template>>,
+    templates: std::sync::Arc<Vec<sammail_engine::Template>>,
     /// The groups among its recipients, as its account's server said, and how many people are in
     /// each (issue #321): their addresses in lower case.
     groups: std::collections::HashMap<String, usize>,
@@ -332,7 +332,7 @@ fn compose_body(
     s: &Session,
     st: &mut UiState,
     ui: &mut Ui,
-    c: &mut mailcraft_engine::Compose,
+    c: &mut sammail_engine::Compose,
     ed: &mut rich_edit::Editor,
     quote_eds: &mut super::quote::QuoteEditors,
     focus_body: bool,
@@ -370,7 +370,7 @@ fn also_being_written(ui: &mut Ui, t: &Tokens, s: &Session, acts: &mut Vec<Actio
 
 /// Send, or first ask about an empty subject. From an account that can't send, Send says why
 /// (not first ask about the subject).
-fn send(c: &mailcraft_engine::Compose, blocked: Option<SendBlock>, acts: &mut Vec<Action>) {
+fn send(c: &sammail_engine::Compose, blocked: Option<SendBlock>, acts: &mut Vec<Action>) {
     if c.subject.trim().is_empty() && blocked.is_none() {
         acts.push(Action::Dialog(crate::Dialog::EmptySubject));
     } else {
@@ -380,7 +380,7 @@ fn send(c: &mailcraft_engine::Compose, blocked: Option<SendBlock>, acts: &mut Ve
 
 /// Alt+S sends, as in Outlook; in a window of its own the main window's shortcuts don't reach
 /// it, so Ctrl+Enter and Ctrl+S are the message's own there.
-fn shortcuts(ui: &mut Ui, c: &mailcraft_engine::Compose, f: &Form, ctrl_enter: mailcraft_engine::CtrlEnter, acts: &mut Vec<Action>) {
+fn shortcuts(ui: &mut Ui, c: &sammail_engine::Compose, f: &Form, ctrl_enter: sammail_engine::CtrlEnter, acts: &mut Vec<Action>) {
     if c.sending {
         return;
     }
@@ -392,9 +392,9 @@ fn shortcuts(ui: &mut Ui, c: &mailcraft_engine::Compose, f: &Form, ctrl_enter: m
         )
     });
     // Ctrl+Enter asks first, or does nothing, as set (issue #115); Alt+S sends as ever.
-    if alt_s || (send_key && ctrl_enter == mailcraft_engine::CtrlEnter::Send) {
+    if alt_s || (send_key && ctrl_enter == sammail_engine::CtrlEnter::Send) {
         send(c, f.blocked, acts);
-    } else if send_key && ctrl_enter == mailcraft_engine::CtrlEnter::Ask {
+    } else if send_key && ctrl_enter == sammail_engine::CtrlEnter::Ask {
         acts.push(Action::Dialog(crate::Dialog::CtrlEnter { remember: false }));
     }
     if save_key {
@@ -419,7 +419,7 @@ fn consume_exact(i: &mut egui::InputState, modifiers: egui::Modifiers, key: egui
 /// A picture on the clipboard is pasted as a picture. On the desktop egui takes Ctrl+V as a
 /// paste and never passes the key on: a picture alone on the clipboard comes as `PasteImage`
 /// (so Ctrl+V pasted nothing); in the browser the key itself comes.
-fn paste_picture(ui: &mut Ui, c: &mailcraft_engine::Compose, acts: &mut Vec<Action>) {
+fn paste_picture(ui: &mut Ui, c: &sammail_engine::Compose, acts: &mut Vec<Action>) {
     let body_id = rich_edit::body_id(c);
     if ui.memory(|m| m.has_focus(body_id))
         && ui.input(|i| {

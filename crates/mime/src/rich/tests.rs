@@ -97,7 +97,7 @@ fn styles_bold(t: &str) -> Styles {
 }
 
 #[test]
-#[ignore = "a measurement: cargo test --release -p mailcraft-mime --lib rich_cost -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --release -p sammail-mime --lib rich_cost -- --ignored --nocapture"]
 fn rich_cost() {
     // 100,000 characters in 1,000 paragraphs, every word linked: Select All, Bold, then send.
     let text: String = (0..1000).map(|_| "word ".repeat(20)).collect::<Vec<_>>().join("\n");
@@ -126,8 +126,8 @@ fn rich_cost() {
     assert!(toggled && html.len() > n && plain.len() >= n);
 }
 
-/// A message's own typeface (issue #166) is first in its font list, before MailCraft's; a name
-/// can't end the quotes or the attribute, and one with nothing left of it leaves MailCraft's.
+/// A message's own typeface (issue #166) is first in its font list, before SamMail's; a name
+/// can't end the quotes or the attribute, and one with nothing left of it leaves SamMail's.
 #[test]
 fn a_message_in_a_typeface_of_its_own() {
     let s = Styles::plain("Hi");
@@ -155,17 +155,17 @@ fn a_message_is_written_in_its_own_size() {
     assert!(html.starts_with("<div style=\"font-family: Aptos, Calibri, 'Segoe UI', Arial, sans-serif; font-size: 14pt\">"), "{html}");
     assert!(html.contains("<span style=\"font-size:11pt\">small</span>"), "{html}");
     assert!(!html.contains("font-size:14pt"), "the message's own size isn't written again: {html}");
-    // MailCraft's own, as before.
+    // SamMail's own, as before.
     let own = to_html_in(text, &s, None, None);
     assert!(own.contains("font-size: 11pt\">") && own.contains("font-size:14pt") && !own.contains("font-size:11pt"), "{own}");
-    // A size the box doesn't offer is MailCraft's own.
+    // A size the box doesn't offer is SamMail's own.
     assert_eq!(to_html_in(text, &s, None, Some(13)), own);
     assert_eq!(to_html_in(text, &s, None, Some(0)), own);
     assert_eq!((font_size(Some(36)), font_size(Some(37)), font_size(None)), (Some(36), None, None));
 }
 
 /// A draft opened again keeps the fonts and sizes it was written in (issue #323: its text came
-/// back in MailCraft's own font): the message's own, and one set on a word.
+/// back in SamMail's own font): the message's own, and one set on a word.
 #[test]
 fn a_draft_opened_again_keeps_its_fonts() {
     let text = "Dear Anna, see you soon";
@@ -181,7 +181,7 @@ fn a_draft_opened_again_keeps_its_fonts() {
     assert_eq!((at(20).font.as_deref(), at(20).size), (Some("Georgia"), Some(11)), "smaller than the message's: {html}");
     // Sent again, it's the same message.
     assert_eq!(to_html_in(&back, &st, Some("Georgia"), Some(14)), html);
-    // MailCraft's own font stays MailCraft's own, not a typeface set on every word.
+    // SamMail's own font stays SamMail's own, not a typeface set on every word.
     let (_, own) = from_written(&crate::written_rich(&to_html(text, &Styles::plain(text))));
     assert_eq!(own.style(0).font, None);
 }

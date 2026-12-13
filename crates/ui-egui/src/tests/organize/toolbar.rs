@@ -4,7 +4,7 @@
 
 use super::*;
 use egui::accesskit::Role;
-use mailcraft_engine::Module;
+use sammail_engine::Module;
 
 const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
 

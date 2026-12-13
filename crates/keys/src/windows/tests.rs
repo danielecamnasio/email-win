@@ -50,11 +50,11 @@ fn cng_signs_what_anyone_can_check() {
         let k = &mut held.key;
         assert_eq!(k.ec, ec, "{p12}");
         let chain = vec![k.context.as_der().to_vec()];
-        let sig = mailcraft_smime::sign_with(BODY, &chain, k, NOW).unwrap_or_else(|e| panic!("{p12}: {e}"));
-        let (signed, _) = mailcraft_smime::verify(&sig, Some(BODY)).unwrap_or_else(|e| panic!("{p12}: {e}"));
+        let sig = sammail_smime::sign_with(BODY, &chain, k, NOW).unwrap_or_else(|e| panic!("{p12}: {e}"));
+        let (signed, _) = sammail_smime::verify(&sig, Some(BODY)).unwrap_or_else(|e| panic!("{p12}: {e}"));
         assert_eq!(signed.signer, chain[0], "{p12}");
         // Something else signed doesn't pass for it.
-        assert!(mailcraft_smime::verify(&sig, Some(b"Content-Type: text/plain\r\n\r\nOther.\r\n")).is_err(), "{p12}");
+        assert!(sammail_smime::verify(&sig, Some(b"Content-Type: text/plain\r\n\r\nOther.\r\n")).is_err(), "{p12}");
     }
 }
 
@@ -67,17 +67,17 @@ fn cng_decrypts_mail_to_an_rsa_key() {
     for (name, authenticated) in
         [("enc-cbc.der", false), ("enc-cbc-ber.der", false), ("enc-3des.der", false), ("enc-gcm.der", true), ("enc-oaep.der", false)]
     {
-        let (plain, auth) = mailcraft_smime::decrypt_with(&data(name), &cert, k).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let (plain, auth) = sammail_smime::decrypt_with(&data(name), &cert, k).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!((plain.as_slice(), auth), (BODY, authenticated), "{name}");
     }
-    // MailCraft's own, both kinds.
+    // SamMail's own, both kinds.
     let mut rng = rand_core::UnwrapErr(getrandom::SysRng);
-    for cipher in [mailcraft_smime::Cipher::Aes256Cbc, mailcraft_smime::Cipher::Aes256Gcm] {
-        let sealed = mailcraft_smime::encrypt(BODY, std::slice::from_ref(&cert), cipher, &mut rng).unwrap();
-        assert_eq!(mailcraft_smime::decrypt_with(&sealed, &cert, k).unwrap().0, BODY);
+    for cipher in [sammail_smime::Cipher::Aes256Cbc, sammail_smime::Cipher::Aes256Gcm] {
+        let sealed = sammail_smime::encrypt(BODY, std::slice::from_ref(&cert), cipher, &mut rng).unwrap();
+        assert_eq!(sammail_smime::decrypt_with(&sealed, &cert, k).unwrap().0, BODY);
     }
     // Mail for someone else: the one error, whatever the cause.
-    assert_eq!(mailcraft_smime::decrypt_with(&data("enc-not-mine.der"), &cert, k), Err(mailcraft_smime::Error::Decrypt));
+    assert_eq!(sammail_smime::decrypt_with(&data("enc-not-mine.der"), &cert, k), Err(sammail_smime::Error::Decrypt));
 }
 
 #[test]
@@ -87,13 +87,13 @@ fn cng_decrypts_mail_to_an_ec_key() {
     let cert = k.context.as_der().to_vec();
     // OpenSSL's: SHA-1 and SHA-256 derivation, and one to an RSA and an EC recipient (GCM).
     for name in ["enc-ec-sha1.der", "enc-ec-sha256.der", "enc-mixed.der"] {
-        let (plain, _) = mailcraft_smime::decrypt_with(&data(name), &cert, k).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let (plain, _) = sammail_smime::decrypt_with(&data(name), &cert, k).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(plain, BODY, "{name}");
     }
     let sealed =
-        mailcraft_smime::encrypt(BODY, std::slice::from_ref(&cert), mailcraft_smime::Cipher::Aes256Gcm, &mut rand_core::UnwrapErr(getrandom::SysRng))
+        sammail_smime::encrypt(BODY, std::slice::from_ref(&cert), sammail_smime::Cipher::Aes256Gcm, &mut rand_core::UnwrapErr(getrandom::SysRng))
             .unwrap();
-    assert_eq!(mailcraft_smime::decrypt_with(&sealed, &cert, k).unwrap().0, BODY);
+    assert_eq!(sammail_smime::decrypt_with(&sealed, &cert, k).unwrap().0, BODY);
 }
 
 /// What the CNG calls are given straight, as a hostile message could make them: an error each
@@ -136,7 +136,7 @@ fn cng_refuses_what_isnt_right() {
     for at in (0..m.len()).step_by(3) {
         let mut b = m.clone();
         b[at] ^= 0x41;
-        let _ = mailcraft_smime::decrypt_with(&b, &cert, ec);
+        let _ = sammail_smime::decrypt_with(&b, &cert, ec);
     }
 }
 
@@ -161,7 +161,7 @@ fn errors_say_what_they_mean() {
 /// `-Exportable`), and a certificate with no key beside them. Found by the listing, used by
 /// reference, as the app does. Run by hand around the import and the clean-up:
 ///   Import-PfxCertificate -FilePath crates\smime\testdata\riley-aes.p12 -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString secret -AsPlainText -Force)
-///   cargo test -p mailcraft-keys the_users_store -- --ignored
+///   cargo test -p sammail-keys the_users_store -- --ignored
 #[test]
 #[ignore = "needs the test identities imported into Current User › Personal"]
 fn the_users_store_signs_and_decrypts_with_keys_that_cant_leave_it() {
@@ -172,28 +172,28 @@ fn the_users_store_signs_and_decrypts_with_keys_that_cant_leave_it() {
     assert!(!found.iter().any(|f| f.label.contains("ana@posteo.example")), "{found:?}");
     for f in [&riley, &zoe] {
         let mut k = open(&f.key).unwrap();
-        let sig = mailcraft_smime::sign_with(BODY, std::slice::from_ref(&f.cert), &mut k, NOW).unwrap_or_else(|e| panic!("{}: {e}", f.label));
-        assert_eq!(mailcraft_smime::verify(&sig, Some(BODY)).unwrap().0.signer, f.cert);
-        let sealed = mailcraft_smime::encrypt(
+        let sig = sammail_smime::sign_with(BODY, std::slice::from_ref(&f.cert), &mut k, NOW).unwrap_or_else(|e| panic!("{}: {e}", f.label));
+        assert_eq!(sammail_smime::verify(&sig, Some(BODY)).unwrap().0.signer, f.cert);
+        let sealed = sammail_smime::encrypt(
             BODY,
             std::slice::from_ref(&f.cert),
-            mailcraft_smime::Cipher::Aes256Gcm,
+            sammail_smime::Cipher::Aes256Gcm,
             &mut rand_core::UnwrapErr(getrandom::SysRng),
         )
         .unwrap();
-        assert_eq!(mailcraft_smime::decrypt_with(&sealed, &f.cert, &mut k).unwrap_or_else(|e| panic!("{}: {e}", f.label)).0, BODY);
-        if let Ok(dir) = std::env::var("MAILCRAFT_STORE_OUT") {
+        assert_eq!(sammail_smime::decrypt_with(&sealed, &f.cert, &mut k).unwrap_or_else(|e| panic!("{}: {e}", f.label)).0, BODY);
+        if let Ok(dir) = std::env::var("SAMMAIL_STORE_OUT") {
             let name = if f.label.contains("zoe") { "zoe" } else { "riley" };
             std::fs::write(format!("{dir}/store-{name}.sig.der"), &sig).unwrap();
         }
     }
     let mut k = open(&riley.key).unwrap();
     for name in ["enc-cbc.der", "enc-gcm.der", "enc-oaep.der", "enc-3des.der"] {
-        assert_eq!(mailcraft_smime::decrypt_with(&data(name), &riley.cert, &mut k).unwrap_or_else(|e| panic!("{name}: {e}")).0, BODY, "{name}");
+        assert_eq!(sammail_smime::decrypt_with(&data(name), &riley.cert, &mut k).unwrap_or_else(|e| panic!("{name}: {e}")).0, BODY, "{name}");
     }
     let mut k = open(&zoe.key).unwrap();
     for name in ["enc-ec-sha1.der", "enc-ec-sha256.der", "enc-mixed.der"] {
-        assert_eq!(mailcraft_smime::decrypt_with(&data(name), &zoe.cert, &mut k).unwrap_or_else(|e| panic!("{name}: {e}")).0, BODY, "{name}");
+        assert_eq!(sammail_smime::decrypt_with(&data(name), &zoe.cert, &mut k).unwrap_or_else(|e| panic!("{name}: {e}")).0, BODY, "{name}");
     }
     // The chain Windows knows goes with it (the test CA isn't trusted here: just the certificate).
     assert!(issuers(&riley.key).iter().all(|c| *c != riley.cert));

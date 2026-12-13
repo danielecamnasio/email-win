@@ -188,7 +188,7 @@ impl TokenSink for Sink {
                             .attrs
                             .iter()
                             .map(|a| (a.name.local.to_string().to_ascii_lowercase(), self.unmarked(&a.value).into_owned()))
-                            // Only MailCraft marks Outlook's tables.
+                            // Only SamMail marks Outlook's tables.
                             .filter(|(k, _)| k != crate::html::OUTLOOK_TABLE)
                             .collect();
                         if outlooks {

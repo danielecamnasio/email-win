@@ -83,7 +83,7 @@ fn a_dhe_key_says_how_long_it_is() {
     assert!(said(&read(&records(&cut, 4096)).unwrap()).unwrap().contains("with DHE key exchange ("));
 }
 
-/// An old version, an older cipher, and what MailCraft uses (said as nothing: the refusal was
+/// An old version, an older cipher, and what SamMail uses (said as nothing: the refusal was
 /// about something else).
 #[test]
 fn versions_and_ciphers_are_said_as_what_they_are() {

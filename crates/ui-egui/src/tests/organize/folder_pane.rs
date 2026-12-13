@@ -10,10 +10,10 @@ fn big_tree(a: &mut MailApp, parents: usize, children: usize) {
         panic!("the sample's Projects");
     };
     for n in 0..parents {
-        let parent = mailcraft_engine::model::Folder { path: format!("Projects/p{n}"), delimiter: Some('/'), ..base.clone() };
+        let parent = sammail_engine::model::Folder { path: format!("Projects/p{n}"), delimiter: Some('/'), ..base.clone() };
         a.session.accounts[0].folders.push(parent);
         for m in 0..children {
-            let child = mailcraft_engine::model::Folder { path: format!("Projects/p{n}/c{m}"), delimiter: Some('/'), ..base.clone() };
+            let child = sammail_engine::model::Folder { path: format!("Projects/p{n}/c{m}"), delimiter: Some('/'), ..base.clone() };
             a.session.accounts[0].folders.push(child);
         }
     }
@@ -161,7 +161,7 @@ fn a_folders_menu_leaves_its_mail_unread() {
 /// in Favorites: every folder open, every one of the 300 collapsed, and the account collapsed;
 /// and a fingerprint of what it draws (the same before and after a change that only makes it
 /// faster). Run in release under the machine's lock:
-/// `cargo test --release -p mailcraft-ui-egui --lib measure_folder_pane -- --ignored --nocapture`.
+/// `cargo test --release -p sammail-ui-egui --lib measure_folder_pane -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement: run in release"]
 fn measure_folder_pane() {
@@ -309,7 +309,7 @@ fn the_folder_density_fits_more_folders() {
     assert!(compact as f32 >= spacious as f32 * 1.35, "{seen:?}");
     assert!(indent_c < indent_s, "less indent a level: {seen:?}");
     assert!(a.session.run("view.folderDensity", &json!({"value": "tiny"})).is_err());
-    assert_eq!(a.session.prefs.folder_density, mailcraft_engine::FolderDensity::Compact, "left as it was");
+    assert_eq!(a.session.prefs.folder_density, sammail_engine::FolderDensity::Compact, "left as it was");
 }
 
 /// Issue #183: a folder dragged to another's top edge goes before it, in the folder pane's own
@@ -441,7 +441,7 @@ fn a_shared_mailboxs_folder_is_deleted_in_its_mailbox() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     a.session.prefs.animations = false;
-    let shared = |p: &str, role| mailcraft_engine::model::Folder {
+    let shared = |p: &str, role| sammail_engine::model::Folder {
         account: "sample".into(),
         path: p.into(),
         delimiter: Some('/'),
@@ -452,7 +452,7 @@ fn a_shared_mailboxs_folder_is_deleted_in_its_mailbox() {
     };
     // The listing the server keeps: a folder change is applied to it too, and the session's copy
     // is read back from it after the change.
-    let own = |p: &str, role| mailcraft_engine::model::Folder {
+    let own = |p: &str, role| sammail_engine::model::Folder {
         account: "sample".into(),
         path: p.into(),
         delimiter: Some('/'),
@@ -461,11 +461,11 @@ fn a_shared_mailboxs_folder_is_deleted_in_its_mailbox() {
         ..Default::default()
     };
     let folders = vec![
-        own("INBOX", mailcraft_engine::model::FolderRole::Inbox),
-        own("Trash", mailcraft_engine::model::FolderRole::Trash),
-        shared("sales@contoso.example", mailcraft_engine::model::FolderRole::Other),
-        shared("sales@contoso.example/Deleted Items", mailcraft_engine::model::FolderRole::Trash),
-        shared("sales@contoso.example/Planning", mailcraft_engine::model::FolderRole::Other),
+        own("INBOX", sammail_engine::model::FolderRole::Inbox),
+        own("Trash", sammail_engine::model::FolderRole::Trash),
+        shared("sales@contoso.example", sammail_engine::model::FolderRole::Other),
+        shared("sales@contoso.example/Deleted Items", sammail_engine::model::FolderRole::Trash),
+        shared("sales@contoso.example/Planning", sammail_engine::model::FolderRole::Other),
     ];
     a.session.store.as_ref().unwrap().save_folders("sample", &folders).unwrap();
     a.session.apply(MailEvent::Folders { account: "sample".into(), folders });
@@ -485,7 +485,7 @@ fn a_shared_mailboxs_folder_is_deleted_in_its_mailbox() {
     a.run("folder.create", json!({"account": "sample", "name": "Notes", "parent": "sales@contoso.example"}));
     assert!(a.session.folder("sample", "sales@contoso.example/Notes").is_some(), "made before deleting it");
     let goes_for_good =
-        crate::dialogs::folder_goes_for_good(&a.session, &shared("sales@contoso.example/Notes", mailcraft_engine::model::FolderRole::Other));
+        crate::dialogs::folder_goes_for_good(&a.session, &shared("sales@contoso.example/Notes", sammail_engine::model::FolderRole::Other));
     assert!(goes_for_good, "asked when its mailbox has no Deleted Items");
     a.run("folder.delete", json!({"account": "sample", "folder": "sales@contoso.example/Notes"}));
     assert!(a.session.folder("sample", "sales@contoso.example/Notes").is_none(), "deleted for good once confirmed");

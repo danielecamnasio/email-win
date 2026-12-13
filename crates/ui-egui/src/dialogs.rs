@@ -1,10 +1,10 @@
 //! Modal dialogs: add an account, sign in again, move to a folder, confirmations, settings.
 
 use egui::{Margin, Rect, RichText, Sense, Ui, vec2};
-use mailcraft_engine::Compose;
-use mailcraft_engine::Session;
-use mailcraft_engine::model::organize::{Condition, Rule, RuleAction};
-use mailcraft_engine::model::{AccountConfig, Folder, FolderRole, Security, SignInMethod};
+use sammail_engine::Compose;
+use sammail_engine::Session;
+use sammail_engine::model::organize::{Condition, Rule, RuleAction};
+use sammail_engine::model::{AccountConfig, Folder, FolderRole, Security, SignInMethod};
 use serde_json::json;
 
 use crate::theme::{self, Tokens};
@@ -72,9 +72,9 @@ pub enum Dialog {
     /// Delete button's message alone.
     ConfirmDelete {
         count: usize,
-        one: Option<mailcraft_engine::model::MessageKey>,
+        one: Option<sammail_engine::model::MessageKey>,
     },
-    /// Closing MailCraft with messages being written (how many): save them as drafts?
+    /// Closing SamMail with messages being written (how many): save them as drafts?
     SaveOnClose(usize),
     /// Closing would lose what online-only accounts hold in memory only (issue #4), or messages
     /// still on their way to the server (`sending`).
@@ -86,13 +86,13 @@ pub enum Dialog {
     /// Closing with an update about to be installed, or still downloading: what becomes of it.
     UpdateOnClose(crate::UpdateState),
     /// Closing while a data file is imported (`permille`: how far, when that's known): it goes
-    /// on the next time MailCraft opens.
+    /// on the next time SamMail opens.
     ImportOnClose {
         file: String,
         permille: Option<u16>,
     },
     /// An account's data file being compacted: how it goes, and stopping it where it can be
-    /// stopped; `closing`, MailCraft closes once it's done. `since`: when the window saw it take
+    /// stopped; `closing`, SamMail closes once it's done. `since`: when the window saw it take
     /// the file to itself (its bar goes by the time that was expected to take).
     Compacting {
         account: String,
@@ -117,7 +117,7 @@ pub enum Dialog {
     /// What an import came to.
     ImportDone {
         account: String,
-        report: Box<mailcraft_engine::model::job::ImportReport>,
+        report: Box<sammail_engine::model::job::ImportReport>,
     },
     /// Confirmation before `contact.delete`, which can't be undone.
     ConfirmDeleteContact {
@@ -138,7 +138,7 @@ pub enum Dialog {
     },
     /// What `compose.send` held the message for (a lookalike recipient, many people seeing each
     /// other's addresses).
-    SendCheck(Vec<mailcraft_engine::SendCheck>),
+    SendCheck(Vec<sammail_engine::SendCheck>),
     RemoveAccount {
         account: String,
         email: String,
@@ -156,7 +156,7 @@ pub enum Dialog {
     /// to trust that one for the account.
     TrustCertificate {
         account: String,
-        shown: Box<mailcraft_engine::model::UntrustedCertificate>,
+        shown: Box<sammail_engine::model::UntrustedCertificate>,
     },
     Signature(Box<SignatureForm>),
     /// An account's name, user name and servers.
@@ -333,7 +333,7 @@ pub enum Dialog {
     QuickStep(Box<QuickStepForm>),
     /// A picture attachment, larger.
     PicturePreview {
-        key: mailcraft_engine::model::MessageKey,
+        key: sammail_engine::model::MessageKey,
         index: usize,
         name: String,
     },
@@ -343,10 +343,10 @@ pub enum Dialog {
         header: Vec<(String, String)>,
         text: String,
         /// An email whose sender doesn't add up.
-        warning: Option<mailcraft_engine::model::lookalike::SenderWarning>,
+        warning: Option<sammail_engine::model::lookalike::SenderWarning>,
         /// The message and attachment it's of, for Open beside Close (as a picture's preview
         /// has); none for a file dropped on the window.
-        open: Option<(mailcraft_engine::model::MessageKey, usize)>,
+        open: Option<(sammail_engine::model::MessageKey, usize)>,
     },
     /// My templates (issue #327), opened from a message being written. Last, as a new kind goes:
     /// a dialog's window is known by its kind's place in this list, and one put among them
@@ -368,12 +368,12 @@ pub(crate) fn folder_goes_for_good(s: &Session, f: &Folder) -> bool {
             .folders
             .iter()
             .find(|t| {
-                t.mailbox_role == mailcraft_engine::model::FolderRole::Trash && t.mailbox.as_deref().is_some_and(|m| m.eq_ignore_ascii_case(mb))
+                t.mailbox_role == sammail_engine::model::FolderRole::Trash && t.mailbox.as_deref().is_some_and(|m| m.eq_ignore_ascii_case(mb))
             })
             .map(|t| t.path.clone()),
-        None => a.folder(mailcraft_engine::model::FolderRole::Trash).map(|t| t.path.clone()),
+        None => a.folder(sammail_engine::model::FolderRole::Trash).map(|t| t.path.clone()),
     });
-    trash.is_none_or(|t| mailcraft_engine::model::is_within(&f.path, &t, f.delimiter))
+    trash.is_none_or(|t| sammail_engine::model::is_within(&f.path, &t, f.delimiter))
 }
 
 fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pictures, t: &Tokens, acts: &mut Vec<Action>) -> bool {

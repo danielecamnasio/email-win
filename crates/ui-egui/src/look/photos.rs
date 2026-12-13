@@ -7,8 +7,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use egui::{Color32, Pos2, Rect, Ui, pos2, vec2};
-use mailcraft_engine::Session;
-use mailcraft_engine::model::vcard::Card;
+use sammail_engine::Session;
+use sammail_engine::model::vcard::Card;
 
 use super::widgets;
 

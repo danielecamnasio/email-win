@@ -2,7 +2,7 @@
 //! company's or home server's elsewhere (issue #105), trusted when asked or from a file.
 
 use super::*;
-use mailcraft_model::UntrustedCertificate;
+use sammail_model::UntrustedCertificate;
 
 /// A refusal of this certificate, from this server.
 fn shown(host: &str, fingerprint: &str) -> UntrustedCertificate {
@@ -13,7 +13,7 @@ fn shown(host: &str, fingerprint: &str) -> UntrustedCertificate {
 /// account and starts the account again, and what isn't a fingerprint is refused.
 #[test]
 fn a_local_server_s_certificate_is_asked_about_once_then_trusted() {
-    let mut s = Session::open(Some(temp("trust-certificate")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("trust-certificate")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
     let print = "ab".repeat(32);
@@ -45,7 +45,7 @@ fn a_local_server_s_certificate_is_asked_about_once_then_trusted() {
         jobs.iter().any(|j| matches!(j, Job::Start { account, .. } if account.id == id && account.trusted_certificates == [print.clone()])),
         "{jobs:?}"
     );
-    let saved: Vec<mailcraft_model::AccountConfig> = s.store.as_ref().unwrap().load_accounts().unwrap();
+    let saved: Vec<sammail_model::AccountConfig> = s.store.as_ref().unwrap().load_accounts().unwrap();
     assert_eq!(saved.iter().find(|c| c.id == id).map(|c| c.trusted_certificates.clone()), Some(vec![print.clone()]), "kept for next time");
     // Trusted twice, it's there once; the newest few are kept.
     s.run("account.trustCertificate", &json!({"account": id, "fingerprint": print})).unwrap();
@@ -54,7 +54,7 @@ fn a_local_server_s_certificate_is_asked_about_once_then_trusted() {
         s.run("account.trustCertificate", &json!({"account": id, "fingerprint": format!("{n:02x}").repeat(32)})).unwrap();
     }
     let kept = trusted(&s);
-    assert_eq!(kept.len(), mailcraft_model::MAX_TRUSTED_CERTIFICATES);
+    assert_eq!(kept.len(), sammail_model::MAX_TRUSTED_CERTIFICATES);
     assert_eq!(kept.last().map(String::as_str), Some("0b".repeat(32).as_str()));
     assert!(!kept.contains(&print), "the oldest gave way");
 
@@ -70,7 +70,7 @@ fn a_local_server_s_certificate_is_asked_about_once_then_trusted() {
     }
 }
 
-/// A company's own authority, as its IT hands it out (MailCraft's test one; its key was thrown
+/// A company's own authority, as its IT hands it out (SamMail's test one; its key was thrown
 /// away), and a server's certificate made by hand for `home.lan`.
 const AUTHORITY: &str = "-----BEGIN CERTIFICATE-----
 MIIBsDCCAVegAwIBAgIUWtdF1YzkvG0MciS3AbXMuleseWcwCgYIKoZIzj0EAwIw
@@ -103,12 +103,12 @@ hA==
 /// mail servers of its own, is refused.
 #[test]
 fn certificates_from_a_file_are_trusted_and_forgotten() {
-    let mut s = Session::open(Some(temp("trust-file")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("trust-file")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
     let both = format!("issued by IT\r\n{AUTHORITY}\r\n{HAND_MADE}\n");
     let told = s.run("account.trustCertificateFile", &json!({"account": id, "data": both.as_bytes()})).unwrap();
-    assert_eq!(told["trusted"][0]["name"], "MailCraft Test Internal CA");
+    assert_eq!(told["trusted"][0]["name"], "SamMail Test Internal CA");
     assert_eq!(told["trusted"][1]["name"], "home.lan");
     let jobs = s.take_jobs();
     assert!(jobs.iter().any(|j| matches!(j, Job::Start { account, .. } if account.id == id && account.trusted_authorities.len() == 2)), "{jobs:?}");
@@ -117,16 +117,16 @@ fn certificates_from_a_file_are_trusted_and_forgotten() {
     assert_eq!(
         names,
         [
-            Some(("MailCraft Test Internal CA".to_string(), "MailCraft Test Internal CA".to_string())),
+            Some(("SamMail Test Internal CA".to_string(), "SamMail Test Internal CA".to_string())),
             Some(("home.lan".to_string(), "home.lan".to_string()))
         ]
     );
-    let saved: Vec<mailcraft_model::AccountConfig> = s.store.as_ref().unwrap().load_accounts().unwrap();
+    let saved: Vec<sammail_model::AccountConfig> = s.store.as_ref().unwrap().load_accounts().unwrap();
     assert_eq!(saved.iter().find(|c| c.id == id).map(|c| c.trusted_authorities.len()), Some(2), "kept for next time");
 
     // The same file again, or the authority alone as DER: each kept once.
     s.run("account.trustCertificateFile", &json!({"account": id, "data": both.as_bytes()})).unwrap();
-    let der = mailcraft_mime::decode_base64(AUTHORITY.lines().filter(|l| !l.starts_with("-----")).collect::<String>().as_str()).unwrap();
+    let der = sammail_mime::decode_base64(AUTHORITY.lines().filter(|l| !l.starts_with("-----")).collect::<String>().as_str()).unwrap();
     s.run("account.trustCertificateFile", &json!({"account": id, "data": der})).unwrap();
     assert_eq!(s.trusted_certificates(&id).len(), 2);
 
@@ -144,10 +144,10 @@ fn certificates_from_a_file_are_trusted_and_forgotten() {
     // One kept that can't be read (the accounts' file changed by hand): not shown, and taken
     // back by its bytes' fingerprint.
     let mut config = s.account(&id).map(|a| a.config.clone()).unwrap();
-    config.trusted_authorities.push(mailcraft_model::base64::encode(b"not a certificate"));
+    config.trusted_authorities.push(sammail_model::base64::encode(b"not a certificate"));
     s.update_account(config, None).unwrap();
     assert_eq!(s.trusted_certificates(&id).len(), 1);
-    let junk = mailcraft_smime::cert::fingerprint(b"not a certificate");
+    let junk = sammail_smime::cert::fingerprint(b"not a certificate");
     s.run("account.forgetCertificate", &json!({"account": id, "fingerprint": junk})).unwrap();
     assert_eq!(s.account(&id).map(|a| a.config.trusted_authorities.len()), Some(1));
 
@@ -173,7 +173,7 @@ MIIB".repeat(10_000).into_bytes()}),
 /// trust by hand there.
 #[test]
 fn an_account_on_web_addresses_trusts_nothing_by_hand() {
-    let mut s = Session::open(Some(temp("trust-web")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("trust-web")), sammail_model::dates::Clock::new(NOW, 0));
     let added = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw", "jmap": "https://jmap.studio.example/session"}));
     let id = added.unwrap()["account"].as_str().unwrap().to_string();
     assert!(matches!(s.run("account.trustCertificate", &json!({"account": id, "fingerprint": "ab".repeat(32)})), Err(CmdError::Params(_))));
@@ -185,8 +185,8 @@ fn an_account_on_web_addresses_trusts_nothing_by_hand() {
 /// certificate is for them, the account's servers of that name change to them, checked in full.
 #[test]
 fn a_certificate_for_other_names_finds_the_mail_service_s_servers() {
-    use mailcraft_model::{Security, ServerConfig};
-    let mut s = Session::open(Some(temp("trust-other-names")), mailcraft_model::dates::Clock::new(NOW, 0));
+    use sammail_model::{Security, ServerConfig};
+    let mut s = Session::open(Some(temp("trust-other-names")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let mut config = s.account(&id).unwrap().config.clone();
     config.imap = ServerConfig { host: "imap.studio.example".into(), port: 143, security: Security::StartTls };

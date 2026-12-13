@@ -4,7 +4,7 @@
 //! (#378), a form's answers drawn in lines, white words on a pale box.
 //!
 //! A change meant to show differently saves them again, and the commit shows what changed:
-//! `MAILCRAFT_SNAPSHOTS=save cargo test -p mailcraft-ui-egui snapshots`. Read that diff: a screen
+//! `SAMMAIL_SNAPSHOTS=save cargo test -p sammail-ui-egui snapshots`. Read that diff: a screen
 //! in it the change wasn't about is a bug it brought. Drawn with egui's own fonts, so the same on
 //! every computer; compared on Windows, as the buttons' order and the keys' names are the system's.
 
@@ -77,7 +77,7 @@ fn steady(text: &str, dir: &std::path::Path) -> String {
 /// `now` against the snapshot `name`, or saved as it.
 fn compare(name: &str, now: &str) {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tests/snapshots").join(format!("{name}.txt"));
-    if std::env::var("MAILCRAFT_SNAPSHOTS").is_ok_and(|v| v == "save") {
+    if std::env::var("SAMMAIL_SNAPSHOTS").is_ok_and(|v| v == "save") {
         std::fs::write(&file, now).unwrap();
         return;
     }

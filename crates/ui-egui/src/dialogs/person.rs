@@ -4,10 +4,10 @@
 //! else is found from the box at its top.
 
 use egui::Sense;
-use mailcraft_engine::PersonActivity;
-use mailcraft_engine::model::EmailAddress;
-use mailcraft_engine::model::contacts::Contact;
-use mailcraft_engine::model::dates;
+use sammail_engine::PersonActivity;
+use sammail_engine::model::EmailAddress;
+use sammail_engine::model::contacts::Contact;
+use sammail_engine::model::dates;
 
 use super::*;
 
@@ -22,12 +22,12 @@ pub(crate) const PEOPLE_OFFERED: usize = 6;
 
 /// The search within it (a test puts the keyboard there).
 pub(crate) fn search_id() -> egui::Id {
-    egui::Id::unique("mailcraft-person-search")
+    egui::Id::unique("sammail-person-search")
 }
 
 /// The box that finds someone else.
 pub(crate) fn lookup_id() -> egui::Id {
-    egui::Id::unique("mailcraft-person-lookup")
+    egui::Id::unique("sammail-person-lookup")
 }
 
 /// The parts, as the tabs show them.
@@ -225,7 +225,7 @@ fn header(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, acts: &mut V
 
 /// The header's words: the name as the dialog's title, what they do, and their addresses when
 /// they aren't the name itself (someone known by address alone had it twice).
-fn header_text(ui: &mut Ui, a: &PersonActivity, known: Option<&mailcraft_engine::model::vcard::Card>, t: &Tokens) {
+fn header_text(ui: &mut Ui, a: &PersonActivity, known: Option<&sammail_engine::model::vcard::Card>, t: &Tokens) {
     let r = ui.label(RichText::new(&a.name).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text));
     // What the dialog is called, to a screen reader.
     ui.ctx().data_mut(|d| d.insert_temp(title_id(), Some(r.id)));
@@ -288,14 +288,14 @@ fn with_found(s: &Session, f: &PersonForm) -> Dialog {
     for phone in &a.found.phones {
         match [0, 2, 4, 1].into_iter().find(|i| form.phones.get(*i).is_some_and(|p| p.trim().is_empty())).and_then(|i| form.phones.get_mut(i)) {
             Some(place) => phone.clone_into(place),
-            None => form.more_phones.push(mailcraft_engine::model::vcard::Typed { value: phone.clone(), kind: String::new() }),
+            None => form.more_phones.push(sammail_engine::model::vcard::Typed { value: phone.clone(), kind: String::new() }),
         }
     }
     for site in &a.found.websites {
         if form.pages.iter().any(|p| p.value.trim().eq_ignore_ascii_case(site)) {
             continue;
         }
-        let page = mailcraft_engine::model::vcard::Typed { value: site.clone(), kind: "work".into() };
+        let page = sammail_engine::model::vcard::Typed { value: site.clone(), kind: "work".into() };
         match form.pages.iter_mut().find(|p| p.value.trim().is_empty()) {
             Some(empty) => *empty = page,
             None => form.pages.push(page),
@@ -373,7 +373,7 @@ fn overview(ui: &mut Ui, f: &mut PersonForm, s: &Session, t: &Tokens, acts: &mut
 }
 
 /// Where a message is, and when: its folder's name, as the folder pane shows it.
-fn where_and_when(s: &Session, key: &mailcraft_engine::model::MessageKey, when: i64) -> String {
+fn where_and_when(s: &Session, key: &sammail_engine::model::MessageKey, when: i64) -> String {
     let date = crate::i18n::date(&dates::list_time(when, &s.clock));
     match s.folder(&key.account, &key.folder) {
         Some(folder) => format!("{} · {date}", crate::i18n::folder(folder)),

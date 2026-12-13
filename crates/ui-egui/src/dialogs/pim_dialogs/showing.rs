@@ -3,7 +3,7 @@
 
 use crate::menus::Choices as _;
 use egui::{Ui, vec2};
-use mailcraft_engine::Session;
+use sammail_engine::Session;
 
 use super::{EventForm, FIELD_H, form_row};
 use crate::icons::Icon;
@@ -14,7 +14,7 @@ pub(super) fn writable_calendars(s: &Session) -> Vec<(String, String, String)> {
     for a in &s.accounts {
         if let Some(p) = s.pim.get(&a.config.id) {
             for c in p.calendars.iter().filter(|c| !c.read_only) {
-                let name = if c.id == mailcraft_engine::model::pim::LOCAL { tl!("Calendar") } else { crate::i18n::calendar(&c.name) };
+                let name = if c.id == sammail_engine::model::pim::LOCAL { tl!("Calendar") } else { crate::i18n::calendar(&c.name) };
                 out.push((a.config.id.clone(), c.id.clone(), format!("{name} · {}", a.config.email)));
             }
         }
@@ -34,7 +34,7 @@ pub(super) fn calendar_row(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventFo
             if !s.pim.get(&account).is_some_and(|p| p.caldav_home.as_deref().is_some_and(|h| !h.is_empty())) {
                 return;
             }
-            let local = mailcraft_engine::model::pim::LOCAL;
+            let local = sammail_engine::model::pim::LOCAL;
             let meeting = !f.guests.trim().is_empty() && was != local;
             (0..f.calendars.len()).filter(|i| f.calendars.get(*i).is_some_and(|c| c.0 == account && !(meeting && c.1 == local))).collect()
         }

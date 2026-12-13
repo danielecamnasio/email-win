@@ -86,7 +86,7 @@ pub enum Event {
         op: Op,
         error: String,
     },
-    /// MailCraft's recent releases (newest first), or why they couldn't be had.
+    /// SamMail's recent releases (newest first), or why they couldn't be had.
     Releases {
         releases: Vec<Release>,
         error: Option<String>,
@@ -171,7 +171,7 @@ pub enum Event {
     },
     /// The work time an account's mailbox keeps ([`Job::WorkTime`]): `None` without an error
     /// when it has none (Outlook never set one); with one, it couldn't be read or changed (an
-    /// account whose server keeps none says so). `written`: it's the mailbox's after MailCraft's
+    /// account whose server keeps none says so). `written`: it's the mailbox's after SamMail's
     /// was written, as the server keeps it. `request`: the [`Job::WorkTime`]'s it answers.
     WorkTime {
         account: String,

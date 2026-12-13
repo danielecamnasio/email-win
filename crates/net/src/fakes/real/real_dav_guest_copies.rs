@@ -1,22 +1,22 @@
-//! A meeting a calendar server put in a guest's calendar itself, under the name MailCraft gives
+//! A meeting a calendar server put in a guest's calendar itself, under the name SamMail gives
 //! it, then answered here from its invitation (issue #447), against a real CalDAV server on this
 //! computer (never a real account), run by hand:
 //!
 //! ```text
-//! MAILCRAFT_REAL_CALDAV="http://127.0.0.1:25232/ann@rad.test/personal/ ann@rad.test pw" \
-//!   cargo test -p mailcraft-net real_dav_ -- --ignored --nocapture --test-threads 1
+//! SAMMAIL_REAL_CALDAV="http://127.0.0.1:25232/ann@rad.test/personal/ ann@rad.test pw" \
+//!   cargo test -p sammail-net real_dav_ -- --ignored --nocapture --test-threads 1
 //! ```
 
-use mailcraft_model::ical::{self, Attendee, CalEvent};
-use mailcraft_model::pim::{Pim, StoredEvent};
-use mailcraft_model::zone::Zone;
+use sammail_model::ical::{self, Attendee, CalEvent};
+use sammail_model::pim::{Pim, StoredEvent};
+use sammail_model::zone::Zone;
 
 use super::real_servers::{caldav_env, caldav_where};
 
 /// The server refuses a new item over its copy (412 to `If-None-Match`), as the sync goes by;
 /// the answer given here then goes over that copy, said nowhere as an error.
 #[test]
-#[ignore = "needs a real CalDAV server in MAILCRAFT_REAL_CALDAV"]
+#[ignore = "needs a real CalDAV server in SAMMAIL_REAL_CALDAV"]
 fn real_dav_an_answer_goes_over_the_servers_copy_under_its_name() {
     let Some((url, user, dav)) = caldav_env() else { return };
     let at = caldav_where(&url, &user);

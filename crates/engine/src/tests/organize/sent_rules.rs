@@ -6,13 +6,13 @@ use super::*;
 
 /// A message the user sent, its copy new in Sent.
 fn sent_copy(s: &mut Session, uid: u32, to: (&str, &str), subject: &str) {
-    let mut m = mailcraft_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
+    let mut m = sammail_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.folder = "Sent".into();
     m.key.uid = uid;
     m.subject = subject.into();
     m.message_id = format!("<{uid}@sent.example>");
-    m.from = mailcraft_model::EmailAddress::new("Riley Moreno", "riley@studio.example");
-    m.to = vec![mailcraft_model::EmailAddress::new(to.0, to.1)];
+    m.from = sammail_model::EmailAddress::new("Riley Moreno", "riley@studio.example");
+    m.to = vec![sammail_model::EmailAddress::new(to.0, to.1)];
     m.cc.clear();
     m.flags.seen = true;
     m.date = NOW;
@@ -44,13 +44,13 @@ fn a_rule_for_mail_sent_files_the_sent_copy() {
     assert!(s.take_new_mail().is_empty(), "mail sent isn't announced");
 
     // Mail from Zoe arriving: the Inbox's rule, not the one for mail sent.
-    let mut m = mailcraft_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
+    let mut m = sammail_model::Summary::clone(&s.store.as_ref().unwrap().load_folder("sample", "INBOX").unwrap().messages[0]);
     m.key.uid = 950;
     m.subject = "Notes from Zoe".into();
-    m.from = mailcraft_model::EmailAddress::new("Zoe Park", "zoe@studio.example");
+    m.from = sammail_model::EmailAddress::new("Zoe Park", "zoe@studio.example");
     m.to = vec![
-        mailcraft_model::EmailAddress::new("Riley Moreno", "riley@studio.example"),
-        mailcraft_model::EmailAddress::new("Zoe", "zoe@studio.example"),
+        sammail_model::EmailAddress::new("Riley Moreno", "riley@studio.example"),
+        sammail_model::EmailAddress::new("Zoe", "zoe@studio.example"),
     ];
     m.date = NOW;
     file_in(&mut s, m, None);
@@ -62,27 +62,27 @@ fn a_rule_for_mail_sent_files_the_sent_copy() {
 /// Run now, a rule for mail sent runs on what's in Sent already.
 #[test]
 fn mail_moved_into_sent_is_left_and_run_now_looks_in_sent() {
-    let mut s = Session::open(Some(temp("sent-rules-moved")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("sent-rules-moved")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "riley@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let folder = |path: &str, role| mailcraft_model::Folder { account: id.clone(), path: path.into(), role, selectable: true, ..Default::default() };
+    let folder = |path: &str, role| sammail_model::Folder { account: id.clone(), path: path.into(), role, selectable: true, ..Default::default() };
     s.apply(Event::Folders {
         account: id.clone(),
         folders: vec![folder("INBOX", FolderRole::Inbox), folder("Archive", FolderRole::Archive), folder("Sent", FolderRole::Sent)],
     });
     let store = s.store.clone().unwrap();
-    let mail = |folder: &str, uid: u32| -> mailcraft_model::SharedSummary {
-        mailcraft_model::Summary {
-            key: mailcraft_model::MessageKey { account: id.clone(), folder: folder.into(), validity: 9, uid },
+    let mail = |folder: &str, uid: u32| -> sammail_model::SharedSummary {
+        sammail_model::Summary {
+            key: sammail_model::MessageKey { account: id.clone(), folder: folder.into(), validity: 9, uid },
             subject: "Budget, dragged in".into(),
             message_id: "dragged@x.example".into(),
-            to: vec![mailcraft_model::EmailAddress::new("Zoe", "zoe@x.example")],
+            to: vec![sammail_model::EmailAddress::new("Zoe", "zoe@x.example")],
             date: NOW - 3600,
             ..Default::default()
         }
         .into()
     };
-    let save = |folder: &str, messages: Vec<mailcraft_model::SharedSummary>| {
-        store.save_folder(&id, folder, &mailcraft_store::FolderState { validity: 9, uid_next: 10, messages, ..Default::default() }).unwrap();
+    let save = |folder: &str, messages: Vec<sammail_model::SharedSummary>| {
+        store.save_folder(&id, folder, &sammail_store::FolderState { validity: 9, uid_next: 10, messages, ..Default::default() }).unwrap();
     };
     save("Archive", vec![mail("Archive", 1)]);
     save("Sent", Vec::new());
@@ -92,7 +92,7 @@ fn mail_moved_into_sent_is_left_and_run_now_looks_in_sent() {
     let rule = json!({"rule": {"name": "Away", "sent": true, "conditions": [{"if": "subject", "value": "budget"}], "actions": [{"do": "moveToRole", "value": "archive"}]}});
     s.run("rules.add", &rule).unwrap();
     s.run("folder.open", &json!({"account": id, "folder": "Archive"})).unwrap();
-    s.selection = vec![mailcraft_model::MessageKey { account: id.clone(), folder: "Archive".into(), validity: 9, uid: 1 }];
+    s.selection = vec![sammail_model::MessageKey { account: id.clone(), folder: "Archive".into(), validity: 9, uid: 1 }];
     s.run("mail.move", &json!({"folder": "Sent"})).unwrap();
     s.take_jobs();
     // The server shows it in Sent under a number of its own.
@@ -114,9 +114,9 @@ fn mail_moved_into_sent_is_left_and_run_now_looks_in_sent() {
 /// showed both copies left in Sent).
 #[test]
 fn the_first_copy_in_a_new_sent_folder_has_its_rules() {
-    let mut s = Session::open(Some(temp("sent-rules-first")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("sent-rules-first")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "riley@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let folder = |path: &str, role| mailcraft_model::Folder { account: id.clone(), path: path.into(), role, selectable: true, ..Default::default() };
+    let folder = |path: &str, role| sammail_model::Folder { account: id.clone(), path: path.into(), role, selectable: true, ..Default::default() };
     s.apply(Event::Folders { account: id.clone(), folders: vec![folder("INBOX", FolderRole::Inbox), folder("Archive", FolderRole::Archive)] });
     let rule = json!({"rule": {"name": "Zoe's", "sent": true, "conditions": [{"if": "to", "value": "zoe@"}], "actions": [{"do": "moveToRole", "value": "archive"}]}});
     s.run("rules.add", &rule).unwrap();
@@ -127,18 +127,18 @@ fn the_first_copy_in_a_new_sent_folder_has_its_rules() {
         s.run("compose.update", &json!({"to": to, "subject": "Cut list", "body": "Hi"})).unwrap();
         s.run("compose.send", &json!({"allowEmptySubject": true, "checked": true})).unwrap();
         let raw = s.take_jobs().into_iter().find_map(|j| if let Job::Send { raw, .. } = j { Some(raw) } else { None }).expect("sent");
-        sent_ids.push((to, mailcraft_mime::written_message_id(&raw)));
+        sent_ids.push((to, sammail_mime::written_message_id(&raw)));
     }
     // Sent made by the first copy, both copies there at its first look.
-    let copies: Vec<mailcraft_model::SharedSummary> = sent_ids
+    let copies: Vec<sammail_model::SharedSummary> = sent_ids
         .iter()
         .zip(1u32..)
         .map(|((to, mid), uid)| {
-            mailcraft_model::Summary {
-                key: mailcraft_model::MessageKey { account: id.clone(), folder: "Sent".into(), validity: 9, uid },
+            sammail_model::Summary {
+                key: sammail_model::MessageKey { account: id.clone(), folder: "Sent".into(), validity: 9, uid },
                 subject: "Cut list".into(),
                 message_id: mid.clone(),
-                to: vec![mailcraft_model::EmailAddress::new("", *to)],
+                to: vec![sammail_model::EmailAddress::new("", *to)],
                 date: NOW,
                 ..Default::default()
             }
@@ -148,7 +148,7 @@ fn the_first_copy_in_a_new_sent_folder_has_its_rules() {
     s.store
         .as_ref()
         .unwrap()
-        .save_folder(&id, "Sent", &mailcraft_store::FolderState { validity: 9, uid_next: 3, messages: copies, ..Default::default() })
+        .save_folder(&id, "Sent", &sammail_store::FolderState { validity: 9, uid_next: 3, messages: copies, ..Default::default() })
         .unwrap();
     s.apply(Event::Folders {
         account: id.clone(),

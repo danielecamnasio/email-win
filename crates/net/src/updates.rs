@@ -1,17 +1,17 @@
-//! File › About › Check for updates: MailCraft's releases, as GitHub lists them; and, for the
-//! test builds' updater (`apps/mailcraft/src/self_update.rs`), fetching an installer (resumably,
+//! File › About › Check for updates: SamMail's releases, as GitHub lists them; and, for the
+//! test builds' updater (`apps/sammail/src/self_update.rs`), fetching an installer (resumably,
 //! [`download`]) and proving it is the one the release lists.
 //!
-//! MailCraft's releases are test builds (`v0.19.0-test.15`, pre-releases, which GitHub's "latest
+//! SamMail's releases are test builds (`v0.19.0-test.15`, pre-releases, which GitHub's "latest
 //! release" leaves out) and releases (`v0.19.0`), so the recent ones are listed and the engine
 //! picks (`newer_release`, by the build's channel).
 //! The answer is untrusted: its size is capped, and only addresses on the project's own releases
 //! pages are kept (anything else falls back to the release's page, or nothing). A download is
 //! accepted only if its SHA-256 matches the release's record of it: GitHub's per-file `digest`,
-//! else the release's `SHA256SUMS.txt`. Once MailCraft is built with the project's public key
+//! else the release's `SHA256SUMS.txt`. Once SamMail is built with the project's public key
 //! ([`signed::KEYS`]), only the release's `SHA256SUMS.txt`, signed with that key, is: [`signed`].
 
-use mailcraft_model::job::Release;
+use sammail_model::job::Release;
 use serde_json::Value;
 
 use crate::http::{Request, send};
@@ -21,12 +21,12 @@ mod download;
 pub mod signed;
 pub use download::{Progress, content_range, download_installer, file_name, part_path, sha256_file};
 
-/// Where MailCraft is published.
-pub const REPO: &str = "ZIDAN44/mailcraft";
+/// Where SamMail is published.
+pub const REPO: &str = "ZIDAN44/sammail";
 
-/// Where releases are listed and their files come from: MailCraft's GitHub releases, or a copy of
+/// Where releases are listed and their files come from: SamMail's GitHub releases, or a copy of
 /// them served on this computer, for trying the updater out (debug builds only, see
-/// `apps/mailcraft/src/self_update.rs`). Every address a listing gives is kept only when it's
+/// `apps/sammail/src/self_update.rs`). Every address a listing gives is kept only when it's
 /// under [`Feed::files`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Feed {
@@ -37,7 +37,7 @@ pub struct Feed {
 }
 
 impl Feed {
-    /// MailCraft's own releases on GitHub (thirty: enough to reach the last release past a run
+    /// SamMail's own releases on GitHub (thirty: enough to reach the last release past a run
     /// of test builds).
     pub fn github() -> Feed {
         Feed { list: format!("https://api.github.com/repos/{REPO}/releases?per_page=30"), files: format!("https://github.com/{REPO}/releases/") }
@@ -57,12 +57,12 @@ impl Feed {
         Some(Feed { list: format!("{base}releases"), files: base })
     }
 
-    /// The feed to use: GitHub's; in a debug build, `MAILCRAFT_UPDATE_FEED` may name a local copy
+    /// The feed to use: GitHub's; in a debug build, `SAMMAIL_UPDATE_FEED` may name a local copy
     /// instead (`http://127.0.0.1:8123/`), for trying the updater and File › About out against
     /// releases made up for it. A release build never reads it.
     pub fn current() -> Feed {
         if cfg!(debug_assertions)
-            && let Some(local) = std::env::var("MAILCRAFT_UPDATE_FEED").ok().and_then(|v| Feed::local(&v))
+            && let Some(local) = std::env::var("SAMMAIL_UPDATE_FEED").ok().and_then(|v| Feed::local(&v))
         {
             return local;
         }
@@ -94,8 +94,8 @@ const MAX_ANSWER: usize = 8 << 20;
 const MAX_INSTALLER: usize = 400 << 20;
 /// The largest `SHA256SUMS.txt` read.
 const MAX_SUMS: usize = 256 << 10;
-/// What MailCraft calls itself to GitHub (which refuses a request without a User-Agent).
-const USER_AGENT: &str = concat!("MailCraft/", env!("CARGO_PKG_VERSION"));
+/// What SamMail calls itself to GitHub (which refuses a request without a User-Agent).
+const USER_AGENT: &str = concat!("SamMail/", env!("CARGO_PKG_VERSION"));
 
 /// The most recent releases (drafts left out), newest first as GitHub gives them.
 pub fn releases(feed: &Feed) -> Result<Vec<Release>> {
@@ -175,7 +175,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// The checksum to hold `release`'s installer to: see [`expected_sum_with`], with the public keys
-/// MailCraft is built with.
+/// SamMail is built with.
 pub fn expected_sum(release: &Release) -> Result<String> {
     expected_sum_with(signed::KEYS, release)
 }
@@ -250,12 +250,12 @@ pub fn rate_limited(reset: Option<&str>, now: u64) -> String {
 /// is one to offer: Linux and the BSDs install in many ways, so their users get the page.
 fn asset_suffix() -> Option<&'static str> {
     let exe_dir = std::env::current_exe().ok().and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
-    asset_suffix_for(exe_dir.is_some_and(|dir| mailcraft_store::location::portable_data(&dir).is_some()))
+    asset_suffix_for(exe_dir.is_some_and(|dir| sammail_store::location::portable_data(&dir).is_some()))
 }
 
 /// [`asset_suffix`], for a portable copy or not: on Windows a portable copy is offered the
 /// portable `.zip`, as it updates itself from (issue #260: Check for updates offered it the
-/// `.msi`, which installs a second MailCraft in Program Files rather than updating this one).
+/// `.msi`, which installs a second SamMail in Program Files rather than updating this one).
 fn asset_suffix_for(portable: bool) -> Option<&'static str> {
     if cfg!(target_os = "windows") {
         Some(match (portable, cfg!(target_arch = "aarch64"), cfg!(target_arch = "x86")) {
@@ -355,20 +355,20 @@ mod tests {
         }
     }
 
-    /// GitHub's answer, as it lists MailCraft's pre-releases: drafts and other tags left out, the
+    /// GitHub's answer, as it lists SamMail's pre-releases: drafts and other tags left out, the
     /// right installer picked, and nothing but the project's own release pages kept.
     #[test]
     fn releases_are_read_from_githubs_answer() {
         let body = r#"[
-          {"tag_name": "v0.20.0-test.16", "draft": true, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.20.0-test.16", "assets": []},
+          {"tag_name": "v0.20.0-test.16", "draft": true, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.20.0-test.16", "assets": []},
           {"tag_name": "v0.19.0-test.15", "draft": false, "prerelease": true, "target_commitish": "8bdba5ceb26a8b910102731c634d6998b8ab25d1",
-           "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.19.0-test.15",
+           "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.19.0-test.15",
            "assets": [
-             {"name": "mailcraft-0.19.0-windows-arm64.msi", "browser_download_url": "https://github.com/ZIDAN44/mailcraft/releases/download/v0.19.0-test.15/mailcraft-0.19.0-windows-arm64.msi"},
-             {"name": "mailcraft-0.19.0-windows-x64.msi", "browser_download_url": "https://github.com/ZIDAN44/mailcraft/releases/download/v0.19.0-test.15/mailcraft-0.19.0-windows-x64.msi"},
-             {"name": "mailcraft-0.19.0-macos-universal.dmg", "browser_download_url": "https://evil.example/mailcraft.dmg"}
+             {"name": "sammail-0.19.0-windows-arm64.msi", "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.19.0-test.15/sammail-0.19.0-windows-arm64.msi"},
+             {"name": "sammail-0.19.0-windows-x64.msi", "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.19.0-test.15/sammail-0.19.0-windows-x64.msi"},
+             {"name": "sammail-0.19.0-macos-universal.dmg", "browser_download_url": "https://evil.example/sammail.dmg"}
            ]},
-          {"tag_name": "web-0.15.0-2d69edf", "draft": false, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/web-0.15.0-2d69edf", "assets": []},
+          {"tag_name": "web-0.15.0-2d69edf", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/web-0.15.0-2d69edf", "assets": []},
           {"tag_name": "v0.18.0-test.14", "draft": false, "target_commitish": "release", "html_url": "https://evil.example/", "assets": []}
         ]"#;
         let r = parse(body, Some("-windows-x64.msi")).unwrap();
@@ -376,8 +376,8 @@ mod tests {
         let first = &r[0];
         assert_eq!((first.version.as_str(), first.build), ("0.19.0", 15));
         assert_eq!(first.commit, "8bdba5ceb26a8b910102731c634d6998b8ab25d1");
-        assert!(first.download.ends_with("/mailcraft-0.19.0-windows-x64.msi"), "{}", first.download);
-        assert_eq!(r[1].page, "https://github.com/ZIDAN44/mailcraft/releases", "a page elsewhere isn't offered");
+        assert!(first.download.ends_with("/sammail-0.19.0-windows-x64.msi"), "{}", first.download);
+        assert_eq!(r[1].page, "https://github.com/danielecamnasio/sammail/releases", "a page elsewhere isn't offered");
         assert_eq!(r[1].commit, "", "a branch name isn't a commit");
         // Another site's file is never offered for download.
         assert_eq!(parse(body, Some("-macos-universal.dmg")).unwrap()[0].download, "");
@@ -392,13 +392,13 @@ mod tests {
     fn a_files_address_is_its_own_releases() {
         let release = |name: &str, url: &str| {
             format!(
-                r#"[{{"tag_name": "v0.40.0", "draft": false, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.40.0",
+                r#"[{{"tag_name": "v0.40.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.40.0",
                     "assets": [{{"name": "{name}", "browser_download_url": "{url}"}},
                                {{"name": "SHA256SUMS.txt", "browser_download_url": "{url}"}}]}}]"#
             )
         };
-        let base = "https://github.com/ZIDAN44/mailcraft/releases/download";
-        let name = "mailcraft-0.40.0-windows-x64.msi";
+        let base = "https://github.com/danielecamnasio/sammail/releases/download";
+        let name = "sammail-0.40.0-windows-x64.msi";
         let own = format!("{base}/v0.40.0/{name}");
         let r = &parse(&release(name, &own), Some("-windows-x64.msi")).unwrap()[0];
         assert_eq!(r.download, own);
@@ -427,14 +427,14 @@ mod tests {
     #[test]
     fn installers_come_with_what_to_check_them_against() {
         let body = r#"[{"tag_name": "v0.21.0-test.19", "draft": false, "target_commitish": "8180a31aa25d1ea4c7e8b4bd94e0f0f2c3a1b2c3",
-          "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.21.0-test.19",
+          "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.21.0-test.19",
           "assets": [
-            {"name": "mailcraft-0.21.0-windows-x64.msi", "size": 31457280,
+            {"name": "sammail-0.21.0-windows-x64.msi", "size": 31457280,
              "digest": "sha256:9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
-             "browser_download_url": "https://github.com/ZIDAN44/mailcraft/releases/download/v0.21.0-test.19/mailcraft-0.21.0-windows-x64.msi"},
-            {"name": "mailcraft-0.21.0-windows-x64-portable.zip", "size": 9, "digest": "md5:abc",
-             "browser_download_url": "https://github.com/ZIDAN44/mailcraft/releases/download/v0.21.0-test.19/mailcraft-0.21.0-windows-x64-portable.zip"},
-            {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/ZIDAN44/mailcraft/releases/download/v0.21.0-test.19/SHA256SUMS.txt"}
+             "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/sammail-0.21.0-windows-x64.msi"},
+            {"name": "sammail-0.21.0-windows-x64-portable.zip", "size": 9, "digest": "md5:abc",
+             "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/sammail-0.21.0-windows-x64-portable.zip"},
+            {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/SHA256SUMS.txt"}
           ]}]"#;
         let msi = &parse(body, Some("-windows-x64.msi")).unwrap()[0];
         assert_eq!((msi.sha256.as_str(), msi.size), ("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", 31_457_280));
@@ -448,14 +448,14 @@ mod tests {
             assert!(parse(body, asset_suffix_for(false)).unwrap()[0].download.ends_with("-windows-x64.msi"));
         }
         assert_eq!((zip.sha256.as_str(), zip.size), ("", 9), "a digest of another kind isn't taken");
-        let sums = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  mailcraft-0.21.0-windows-x64.msi\n\
-                    E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855 *mailcraft-0.21.0-windows-x64-portable.zip\n\
-                    nothexnothexnothexnothexnothexnothexnothexnothexnothexnothexnoth  mailcraft-x.dmg\n";
+        let sums = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  sammail-0.21.0-windows-x64.msi\n\
+                    E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855 *sammail-0.21.0-windows-x64-portable.zip\n\
+                    nothexnothexnothexnothexnothexnothexnothexnothexnothexnothexnoth  sammail-x.dmg\n";
         assert_eq!(
-            sum_for(sums, "mailcraft-0.21.0-windows-x64-portable.zip").as_deref(),
+            sum_for(sums, "sammail-0.21.0-windows-x64-portable.zip").as_deref(),
             Some("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
         );
-        assert_eq!(sum_for(sums, "mailcraft-x.dmg"), None, "not a checksum");
+        assert_eq!(sum_for(sums, "sammail-x.dmg"), None, "not a checksum");
         assert_eq!(sum_for(sums, "portable.zip"), None, "names match whole");
         // A file listed twice: the same sum (in either case) is one; two sums are none, in
         // either order, and the other files keep theirs.
@@ -481,7 +481,7 @@ mod tests {
         let ok = |body: &str| format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).into_bytes();
         let release = |base: &str, sha256: &str| Release {
             tag: "v0.43.0-test.5".into(),
-            download: format!("{base}/download/v0.43.0-test.5/mailcraft-0.43.0-windows-x64.msi"),
+            download: format!("{base}/download/v0.43.0-test.5/sammail-0.43.0-windows-x64.msi"),
             sha256: sha256.into(),
             sums: format!("{base}/download/v0.43.0-test.5/SHA256SUMS.txt"),
             sums_sig: format!("{base}/download/v0.43.0-test.5/SHA256SUMS.txt.minisig"),
@@ -521,16 +521,16 @@ mod tests {
     fn long_tags_and_plus_signs_are_named_as_the_release_names_them() {
         use signed::tests::KEY_A;
         let tag = "v0.43.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+build.7";
-        let sums = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  mailcraft-0.43.0+build.7-windows-x64.msi\n\
-                    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  mailcraft-0.43.0-windows-x64-portable.zip\n";
+        let sums = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  sammail-0.43.0+build.7-windows-x64.msi\n\
+                    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sammail-0.43.0-windows-x64-portable.zip\n";
         let sig = "untrusted comment: signature from rsign secret key\n\
                    RUQliLDa3ZytQjPv9pgRJf1oVpualWrfQX67o2mkQOyvyrBVRe0ObFAAaLkSxUyUdL2HU/kk+Dtl0FAontRvPK/VZE9Rqw2zOwE=\n\
-                   trusted comment: MailCraft v0.43.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+build.7\n\
+                   trusted comment: SamMail v0.43.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+build.7\n\
                    9Ta/3BAMKpnpueYI6UTmDT1/9gxo75cNahZzxDbWJZCNdJpq5KLfEkf6tONA907Bu8U3AqruubDy0i52QHR1DA==\n";
         let ok = |body: &str| format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).into_bytes();
         for (name, sum) in [
-            ("mailcraft-0.43.0+build.7-windows-x64.msi", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"),
-            ("mailcraft-0.43.0-windows-x64-portable.zip", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            ("sammail-0.43.0+build.7-windows-x64.msi", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"),
+            ("sammail-0.43.0-windows-x64-portable.zip", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
         ] {
             let (base, _) = crate::http::tests::serve(vec![ok(sums), ok(sig)]);
             let feed = Feed::local(&format!("{base}/")).unwrap();
@@ -549,7 +549,7 @@ mod tests {
         let feed = Feed::local(&format!("{base}/")).unwrap();
         let release = Release {
             tag: tag.into(),
-            download: feed.file_address(tag, "mailcraft-0.43.0+build.7-windows-x64.msi").unwrap(),
+            download: feed.file_address(tag, "sammail-0.43.0+build.7-windows-x64.msi").unwrap(),
             sums: feed.file_address(tag, "SHA256SUMS.txt").unwrap(),
             ..Default::default()
         };
@@ -559,12 +559,12 @@ mod tests {
     /// The signature is found beside the checksums, at the address its own release gives it.
     #[test]
     fn the_checksums_signature_is_found_beside_them() {
-        let base = "https://github.com/ZIDAN44/mailcraft/releases/download/v0.43.0";
+        let base = "https://github.com/danielecamnasio/sammail/releases/download/v0.43.0";
         let body = format!(
-            r#"[{{"tag_name": "v0.43.0", "draft": false, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.43.0",
+            r#"[{{"tag_name": "v0.43.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.43.0",
                  "assets": [{{"name": "SHA256SUMS.txt", "browser_download_url": "{base}/SHA256SUMS.txt"}},
                             {{"name": "SHA256SUMS.txt.minisig", "browser_download_url": "{base}/SHA256SUMS.txt.minisig"}}]}},
-               {{"tag_name": "v0.42.0", "draft": false, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.42.0",
+               {{"tag_name": "v0.42.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.42.0",
                  "assets": [{{"name": "SHA256SUMS.txt.minisig", "browser_download_url": "{base}/SHA256SUMS.txt.minisig"}}]}}]"#
         );
         let r = parse(&body, None).unwrap();
@@ -577,8 +577,8 @@ mod tests {
     #[test]
     fn releases_and_test_builds_and_a_local_feed() {
         let body = r#"[
-          {"tag_name": "v0.33.0", "draft": false, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.33.0", "assets": []},
-          {"tag_name": "v0.33.0-test.31", "draft": false, "html_url": "https://github.com/ZIDAN44/mailcraft/releases/tag/v0.33.0-test.31", "assets": []}
+          {"tag_name": "v0.33.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.33.0", "assets": []},
+          {"tag_name": "v0.33.0-test.31", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.33.0-test.31", "assets": []}
         ]"#;
         let r = parse(body, None).unwrap();
         assert_eq!(r.iter().map(|r| (r.version.as_str(), r.build, r.pre)).collect::<Vec<_>>(), [("0.33.0", 0, false), ("0.33.0", 31, true)]);
@@ -589,8 +589,8 @@ mod tests {
             assert_eq!(Feed::local(elsewhere), None, "{elsewhere}");
         }
         let served = r#"[{"tag_name": "v0.34.0", "draft": false, "html_url": "http://127.0.0.1:8123/tag/v0.34.0",
-          "assets": [{"name": "mailcraft-0.34.0-linux-x86_64.tar.gz", "browser_download_url": "http://127.0.0.1:8123/download/v0.34.0/mailcraft-0.34.0-linux-x86_64.tar.gz"},
-                     {"name": "mailcraft-0.34.0-linux-x86_64.deb", "browser_download_url": "https://evil.example/m.deb"}]}]"#;
+          "assets": [{"name": "sammail-0.34.0-linux-x86_64.tar.gz", "browser_download_url": "http://127.0.0.1:8123/download/v0.34.0/sammail-0.34.0-linux-x86_64.tar.gz"},
+                     {"name": "sammail-0.34.0-linux-x86_64.deb", "browser_download_url": "https://evil.example/m.deb"}]}]"#;
         let r = parse_from(&local, served, Some("-linux-x86_64.tar.gz")).unwrap();
         assert!(r[0].download.starts_with("http://127.0.0.1:8123/download/") && r[0].page.ends_with("/tag/v0.34.0"));
         assert_eq!(parse_from(&local, served, Some("-linux-x86_64.deb")).unwrap()[0].download, "", "another site's file");

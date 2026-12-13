@@ -4,8 +4,8 @@
 //! reply all, Ctrl+F forward, Ctrl+Q / Ctrl+U read / unread, Insert flag, Delete, Backspace
 //! archive, Ctrl+Shift+V move, F9 send/receive, Ctrl+Enter send.
 
-use mailcraft_mime::{OutAttachment, ReplyMode, mime_from_name, sanitize_filename};
-use mailcraft_model::{AccountConfig, Flag, FolderRole, Security, ServerConfig};
+use sammail_mime::{OutAttachment, ReplyMode, mime_from_name, sanitize_filename};
+use sammail_model::{AccountConfig, Flag, FolderRole, Security, ServerConfig};
 use serde_json::{Value, json};
 
 use crate::JunkList;
@@ -174,7 +174,7 @@ fn repeat_param(v: &Value) -> Result<Option<Option<String>>, CmdError> {
     })
 }
 
-fn key_param(s: &Session, v: &Value) -> Result<mailcraft_model::MessageKey, CmdError> {
+fn key_param(s: &Session, v: &Value) -> Result<sammail_model::MessageKey, CmdError> {
     let k = parse_key(v).ok_or_else(|| CmdError::Params("`key` is required (account:validity:uid:folder)".into()))?;
     if s.summary(&k).is_none() {
         return Err(CmdError::Params(format!("`{}` is not in the list", k.to_id())));

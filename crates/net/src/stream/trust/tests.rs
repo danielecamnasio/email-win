@@ -60,7 +60,7 @@ fn config(store: Vec<CertificateDer<'static>>, distrusted: &[CertificateDer<'sta
 }
 
 /// No protocol is offered by ALPN, so a server or proxy that speaks HTTP/2 when offered it (Envoy)
-/// speaks HTTP/1.1 to MailCraft: NTLM and Kerberos sign in a connection, which HTTP/2 shares
+/// speaks HTTP/1.1 to SamMail: NTLM and Kerberos sign in a connection, which HTTP/2 shares
 /// among requests (IIS refuses them over it). An offer added here would break every Exchange
 /// account behind such a proxy (issue #372).
 #[test]
@@ -160,7 +160,7 @@ fn imap_over_tls(identity: (Vec<CertificateDer<'static>>, rustls::pki_types::Pri
 #[test]
 fn a_local_server_s_own_certificate_is_asked_about_then_trusted() {
     use crate::imap::Client;
-    use mailcraft_model::{Security, ServerConfig};
+    use sammail_model::{Security, ServerConfig};
     let shown = super::fingerprint(&server_identity().0[0]);
     let at = |port: u16| ServerConfig { host: "127.0.0.1".into(), port, security: Security::Tls };
     let refused = |trusted: &[String]| Client::connect_trusting(&at(imap_over_tls(server_identity())), crate::stream::Trusted::pinned(trusted)).err();
@@ -182,21 +182,21 @@ fn a_local_server_s_own_certificate_is_asked_about_then_trusted() {
     let sock = std::net::TcpStream::connect(("127.0.0.1", imap_over_tls(server_identity()))).unwrap();
     let why = crate::stream::tls(sock, "127.0.0.1").err();
     assert!(matches!(why, Some(crate::NetError::Tls(_))), "{why:?}");
-    assert_eq!(why.map(|e| e.failure()), Some(mailcraft_model::FailureKind::Other));
+    assert_eq!(why.map(|e| e.failure()), Some(sammail_model::FailureKind::Other));
 }
 
 /// A refusal of a local server's own certificate says so in its words, as it always has, and
 /// is of its own kind, naming the server and the certificate: what the window asks about.
 #[test]
 fn a_refusal_names_the_server_and_the_certificate() {
-    use mailcraft_model::{FailureKind, SyncStatus, UntrustedCertificate};
+    use sammail_model::{FailureKind, SyncStatus, UntrustedCertificate};
     let print = "ab".repeat(32);
     let shown = UntrustedCertificate { host: "127.0.0.1".into(), fingerprint: print.clone(), ..UntrustedCertificate::default() };
     let refused = crate::NetError::Untrusted(Box::new(shown.clone()));
-    let said = format!("secure connection: {} (127.0.0.1 {print})", mailcraft_model::LOCAL_CERTIFICATE);
+    let said = format!("secure connection: {} (127.0.0.1 {print})", sammail_model::LOCAL_CERTIFICATE);
     let kind = FailureKind::UntrustedCertificate(Box::new(shown));
     assert_eq!(refused.to_string(), said);
     assert_eq!(refused.status(), SyncStatus::Error { error: said, kind });
     assert!(refused.is_fatal() && refused.is_retryable());
-    assert!(mailcraft_model::is_certificate_fingerprint(&print) && !mailcraft_model::is_certificate_fingerprint("zz"));
+    assert!(sammail_model::is_certificate_fingerprint(&print) && !sammail_model::is_certificate_fingerprint("zz"));
 }

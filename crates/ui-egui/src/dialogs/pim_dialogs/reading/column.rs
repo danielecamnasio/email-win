@@ -40,7 +40,7 @@ fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
 /// A guest's line, from where the interface's text starts: their photo or initials, their name
 /// (cut short with … where it doesn't fit, whole on hover with their address) and under it their
 /// place (`role`: Required, Optional…).
-fn line(ui: &mut Ui, s: &Session, t: &Tokens, shown: &str, who: &mailcraft_engine::model::EmailAddress, role: Option<&str>) {
+fn line(ui: &mut Ui, s: &Session, t: &Tokens, shown: &str, who: &sammail_engine::model::EmailAddress, role: Option<&str>) {
     let width = ui.available_width();
     let (r, resp) = ui.allocate_exact_size(vec2(width, LINE_H), Sense::hover());
     let m = crate::bidi::Mirror::new(r);

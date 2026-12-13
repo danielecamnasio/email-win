@@ -8,9 +8,9 @@ use super::*;
 
 /// A session with an Outlook data file open, its Inbox and Sent Items in, and no other account.
 fn data_file_session(name: &str) -> (Session, String) {
-    let mut s = Session::open(Some(temp(name)), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp(name)), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.importPst", &json!({"path": r"C:\Mail\Archive.pst"})).unwrap()["account"].as_str().unwrap().to_string();
-    let folder = |path: &str, role| mailcraft_model::Folder {
+    let folder = |path: &str, role| sammail_model::Folder {
         account: id.clone(),
         path: path.into(),
         delimiter: Some('/'),
@@ -26,7 +26,7 @@ fn data_file_session(name: &str) -> (Session, String) {
 
 /// Put `raw` in the account's Inbox and open it.
 fn put_in_inbox(s: &mut Session, account: &str, uid: u32, raw: &[u8]) {
-    let key = file_whole(s, mailcraft_model::MessageKey { uid, ..next_key(s, account, "INBOX") }, raw);
+    let key = file_whole(s, sammail_model::MessageKey { uid, ..next_key(s, account, "INBOX") }, raw);
     s.run("folder.open", &json!({"account": account, "folder": "INBOX"})).unwrap();
     s.run("list.open", &json!({"key": key.to_id()})).unwrap();
 }
@@ -131,7 +131,7 @@ fn forward_as_attachment_from_a_data_file_has_the_senders_signature() {
     assert!(c.body.contains("Zoe x"), "{:?}", c.body);
     assert_eq!(c.attachments.len(), 1);
     // The message it forwards, marked so once it's sent.
-    assert_eq!((c.source, c.mode), (Some(s.list[0].key.clone()), Some(mailcraft_mime::ReplyMode::Forward)));
+    assert_eq!((c.source, c.mode), (Some(s.list[0].key.clone()), Some(sammail_mime::ReplyMode::Forward)));
 }
 
 /// The bar's Add an account: the messages being written from the data file (the open one and
@@ -146,8 +146,8 @@ fn adding_an_account_lets_an_open_message_go() {
     assert_eq!(s.composes.len(), 1, "the first set aside");
     assert_eq!(send_off(&s), Some(SendBlock::DataFile.reason()));
     // Its signature is in the account's first config, as one saved with the account.
-    let mut config = mailcraft_model::AccountConfig::guess("zoe@example.org");
-    config.signatures = vec![mailcraft_model::Signature { name: "Zoe".into(), text: "Zoe x".into(), ..Default::default() }];
+    let mut config = sammail_model::AccountConfig::guess("zoe@example.org");
+    config.signatures = vec![sammail_model::Signature { name: "Zoe".into(), text: "Zoe x".into(), ..Default::default() }];
     config.signature_new = Some("Zoe".into());
     let zoe = s.add_account(config, Some("pw".into())).unwrap();
     s.take_jobs();
@@ -177,7 +177,7 @@ fn messages_moved_to_an_account_added_stay_where_they_were() {
         }
         let order = |s: &Session| (s.compose.as_ref().map(|c| c.subject.clone()), s.composes.iter().map(|c| c.subject.clone()).collect::<Vec<_>>());
         let before = order(&s);
-        let zoe = s.add_account(mailcraft_model::AccountConfig::guess("zoe@example.org"), Some("pw".into())).unwrap();
+        let zoe = s.add_account(sammail_model::AccountConfig::guess("zoe@example.org"), Some("pw".into())).unwrap();
         assert_eq!(order(&s), before, "open: {open}");
         assert!(s.all_composes().all(|c| c.account == zoe), "open: {open}");
     }
@@ -186,7 +186,7 @@ fn messages_moved_to_an_account_added_stay_where_they_were() {
 /// No account at all (the one written from was removed): Send is off, and nothing goes.
 #[test]
 fn mail_isnt_sent_with_no_account() {
-    let mut s = Session::open(Some(temp("send-no-account")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("send-no-account")), sammail_model::dates::Clock::new(NOW, 0));
     assert!(s.run("mail.new", &json!({})).is_err(), "nothing to write from");
     assert_eq!(s.send_block("a1"), Some(SendBlock::NoAccount));
     let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
@@ -204,14 +204,14 @@ fn mail_isnt_sent_with_no_account() {
     nothing_sent(&mut s, &id);
 }
 
-/// Held in the Outbox for an account that can't send (written by an older MailCraft): Send now
+/// Held in the Outbox for an account that can't send (written by an older SamMail): Send now
 /// says why, and nothing asks for it to go.
 #[test]
 fn the_outbox_doesnt_send_from_a_data_file() {
     let (mut s, id) = data_file_session("send-outbox-data-file");
     let raw = b"From: x@example.org\r\nTo: ann@example.org\r\nSubject: Held\r\n\r\nhi\r\n";
     let item =
-        mailcraft_store::OutboxItem { id: 9, recipients: vec!["ann@example.org".into()], queued: NOW, not_before: NOW + 60, ..Default::default() };
+        sammail_store::OutboxItem { id: 9, recipients: vec!["ann@example.org".into()], queued: NOW, not_before: NOW + 60, ..Default::default() };
     s.store.as_ref().unwrap().outbox_add(&id, &item, raw).unwrap();
     s.run("folder.outbox", &json!({})).unwrap();
     let k = s.list.first().map(|m| m.key.to_id()).unwrap();
@@ -227,20 +227,20 @@ fn the_outbox_doesnt_send_from_a_data_file() {
 #[test]
 fn invitation_answers_arent_sent_from_a_data_file() {
     let (mut s, id) = data_file_session("send-invite-data-file");
-    let event = mailcraft_model::ical::CalEvent {
+    let event = sammail_model::ical::CalEvent {
         uid: "m1@example.org".into(),
         summary: "Review".into(),
         start: NOW + 86_400,
         end: NOW + 90_000,
-        organizer: Some(mailcraft_model::ical::Attendee { email: "ana@example.org".into(), name: "Ana".into(), ..Default::default() }),
+        organizer: Some(sammail_model::ical::Attendee { email: "ana@example.org".into(), name: "Ana".into(), ..Default::default() }),
         ..Default::default()
     };
-    let ics = mailcraft_model::ical::write(&[event], Some("REQUEST"), NOW);
-    let d = mailcraft_mime::Draft {
-        to: vec![mailcraft_model::EmailAddress::new("Me", "me@example.org")],
+    let ics = sammail_model::ical::write(&[event], Some("REQUEST"), NOW);
+    let d = sammail_mime::Draft {
+        to: vec![sammail_model::EmailAddress::new("Me", "me@example.org")],
         subject: "Review".into(),
         body: "See the calendar.".into(),
-        attachments: vec![mailcraft_mime::OutAttachment {
+        attachments: vec![sammail_mime::OutAttachment {
             name: "invite.ics".into(),
             mime: "text/calendar; method=REQUEST".into(),
             data: ics.into_bytes(),
@@ -248,7 +248,7 @@ fn invitation_answers_arent_sent_from_a_data_file() {
         }],
         ..Default::default()
     };
-    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana", "ana@example.org"), NOW, "<i1@x>").unwrap();
+    let raw = sammail_mime::build(&d, &sammail_model::EmailAddress::new("Ana", "ana@example.org"), NOW, "<i1@x>").unwrap();
     put_in_inbox(&mut s, &id, 1, &raw);
     s.run("invite.respond", &json!({"answer": "accepted"})).unwrap();
     assert!(s.pim.get(&id).is_some_and(|p| p.events.iter().any(|e| e.event.uid == "m1@example.org")), "in the calendar");
@@ -267,7 +267,7 @@ fn the_sample_mailbox_can_send_and_a_local_one_cant() {
     assert_eq!(s.send_block(&local), Some(SendBlock::NoServer));
 }
 
-/// Found closing MailCraft: a message sent, and another started before it had gone. It was set
+/// Found closing SamMail: a message sent, and another started before it had gone. It was set
 /// aside still sending, and news of it looked only at the one on screen, so it stayed "being
 /// sent" for good. Delivered, kept for later or refused, the news finds it.
 #[test]
@@ -309,7 +309,7 @@ fn an_outbox_selection_follows_its_message() {
     let store = s.store.clone().unwrap();
     for (n, subject) in [(7u64, "First"), (8, "Second"), (9, "Third")] {
         let raw = format!("From: x@example.org\r\nTo: ann@example.org\r\nSubject: {subject}\r\n\r\nhi\r\n");
-        let item = mailcraft_store::OutboxItem {
+        let item = sammail_store::OutboxItem {
             id: n,
             recipients: vec!["ann@example.org".into()],
             queued: NOW + n as i64,
@@ -363,7 +363,7 @@ fn a_message_closed_as_it_goes_comes_back_if_refused() {
 /// back by removing the last notice).
 #[test]
 fn sending_says_where_the_message_went() {
-    let mut s = Session::open(Some(temp("send-says")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("send-says")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
     let said = |s: &Session| s.notices.iter().map(|n| n.text.clone()).collect::<Vec<_>>();
@@ -410,22 +410,22 @@ fn a_message_to_no_one_is_told_apart() {
 }
 
 /// What Forward as Attachment takes on a message of 20 MB of files (`cargo test -p
-/// mailcraft-engine --release measure_forward_as_attachment -- --ignored --nocapture`): the
+/// sammail-engine --release measure_forward_as_attachment -- --ignored --nocapture`): the
 /// message goes whole, its files aren't read.
 #[test]
 #[ignore = "a measurement: run in release"]
 fn measure_forward_as_attachment() {
     let mut s = sample_session("measure-forward-attachment");
     let files = (0..4)
-        .map(|i| mailcraft_mime::OutAttachment {
+        .map(|i| sammail_mime::OutAttachment {
             name: format!("scan{i}.bin"),
             mime: "application/octet-stream".into(),
             data: (0..5_000_000u32).map(|b| (b.wrapping_mul(2_654_435_761) >> 13) as u8).collect(),
             ..Default::default()
         })
         .collect();
-    let d = mailcraft_mime::Draft { subject: "Scans".into(), body: "The scans.".into(), attachments: files, ..Default::default() };
-    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana", "ana@example.org"), NOW, "<scans@x>").unwrap();
+    let d = sammail_mime::Draft { subject: "Scans".into(), body: "The scans.".into(), attachments: files, ..Default::default() };
+    let raw = sammail_mime::build(&d, &sammail_model::EmailAddress::new("Ana", "ana@example.org"), NOW, "<scans@x>").unwrap();
     put_in_inbox(&mut s, "sample", 9701, &raw);
     let runs = 5u32;
     let began = std::time::Instant::now();

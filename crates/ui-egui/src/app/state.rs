@@ -51,7 +51,7 @@ pub struct UiState {
     /// Closing was confirmed though it loses online-only accounts' unsent mail (issue #4); and
     /// the window is to close on the next frame.
     pub closing_anyway: bool,
-    /// The window's GPU device is gone: nothing is drawn any more, and MailCraft closes
+    /// The window's GPU device is gone: nothing is drawn any more, and SamMail closes
     /// ([`MailApp::graphics_lost`]).
     pub graphics_lost: bool,
     /// How the frames run under the guard went ([`MailApp::frame_part_ended`]).
@@ -70,43 +70,43 @@ pub struct UiState {
     /// The ready version whose bar was put away (Later), and the one the system was told of.
     pub(crate) update_later: Option<String>,
     pub(crate) update_told: Option<String>,
-    /// MailCraft's earlier Flatpak this start brought the mail over from, still installed: a bar
+    /// SamMail's earlier Flatpak this start brought the mail over from, still installed: a bar
     /// says how to remove it until it's dismissed.
     pub(crate) old_flatpak: Option<&'static str>,
-    /// How the update installed as MailCraft last closed ended: a bar says so until it's dismissed.
+    /// How the update installed as SamMail last closed ended: a bar says so until it's dismissed.
     pub(crate) update_outcome: Option<crate::UpdateOutcome>,
-    /// What to do with the update as MailCraft closes was answered: closing asks no more.
+    /// What to do with the update as SamMail closes was answered: closing asks no more.
     pub(crate) update_answered: bool,
     /// Restart now was chosen: the new version opens once installed, if the close goes ahead.
     pub(crate) restart_wanted: bool,
     /// A question about closing is (or was) on screen; put away, the close is off.
     pub(crate) close_asked: bool,
-    /// Data files compacted: when the user last did anything, and compacting as MailCraft closes.
+    /// Data files compacted: when the user last did anything, and compacting as SamMail closes.
     pub(crate) compact: app::compacting::CompactUi,
     /// Calendar reminders come due ([`reminders`]).
     pub reminders: reminders::State,
     pub tokens: Tokens,
     /// The platform has files (temporary ones for other apps): not in the browser.
     pub has_files: bool,
-    /// Whether MailCraft can keep running with its window closed (the desktop app), and what
+    /// Whether SamMail can keep running with its window closed (the desktop app), and what
     /// becomes of the window then; looked up at every frame.
     pub keeps_running: Option<KeptOnClose>,
-    /// Whether MailCraft starts as the user signs in, as the system has it (issue #87); none:
+    /// Whether SamMail starts as the user signs in, as the system has it (issue #87); none:
     /// it can't be set from here.
     pub(crate) at_sign_in: Option<bool>,
-    /// Whether the computer's programs send files with MailCraft ([`Services::is_mail_app`]).
+    /// Whether the computer's programs send files with SamMail ([`Services::is_mail_app`]).
     ///
     /// [`Services::is_mail_app`]: crate::Services::is_mail_app
     pub(crate) mail_app: Option<bool>,
     /// The window was closed to the notification area and is hidden.
     pub(crate) in_tray: bool,
-    /// A notification's `mailcraft:` link handed over (issue #273): shown, as a click on it is,
+    /// A notification's `sammail:` link handed over (issue #273): shown, as a click on it is,
     /// in the next pass.
-    pub(crate) link_shows: Option<Option<mailcraft_engine::model::MessageKey>>,
-    /// MailCraft minimized the window itself (closed to the Dock or the taskbar, or started put
+    pub(crate) link_shows: Option<Option<sammail_engine::model::MessageKey>>,
+    /// SamMail minimized the window itself (closed to the Dock or the taskbar, or started put
     /// away), and whether it has lost the focus since (issue #169, [`MailApp::logic`]).
     pub(crate) minimized_away: Option<bool>,
-    /// Exit was chosen (the File page's, the tray icon's): the window's close ends MailCraft
+    /// Exit was chosen (the File page's, the tray icon's): the window's close ends SamMail
     /// rather than hiding it.
     pub(crate) quit_wanted: bool,
     /// Where the data is kept and whether it can be moved; where it moves at the next start.
@@ -140,7 +140,7 @@ pub struct UiState {
     pub(crate) search_times: app::SearchTimes,
     /// Why the message being written couldn't be sent or saved, shown over it until dismissed.
     pub compose_alert: Option<reading::ComposeAlert>,
-    /// A message started from another app (files sent to MailCraft, issue #96), whose window
+    /// A message started from another app (files sent to SamMail, issue #96), whose window
     /// comes to the front once it opens: it opened behind the main window, which that launch had
     /// just brought forward.
     pub(crate) compose_to_front: Option<u64>,
@@ -288,7 +288,7 @@ pub struct UiState {
     pub(crate) marked: reading::Marked,
     /// What's selected of the message texts shown, and whether one has the keyboard.
     pub(crate) text_selection: reading::TextSelection,
-    /// The app's name in the window title (`MailCraft`, or `MailCraft – Sample mailbox`).
+    /// The app's name in the window title (`SamMail`, or `SamMail – Sample mailbox`).
     pub title_base: String,
     /// This page is a message's own window (the browser): only that message is shown.
     pub page_message: Option<MessageKey>,
@@ -328,7 +328,7 @@ pub struct UiState {
     /// The single-line list's column border being dragged (issue #345).
     pub(crate) column_drag: Option<list::ColumnDrag>,
     /// The single-line list's column being moved by its name (issue #358).
-    pub(crate) column_move: Option<mailcraft_engine::ListColumn>,
+    pub(crate) column_move: Option<sammail_engine::ListColumn>,
     /// How People lays contacts out (Outlook's Change View).
     pub people_view: people::PeopleView,
     /// The People list's columns and sort.
@@ -369,7 +369,7 @@ pub struct UiState {
     pub(crate) shown: shown::Shown,
     /// The invitation in the open message, worked out once per message and calendar change, with
     /// how it fits the user's calendar (issue #194).
-    pub(crate) invite: Option<(MessageKey, u64, Option<mailcraft_engine::Invite>, Option<mailcraft_engine::InviteDay>)>,
+    pub(crate) invite: Option<(MessageKey, u64, Option<sammail_engine::Invite>, Option<sammail_engine::InviteDay>)>,
     /// Files to drag out of the window (the app starts the system drag).
     pub(crate) drag_out: Vec<PathBuf>,
     /// What each file opened in another app was written from (an attachment by its message and

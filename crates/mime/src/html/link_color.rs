@@ -10,8 +10,8 @@ use std::borrow::Cow;
 /// read as that).
 pub(crate) const MARK: [u8; 3] = [0x01, 0xFE, 0x03];
 /// What a link with no colour of its own is marked with, and the rule for it.
-const ATTRIBUTE: &str = "data-mailcraft-link";
-pub(crate) const RULE: &str = "a[data-mailcraft-link]{color:#01fe03;}";
+const ATTRIBUTE: &str = "data-sammail-link";
+pub(crate) const RULE: &str = "a[data-sammail-link]{color:#01fe03;}";
 /// [`MARK`], as a style sets it.
 pub(crate) const MARK_STYLE: &str = "color:#01fe03";
 
@@ -143,7 +143,7 @@ mod tests {
         for same in ["", "<", "<a", "<a ", "<a name=x>b</a>", "<abbr href=x>", "a < b", "<a href=\"x", "<a style=color:red href=x>y</a>"] {
             assert!(matches!(mark_links(same), Cow::Borrowed(_)), "{same}");
         }
-        assert_eq!(mark_links("é<A HREF=x>é"), "é<A data-mailcraft-link HREF=x>é");
+        assert_eq!(mark_links("é<A HREF=x>é"), "é<A data-sammail-link HREF=x>é");
         let raw = b"From: a@x.example\r\nContent-Type: text/html\r\n\r\n<p style='color:#f00'><a name=_MailOriginal>Dear Zoe</a></p>";
         assert_eq!(crate::parse(raw).unwrap().rich[0][0].color, Some([255, 0, 0]));
     }

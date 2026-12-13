@@ -1,5 +1,5 @@
 //! A mail server's certificate no authority vouches for, asked about (issues #77 and #105).
-//! MailCraft refuses it, says which certificate it was, and asks here whether to trust that one
+//! SamMail refuses it, says which certificate it was, and asks here whether to trust that one
 //! for the account. On this computer a bridge to a mail service makes its own; elsewhere a
 //! company's or a home server may, and so could someone in between: what the certificate says
 //! of itself is shown, and only whoever runs the server can confirm its fingerprint.
@@ -10,7 +10,7 @@
 //! trusted; only where there are none is trusting it offered.
 
 use super::*;
-use mailcraft_engine::model::UntrustedCertificate;
+use sammail_engine::model::UntrustedCertificate;
 
 /// A fingerprint as it's read out and compared: in fours, on two lines.
 pub(crate) fn in_fours(fingerprint: &str) -> String {
@@ -22,7 +22,7 @@ pub(crate) fn in_fours(fingerprint: &str) -> String {
 
 /// The day of `at`, as the interface writes dates.
 fn day(s: &Session, at: i64) -> String {
-    crate::i18n::date(&mailcraft_engine::model::dates::day_text(at.saturating_add(i64::from(s.clock.offset)).div_euclid(86_400), &s.clock))
+    crate::i18n::date(&sammail_engine::model::dates::day_text(at.saturating_add(i64::from(s.clock.offset)).div_euclid(86_400), &s.clock))
 }
 
 /// What a certificate elsewhere says of itself: for whom (and which servers), by whom, when.
@@ -124,7 +124,7 @@ pub(crate) fn draw(ui: &mut Ui, d: &Dialog, s: &Session, t: &Tokens, acts: &mut 
     ui.label(RichText::new(tl!("Certificate fingerprint (SHA-256)")).color(t.faint).small());
     ui.add(egui::Label::new(RichText::new(in_fours(&shown.fingerprint)).monospace().color(t.text)).selectable(true));
     ui.add_space(8.0);
-    ui.add(egui::Label::new(RichText::new(tl!("MailCraft asks again if the server shows another certificate.")).color(t.faint).small()).wrap());
+    ui.add(egui::Label::new(RichText::new(tl!("SamMail asks again if the server shows another certificate.")).color(t.faint).small()).wrap());
     if shown.remote {
         let file = tl!("Whoever runs it may give you its certificate as a file instead: Server settings › Trust a certificate file…");
         ui.add(egui::Label::new(RichText::new(file).color(t.faint).small()).wrap());
@@ -169,7 +169,7 @@ fn other_names(ui: &mut Ui, s: &Session, t: &Tokens, account: &str, shown: &Untr
             }
         }
         let use_them = tf!(
-            "Your mail service gives {servers} for this, which the certificate is made out to. MailCraft can use that instead, checked as usual: nothing needs trusting.",
+            "Your mail service gives {servers} for this, which the certificate is made out to. SamMail can use that instead, checked as usual: nothing needs trusting.",
             servers = servers.join(", ")
         );
         ui.add(egui::Label::new(RichText::new(use_them).color(t.text)).wrap());
@@ -193,7 +193,7 @@ fn other_names(ui: &mut Ui, s: &Session, t: &Tokens, account: &str, shown: &Untr
         "Trust it only if your mail service confirms its servers go by these names, or putting the name it gives in Server settings doesn't work."
     );
     ui.add(egui::Label::new(RichText::new(only_if).color(t.faint).small()).wrap());
-    ui.add(egui::Label::new(RichText::new(tl!("MailCraft asks again if the server shows another certificate.")).color(t.faint).small()).wrap());
+    ui.add(egui::Label::new(RichText::new(tl!("SamMail asks again if the server shows another certificate.")).color(t.faint).small()).wrap());
     // Not where the organisation doesn't allow trusting a certificate by hand (issue #245), nor
     // while the mail service's own servers are still looked for.
     let allowed = !s.org.no_certificate_exceptions;

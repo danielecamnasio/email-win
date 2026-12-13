@@ -16,7 +16,7 @@ const CALENDAR_DATA: &str = "text/calendar; charset=utf-8";
 /// A file name for a new item (one already on the server keeps the address it has). A short
 /// uid of plain characters is the name; any other keeps its readable start and adds `~` and a
 /// hash of the whole uid, so two uids alike in what's kept still get names of their own (a plain
-/// name never has a `~`). `@` is plain (an address's path may have it, RFC 3986): MailCraft's own
+/// name never has a `~`). `@` is plain (an address's path may have it, RFC 3986): SamMail's own
 /// uids have one, and Zimbra takes an event only by its uid's name (#401).
 pub(super) fn resource_name(uid: &str, ext: &str) -> String {
     let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '@');
@@ -24,7 +24,7 @@ pub(super) fn resource_name(uid: &str, ext: &str) -> String {
         return format!("{uid}.{ext}");
     }
     let safe: String = uid.chars().map(|c| if plain(c) { c } else { '-' }).take(NAME_KEEP).collect();
-    format!("{safe}~{:016x}.{ext}", mailcraft_store::fnv64(uid))
+    format!("{safe}~{:016x}.{ext}", sammail_store::fnv64(uid))
 }
 
 /// What a sync works with: the server, the account, and what the engine last saved.
@@ -33,7 +33,7 @@ struct Run<'a> {
     at: Where<'a>,
     pim: &'a Pim,
     now: i64,
-    local: mailcraft_model::zone::Zone,
+    local: sammail_model::zone::Zone,
     /// Whether the calendar server schedules meetings itself.
     schedules: bool,
     /// The servers the homes are on: the only ones written to. An item from another one (the
@@ -50,7 +50,7 @@ impl Run<'_> {
 
 /// Sync an account's calendars and address books with its server. `pim` is what the engine
 /// last saved; nothing is written here: the result is for the engine to merge.
-pub fn sync(dav: &Dav, at: &Where, pim: &Pim, now: i64, local: mailcraft_model::zone::Zone) -> Result<DavSync> {
+pub fn sync(dav: &Dav, at: &Where, pim: &Pim, now: i64, local: sammail_model::zone::Zone) -> Result<DavSync> {
     let mut out = DavSync::default();
     // Where the collections live (looked up once; again a day after finding none, or after
     // signing in again). An address the user gave is followed instead of looking, and what's
@@ -59,7 +59,7 @@ pub fn sync(dav: &Dav, at: &Where, pim: &Pim, now: i64, local: mailcraft_model::
     // A given address that holds nothing is said once and remembered as none, as one that wasn't
     // found is (looked at again a day on, or when it's changed); a refused sign-in stops the sync.
     // Google refusing the access token a permission it lacks (an account signed in before
-    // MailCraft asked for calendars) is said the same way: the rest syncs, and signing in again
+    // SamMail asked for calendars) is said the same way: the rest syncs, and signing in again
     // looks again.
     let find = |kind: Kind, given: Option<&str>, errors: &mut Vec<String>| -> Result<Option<String>> {
         let given = given.filter(|g| !g.trim().is_empty());
@@ -159,9 +159,9 @@ pub fn sync(dav: &Dav, at: &Where, pim: &Pim, now: i64, local: mailcraft_model::
 fn server_default(dav: &Dav, pim: &Pim, out: &DavSync, schedules: bool) -> Option<Option<String>> {
     let (true, Some(home), Some(list)) = (schedules, &out.caldav_home, &out.calendars) else { return None };
     let was: std::collections::BTreeSet<&str> =
-        pim.calendars.iter().map(|c| c.id.as_str()).filter(|id| mailcraft_model::pim::is_server_calendar(id)).collect();
+        pim.calendars.iter().map(|c| c.id.as_str()).filter(|id| sammail_model::pim::is_server_calendar(id)).collect();
     let now: std::collections::BTreeSet<&str> =
-        list.iter().map(|c| c.id.as_str()).filter(|id| mailcraft_model::pim::is_server_calendar(id)).collect();
+        list.iter().map(|c| c.id.as_str()).filter(|id| sammail_model::pim::is_server_calendar(id)).collect();
     // An answer "later" than now (the clock set back since) isn't lately: asked again.
     let lately = pim.server_default_at.is_some_and(|at| (0..=86_400).contains(&out.checked.saturating_sub(at)));
     if pim.server_default.is_some() && was == now && lately {

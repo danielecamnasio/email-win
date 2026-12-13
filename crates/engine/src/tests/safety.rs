@@ -24,7 +24,7 @@ fn sent_attachment(s: &mut Session, subject: &str) -> Vec<u8> {
     s.run("folder.open", &json!({"account": "sample", "folder": "Sent"})).unwrap();
     let m = s.list.iter().find(|m| m.subject == subject).unwrap().key.clone();
     let raw = s.store.as_ref().unwrap().read_body(&m).unwrap();
-    mailcraft_mime::attachment_data(&raw, 0).unwrap()
+    sammail_mime::attachment_data(&raw, 0).unwrap()
 }
 
 #[test]
@@ -45,16 +45,16 @@ fn photos_are_sent_without_where_they_were_taken() {
 }
 
 /// Put a message in the sample Inbox and open it.
-fn deliver(s: &mut Session, n: u32, from: (&str, &str), subject: &str, html: Option<&str>) -> mailcraft_model::MessageKey {
-    let d = mailcraft_mime::Draft {
-        to: vec![mailcraft_model::EmailAddress::new("Riley", "riley@studio.example")],
+fn deliver(s: &mut Session, n: u32, from: (&str, &str), subject: &str, html: Option<&str>) -> sammail_model::MessageKey {
+    let d = sammail_mime::Draft {
+        to: vec![sammail_model::EmailAddress::new("Riley", "riley@studio.example")],
         subject: subject.into(),
         body: "Please look at this.".into(),
         html: html.map(str::to_string),
         ..Default::default()
     };
-    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new(from.0, from.1), NOW, &format!("<s{n}@x>")).unwrap();
-    let key = mailcraft_model::MessageKey { uid: 9100 + n, ..next_key(s, "sample", "INBOX") };
+    let raw = sammail_mime::build(&d, &sammail_model::EmailAddress::new(from.0, from.1), NOW, &format!("<s{n}@x>")).unwrap();
+    let key = sammail_model::MessageKey { uid: 9100 + n, ..next_key(s, "sample", "INBOX") };
     let key = file_whole(s, key, &raw);
     s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
     s.run("list.open", &json!({"key": key.to_id()})).unwrap();
@@ -63,7 +63,7 @@ fn deliver(s: &mut Session, n: u32, from: (&str, &str), subject: &str, html: Opt
 
 #[test]
 fn senders_passing_for_someone_else_are_pointed_out() {
-    use mailcraft_model::lookalike::SenderWarning;
+    use sammail_model::lookalike::SenderWarning;
     let mut s = sample_session("lookalike");
     let warning = |s: &Session| s.reading.as_ref().and_then(|r| r.warning.clone());
     // The sample mailbox writes to the print shop: a lookalike of its domain is caught.
@@ -169,7 +169,7 @@ fn sending_holds_a_message_that_says_a_file_is_attached_without_one() {
     write(&mut s, "The proof is attached.\n\nRiley Moreno\n");
     s.run("compose.insertPicture", &json!({"name": "logo.png", "data": crate::sample::sample_png()})).unwrap();
     let c = s.compose.as_mut().unwrap();
-    c.signature = format!("Riley Moreno\n{}", mailcraft_mime::rich::PICTURE);
+    c.signature = format!("Riley Moreno\n{}", sammail_mime::rich::PICTURE);
     assert_eq!(send(&mut s, json!({}))["check"], json!([{"kind": "noAttachment", "word": "attached"}]), "a logo in the signature isn't");
 
     // Turned off, nothing is held.
@@ -227,17 +227,17 @@ fn sent_mail_without_an_answer_waits_for_a_reply() {
     assert!(s.list.iter().all(|m| m.key != mine.key), "and leaving it out works too");
 
     // Ana answers: it isn't waiting any more.
-    let d = mailcraft_mime::Draft {
-        to: vec![mailcraft_model::EmailAddress::new("Riley", "riley@studio.example")],
+    let d = sammail_mime::Draft {
+        to: vec![sammail_model::EmailAddress::new("Riley", "riley@studio.example")],
         subject: "Re: Budget for the mix?".into(),
         body: "Same as last time.".into(),
         in_reply_to: mine.message_id.clone(),
         references: vec![mine.message_id.clone()],
         ..Default::default()
     };
-    let raw = mailcraft_mime::build(&d, &mailcraft_model::EmailAddress::new("Ana Lima", "ana@soundlab.example"), s.clock.now, "<answer@x>").unwrap();
-    let key = mailcraft_model::MessageKey { uid: 9200, ..next_key(&s, "sample", "INBOX") };
-    let summary = mailcraft_mime::summary_from_full(&raw, key, mailcraft_model::Flags::default(), 0, s.clock.now);
+    let raw = sammail_mime::build(&d, &sammail_model::EmailAddress::new("Ana Lima", "ana@soundlab.example"), s.clock.now, "<answer@x>").unwrap();
+    let key = sammail_model::MessageKey { uid: 9200, ..next_key(&s, "sample", "INBOX") };
+    let summary = sammail_mime::summary_from_full(&raw, key, sammail_model::Flags::default(), 0, s.clock.now);
     file_in(&mut s, summary, None);
     assert!(!waiting(&mut s), "answered");
 
@@ -280,7 +280,7 @@ fn a_hollow_sample_mailbox_is_filled_again() {
     assert!(!sample::seed_if_empty(&store, NOW).unwrap(), "and then left alone");
 
     let mut other = store.load_accounts().unwrap();
-    other.push(mailcraft_model::AccountConfig { id: "a2".into(), email: "x@mail.example".into(), ..Default::default() });
+    other.push(sammail_model::AccountConfig { id: "a2".into(), email: "x@mail.example".into(), ..Default::default() });
     store.save_accounts(&other).unwrap();
     store.save_folders(sample::SAMPLE_ACCOUNT, &[]).unwrap();
     assert!(!sample::seed_if_empty(&store, NOW).unwrap(), "another account: nothing replaced");

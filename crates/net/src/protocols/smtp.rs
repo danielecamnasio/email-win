@@ -1,5 +1,5 @@
 //! Message submission (RFC 6409): implicit TLS on 465 (preferred, RFC 8314), STARTTLS on 587
-//! (RFC 3207), or plain only for local test servers. MailCraft's own client, on the streams IMAP,
+//! (RFC 3207), or plain only for local test servers. SamMail's own client, on the streams IMAP,
 //! POP and ManageSieve use ([`crate::stream`]): the server's certificates are checked in the
 //! handshake, as theirs are, and its replies read as [`wire`] reads them.
 
@@ -8,7 +8,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, UdpSocket};
 use std::sync::Arc;
 use std::time::Duration;
 
-use mailcraft_model::{Security, ServerConfig, SignInMethod};
+use sammail_model::{Security, ServerConfig, SignInMethod};
 
 use crate::stream::trust::Distrusting;
 use crate::stream::{Stream, Timeouts, Trusted};
@@ -145,7 +145,7 @@ fn open(server: &ServerConfig, recipients: &[String], trust: &Trust<'_>) -> Resu
     Ok((conn, offers))
 }
 
-/// MailCraft's side of a session over a connection already open (and secured, where it's to be):
+/// SamMail's side of a session over a connection already open (and secured, where it's to be):
 /// the greeting, `EHLO` naming `hello`, the sign-in, the message and `QUIT`. The fuzz target's
 /// way in, as a server's bytes reach the client.
 pub fn session_over<S: Read + Write + Timeouts>(
@@ -197,7 +197,7 @@ fn expect(r: Reply, recipients: &[String]) -> Result<Reply> {
 
 /// Sign in as `sign_in` says, once the connection is secured (issue #123). An OAuth token goes
 /// as XOAUTH2. With a password: `PLAIN` or `LOGIN`, or NTLM, Outlook's Secure Password
-/// Authentication; left to MailCraft, the password when the server takes it, NTLM when it takes
+/// Authentication; left to SamMail, the password when the server takes it, NTLM when it takes
 /// only that, and no sign-in when it offers none (a company's server that takes mail from where
 /// it's sent). An empty user name or [`SignInMethod::None`] sends without signing in. What the
 /// server offers is what its one `EHLO` named: IONOS's servers refuse a second `EHLO` in a
@@ -225,7 +225,7 @@ fn sign_in_to<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, s
         SignInMethod::Password if offered.is_empty() => Err(NetError::Auth(
             "the outgoing server offers no sign-in: if it takes mail without one, choose No sign-in in the account's Server settings".into(),
         )),
-        _ => Err(NetError::Auth(format!("the outgoing server offers no sign-in MailCraft can use; it offers: {}", names(&offered)))),
+        _ => Err(NetError::Auth(format!("the outgoing server offers no sign-in SamMail can use; it offers: {}", names(&offered)))),
     }
 }
 
@@ -237,7 +237,7 @@ fn names(offered: &[String]) -> String {
 /// The password, as `PLAIN` (RFC 4616, sent at once) or, when the server doesn't take that,
 /// `LOGIN` (the user name, then the password, each when asked).
 fn password_sign_in<S: Read + Write + Timeouts>(conn: &mut Conn<S>, sign_in: &SignIn<'_>, plain: bool, recipients: &[String]) -> Result<()> {
-    let b64 = |s: &str| mailcraft_model::base64::encode(s.as_bytes());
+    let b64 = |s: &str| sammail_model::base64::encode(s.as_bytes());
     let r = if plain {
         conn.command(&format!("AUTH PLAIN {}", b64(&format!("\0{}\0{}", sign_in.user, sign_in.password))))?
     } else {
@@ -286,7 +286,7 @@ fn ntlm<S: Read + Write + Timeouts>(conn: &mut Conn<S>, sign_in: &SignIn<'_>, re
     if r.code != 334 {
         return Err(refused(&r, recipients));
     }
-    let r = conn.command(&mailcraft_model::base64::encode(&crate::ntlm::negotiate()))?;
+    let r = conn.command(&sammail_model::base64::encode(&crate::ntlm::negotiate()))?;
     if r.code != 334 {
         return Err(refused(&r, recipients));
     }
@@ -304,7 +304,7 @@ fn ntlm<S: Read + Write + Timeouts>(conn: &mut Conn<S>, sign_in: &SignIn<'_>, re
         }
     };
     // Signed in only on 235: a server asking on (334) isn't, and is cancelled.
-    let r = conn.command(&mailcraft_model::base64::encode(&answer))?;
+    let r = conn.command(&sammail_model::base64::encode(&answer))?;
     match r.code {
         235 => Ok(()),
         334 => {
@@ -362,7 +362,7 @@ fn hand_over<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, en
 /// How long it may take over a message it's been sent.
 const SENT_TIMEOUT: Duration = Duration::from_secs(600);
 
-/// What MailCraft calls itself in its EHLO to `server` (RFC 5321 §4.1.4): the address literal
+/// What SamMail calls itself in its EHLO to `server` (RFC 5321 §4.1.4): the address literal
 /// of this computer's address on the way there, as Thunderbird sends, since a desktop has no name
 /// the world knows. `[127.0.0.1]` for every server, as a library's default had it, and some
 /// providers' spam filters dropped mail greeted so after taking it (#50). The address is the one
@@ -403,9 +403,9 @@ fn refusal(code: u16, msg: &str, recipients: &[String]) -> NetError {
     let sign_in_code = matches!(code, 530 | 534 | 535 | 538);
     if sign_in_code || says("5.7.8") || says("5.7.9") {
         // Gmail's "534-5.7.9 Application-specific password required": said plainly (issue #164).
-        if mailcraft_model::google_wants_app_password(msg) {
+        if sammail_model::google_wants_app_password(msg) {
             log::info!("the outgoing server refused the sign-in: {msg}");
-            return NetError::Auth(mailcraft_model::GOOGLE_APP_PASSWORD_NEEDED.into());
+            return NetError::Auth(sammail_model::GOOGLE_APP_PASSWORD_NEEDED.into());
         }
         return NetError::Auth(msg.to_string());
     }
@@ -538,7 +538,7 @@ pub(crate) mod tests {
             534,
             "5.7.9 Application-specific password required. For more information, go to 5.7.9 https://support.google.com/mail/?p=InvalidSecondFactor",
         );
-        assert!(matches!(&e, NetError::Auth(m) if m == mailcraft_model::GOOGLE_APP_PASSWORD_NEEDED), "{e:?}");
+        assert!(matches!(&e, NetError::Auth(m) if m == sammail_model::GOOGLE_APP_PASSWORD_NEEDED), "{e:?}");
         // The message refused for good.
         for (code, text) in [
             (553, "5.7.1 sender not owned by authenticated user"),

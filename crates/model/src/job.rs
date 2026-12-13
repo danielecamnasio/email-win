@@ -55,7 +55,7 @@ impl fmt::Debug for Private {
     }
 }
 
-/// A published MailCraft release.
+/// A published SamMail release.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Release {
     /// As tagged (`v0.19.0-test.15`).
@@ -137,7 +137,7 @@ pub enum Job {
     /// Store a draft (`APPEND` with `\Draft`), replacing an earlier copy.
     SaveDraft { account: String, raw: Vec<u8>, folder: String, replaces: Option<MessageKey> },
     /// A draft kept on this computer at once, filed in Drafts on the server at the next
-    /// connection: MailCraft is closing with the message being written.
+    /// connection: SamMail is closing with the message being written.
     KeepDraft { account: String, raw: Vec<u8>, folder: String, replaces: Option<MessageKey> },
     /// Try to send what waits in the Outbox now.
     FlushOutbox { account: String },
@@ -213,7 +213,7 @@ pub enum Job {
     /// directory (issue #9: a sign-in of its own, for the directory's permissions alone); answered
     /// by [`Event::DirectoryAllowed`].
     AllowDirectory { account: AccountConfig },
-    /// Ask where MailCraft is published for its recent releases (File › About › Check for
+    /// Ask where SamMail is published for its recent releases (File › About › Check for
     /// updates); answered by [`Event::Releases`].
     CheckUpdates,
     /// Ask the account's server which addresses its mail is sent from (issue #81: a JMAP
@@ -334,7 +334,7 @@ pub enum Job {
     /// Options › Safety's switch on: the authority learns whose mail is read. Answered by
     /// [`Event::Revocation`].
     CheckRevocation { chain: Vec<Vec<u8>> },
-    /// The certificates whose private keys are held where MailCraft can't read them: on the smart
+    /// The certificates whose private keys are held where SamMail can't read them: on the smart
     /// cards the PKCS #11 module at `module` sees (logging in with `pin`), or with no module in
     /// the system's keychain (macOS). Answered by [`Event::HeldKeys`].
     FindHeldKeys { module: Option<String>, pin: Option<Secret> },

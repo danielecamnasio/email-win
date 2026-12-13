@@ -4,7 +4,7 @@
 //! chosen on a colleague's row (clicked, or dragged across) makes a meeting with them; on the
 //! row of all together, with everyone shown; on one's own calendar, an event in it.
 
-use mailcraft_engine::model::pim::shared_calendar_owner;
+use sammail_engine::model::pim::shared_calendar_owner;
 
 use super::*;
 
@@ -219,7 +219,7 @@ fn hour_lines(s: &Session, t: &Tokens, ui: &mut Ui, day: &Day, heights: &Rows) {
         if h < hours {
             // The local hour the line stands at: the day may start later (Only work hours).
             let hour = s.clock.local(day.day0.saturating_add(h.saturating_mul(3600))).rem_euclid(86_400) / 3600;
-            let at = crate::i18n::date(&mailcraft_engine::model::dates::hour_label(u32::try_from(hour).unwrap_or(0), s.clock.style));
+            let at = crate::i18n::date(&sammail_engine::model::dates::hour_label(u32::try_from(hour).unwrap_or(0), s.clock.style));
             // After its line, the way the hours go.
             let name = pos2(day.m.x(x + 4.0), g.min.y + HEAD / 2.0);
             ui.painter().text(name, day.m.align(Align2::LEFT_CENTER), at, theme::regular(crate::sizes::CAPTION), t.faint);
@@ -325,7 +325,7 @@ fn row_items(s: &Session, t: &Tokens, ui: &mut Ui, day: &Day, r: Rect, items: &[
     sorted.sort_by_key(|it| (it.start, -(it.end - it.start)));
     // Each taken as long as it's drawn: a minute, 6 points wide, at least.
     let least = ((6.0 / day.hour_w.max(1.0) * 3600.0) as i64).max(60);
-    for (it, lane, lanes) in mailcraft_engine::side_by_side(&sorted, least) {
+    for (it, lane, lanes) in sammail_engine::side_by_side(&sorted, least) {
         let (lane, h) = (lane.min(LANES - 1), (r.height() - 4.0) / lanes.clamp(1, LANES) as f32);
         let (x0, x1) = (day.ltr_x(it.start), day.ltr_x(it.end.max(it.start + 60)));
         let cr = day.m.rect(Rect::from_min_size(pos2(x0 + 1.0, r.min.y + 2.0 + h * lane as f32), vec2((x1 - x0 - 2.0).max(6.0), h - 1.0)));
@@ -402,7 +402,7 @@ fn title_lines(ui: &Ui, w: f32, it: &AgendaItem, lines: usize) -> Vec<String> {
     let font = theme::regular(crate::sizes::CAPTION);
     let room = title_room(w, it);
     let fits = |s: &str| ui.painter().layout_no_wrap(s.to_string(), font.clone(), Color32::PLACEHOLDER).size().x <= room;
-    mailcraft_engine::whole_words(&title_of(it), lines, false, fits)
+    sammail_engine::whole_words(&title_of(it), lines, false, fits)
 }
 
 /// Each row's height (issue #432): as tall as its events' titles need, up to [`TITLE_LINES`]
@@ -419,7 +419,7 @@ impl Rows {
             let Some((account, id, ..)) = row else { return ROW_H };
             let mut mine: Vec<&AgendaItem> = items.iter().copied().filter(|it| it.account == *account && it.calendar == *id).collect();
             mine.sort_by_key(|it| (it.start, -(it.end - it.start)));
-            let need = mailcraft_engine::side_by_side(&mine, least).into_iter().map(|(it, _, lanes)| {
+            let need = sammail_engine::side_by_side(&mine, least).into_iter().map(|(it, _, lanes)| {
                 let w = (along(it.end.max(it.start + 60)) - along(it.start) - 2.0).max(6.0);
                 let lines = title_lines(ui, w, it, TITLE_LINES).len().max(1);
                 // A box's lines, 4 points over them and some under, a point between boxes; the

@@ -13,10 +13,10 @@ fn the_spelling_settings_and_dictionary_are_kept() {
     assert!(s.prefs.spelling, "toggled back");
 
     // Added, trimmed; again, kept once; taken out.
-    assert_eq!(s.run("spelling.addWord", &json!({"word": " MailCraft "})).unwrap()["added"], true);
-    assert_eq!(s.run("spelling.addWord", &json!({"word": "MailCraft"})).unwrap()["added"], false);
-    assert_eq!(s.prefs.dictionary.iter().collect::<Vec<_>>(), ["MailCraft"]);
-    assert_eq!(s.run("spelling.addWord", &json!({"word": "MailCraft", "remove": true})).unwrap()["removed"], true);
+    assert_eq!(s.run("spelling.addWord", &json!({"word": " SamMail "})).unwrap()["added"], true);
+    assert_eq!(s.run("spelling.addWord", &json!({"word": "SamMail"})).unwrap()["added"], false);
+    assert_eq!(s.prefs.dictionary.iter().collect::<Vec<_>>(), ["SamMail"]);
+    assert_eq!(s.run("spelling.addWord", &json!({"word": "SamMail", "remove": true})).unwrap()["removed"], true);
     assert!(s.prefs.dictionary.is_empty());
     // Not words: refused.
     for bad in [json!({"word": ""}), json!({"word": "two words"}), json!({"word": "x".repeat(101)}), json!({"word": "a\u{7}b"}), json!({})] {

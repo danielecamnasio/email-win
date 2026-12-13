@@ -2,7 +2,7 @@
 //! mailboxes, with its keywords and when it came, then the message destroyed.
 
 use super::*;
-use mailcraft_model::MessageKey;
+use sammail_model::MessageKey;
 
 /// A server whose Inbox holds `Invoice` (read, flagged, in category `$label1`, also in
 /// `Projects`) and `Other`; a client on it with the Inbox read. The server, the client, its
@@ -33,7 +33,7 @@ fn held(server: &Server) -> Vec<(String, Vec<String>, usize, String)> {
         .iter()
         .map(|e| {
             let raw = d.blobs.get(&e.blob).cloned().unwrap_or_default();
-            (mailcraft_mime::parse(&raw).unwrap().subject, e.keywords.iter().cloned().collect(), e.mailboxes.len(), e.received.clone())
+            (sammail_mime::parse(&raw).unwrap().subject, e.keywords.iter().cloned().collect(), e.mailboxes.len(), e.received.clone())
         })
         .collect()
 }
@@ -54,7 +54,7 @@ fn the_message_is_replaced_by_its_copy() {
         ]
     );
     assert!(server.data.lock().unwrap().email(&id).is_none());
-    assert_eq!(mailcraft_mime::parse(&store.read_body(&to).unwrap()).unwrap().subject, "[Paid] Invoice");
+    assert_eq!(sammail_mime::parse(&store.read_body(&to).unwrap()).unwrap().subject, "[Paid] Invoice");
 }
 
 /// Asked again after an answer that never came: the copy found, none imported twice.
@@ -64,7 +64,7 @@ fn asked_again_it_imports_no_second_copy() {
     let raw = mail("Invoice", "i1");
     store.write_body(&key, &raw).unwrap();
     let inbox = server.data.lock().unwrap().by_name("Inbox").unwrap().id.clone();
-    let copy = server.data.lock().unwrap().deliver(&inbox, &mailcraft_mime::with_subject(&raw, "Paid"), &["$seen"], "2024-05-06T09:00:00Z");
+    let copy = server.data.lock().unwrap().deliver(&inbox, &sammail_mime::with_subject(&raw, "Paid"), &["$seen"], "2024-05-06T09:00:00Z");
     let to = crate::jmap::set_subject(&c, &mut st, &store, &key, "Paid").unwrap().unwrap();
     assert_eq!(st.id(to.uid), Some(copy.as_str()));
     assert!(server.data.lock().unwrap().email(&id).is_none());

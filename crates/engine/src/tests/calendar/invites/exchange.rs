@@ -1,9 +1,9 @@
 //! Meetings answered on an Exchange account, on premises (EWS) or Microsoft 365 (Graph): the
 //! answer is the server's to give and mail, as Outlook gives it there (on its copy), not mailed
-//! by MailCraft beside it.
+//! by SamMail beside it.
 
-use mailcraft_model::Job;
-use mailcraft_model::pim::EWS_CALENDAR;
+use sammail_model::Job;
+use sammail_model::pim::EWS_CALENDAR;
 
 use super::*;
 
@@ -14,7 +14,7 @@ const KINDS: [bool; 2] = [false, true];
 /// it in its calendar from the invitation (not answered yet): the session, the account and the
 /// series.
 fn exchange_meeting(name: &str, graph: bool) -> (Session, String, CalEvent) {
-    let mut s = Session::open(Some(temp(&format!("{name}-{}", if graph { "graph" } else { "ews" }))), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp(&format!("{name}-{}", if graph { "graph" } else { "ews" }))), sammail_model::dates::Clock::new(NOW, 0));
     s.oauth_available = vec!["microsoft".into()];
     let account = if graph {
         json!({"email": "riley@studio.example", "graph": true})
@@ -114,17 +114,17 @@ fn an_occurrence_declined_on_exchange_and_one_the_server_cant_answer() {
 fn a_meeting_declined_from_its_invitation_on_exchange() {
     for graph in KINDS {
         let (mut s, id, series) = exchange_meeting("decline-invite", graph);
-        let ics = mailcraft_model::ical::write(std::slice::from_ref(&series), Some("REQUEST"), NOW);
+        let ics = sammail_model::ical::write(std::slice::from_ref(&series), Some("REQUEST"), NOW);
         let raw = calendar_mail(ZOE, "Mix review", "text/calendar; method=REQUEST", ics.into_bytes(), "<i1@x>");
-        let inbox = mailcraft_model::Folder {
+        let inbox = sammail_model::Folder {
             account: id.clone(),
             path: "INBOX".into(),
-            role: mailcraft_model::FolderRole::Inbox,
+            role: sammail_model::FolderRole::Inbox,
             selectable: true,
             ..Default::default()
         };
         s.apply(Event::Folders { account: id.clone(), folders: vec![inbox] });
-        let key = file_whole(&mut s, mailcraft_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 1, uid: 1 }, &raw);
+        let key = file_whole(&mut s, sammail_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 1, uid: 1 }, &raw);
         s.run("folder.open", &json!({"account": id, "folder": "INBOX"})).unwrap();
         s.run("list.open", &json!({"key": key.to_id()})).unwrap();
         s.run("invite.respond", &json!({"answer": "declined"})).unwrap();
@@ -139,7 +139,7 @@ fn a_meeting_declined_from_its_invitation_on_exchange() {
 }
 
 /// An invitation that arrives on an Exchange account (issue #364): Exchange puts the meeting in
-/// the calendar itself as it's delivered, as Outlook finds it there, so no copy of MailCraft's is
+/// the calendar itself as it's delivered, as Outlook finds it there, so no copy of SamMail's is
 /// made beside it (the meeting was in the calendar twice); the calendar is read again to show the
 /// server's. Answered before that copy is here, the answer waits for it rather than making one.
 #[test]
@@ -147,21 +147,21 @@ fn an_invitation_on_exchange_is_the_servers_to_put_in_the_calendar() {
     for graph in KINDS {
         let (mut s, id, _) = exchange_meeting("arrives", graph);
         let new = invitation("new@studio.example", "Grade review", 0);
-        let ics = mailcraft_model::ical::write(std::slice::from_ref(&new), Some("REQUEST"), NOW);
+        let ics = sammail_model::ical::write(std::slice::from_ref(&new), Some("REQUEST"), NOW);
         let raw = calendar_mail(ZOE, "Grade review", "text/calendar; method=REQUEST", ics.into_bytes(), "<i2@x>");
-        let inbox = mailcraft_model::Folder {
+        let inbox = sammail_model::Folder {
             account: id.clone(),
             path: "INBOX".into(),
-            role: mailcraft_model::FolderRole::Inbox,
+            role: sammail_model::FolderRole::Inbox,
             selectable: true,
             ..Default::default()
         };
         s.apply(Event::Folders { account: id.clone(), folders: vec![inbox] });
-        let key = file_whole(&mut s, mailcraft_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 1, uid: 2 }, &raw);
+        let key = file_whole(&mut s, sammail_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 1, uid: 2 }, &raw);
         let arrived = s.summary(&key).cloned().expect("the invitation's summary");
         s.take_jobs();
         s.invitations_arrived(&[arrived]);
-        assert!(kept(&s, &id, &new.uid).is_empty(), "{graph}: no copy of MailCraft's beside the server's");
+        assert!(kept(&s, &id, &new.uid).is_empty(), "{graph}: no copy of SamMail's beside the server's");
         let jobs = s.take_jobs();
         assert!(jobs.iter().any(|j| matches!(j, Job::SyncDav { .. })), "{graph}: the calendar read again: {jobs:?}");
 

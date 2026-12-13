@@ -2,7 +2,7 @@
 //! its files without their bytes, in one request, to read while its whole source comes. Graph
 //! gives no message sizes, so every message with files comes this way.
 
-use mailcraft_model::EmailAddress;
+use sammail_model::EmailAddress;
 
 use super::*;
 

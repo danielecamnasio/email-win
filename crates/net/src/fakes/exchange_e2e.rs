@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::job::{Secret, Vacation};
-use mailcraft_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
-use mailcraft_model::{AccountConfig, Event, Flag, FolderRole, Job, Op, SyncStatus};
-use mailcraft_store::Store;
+use sammail_model::job::{Secret, Vacation};
+use sammail_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
+use sammail_model::{AccountConfig, Event, Flag, FolderRole, Job, Op, SyncStatus};
+use sammail_store::Store;
 
 use crate::waiting::{eventually, until};
 

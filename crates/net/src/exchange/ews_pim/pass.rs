@@ -5,7 +5,7 @@
 use super::reading::SharedCalendar;
 use super::*;
 use crate::ews::PimFolder;
-use mailcraft_model::pim::{LOCAL, is_web_calendar};
+use sammail_model::pim::{LOCAL, is_web_calendar};
 
 /// Where a pass is.
 enum Step {
@@ -227,7 +227,7 @@ impl Pass {
         }
         out.calendars = Some(std::mem::take(&mut self.calendars));
         out.books = Some(std::mem::take(&mut self.books));
-        mailcraft_model::pim::separate_shared_uids(&mut out.events);
+        sammail_model::pim::separate_shared_uids(&mut out.events);
         Ok(Some(out))
     }
 }
@@ -244,7 +244,7 @@ pub fn read_people(c: &Client, pim: &Pim, people: &[String], now: i64) -> DavSyn
         read_shared_calendar(c, (email.clone(), email.clone(), true), n, false, &mut out, &mut calendars);
     }
     out.calendars = Some(calendars);
-    mailcraft_model::pim::separate_shared_uids(&mut out.events);
+    sammail_model::pim::separate_shared_uids(&mut out.events);
     out
 }
 

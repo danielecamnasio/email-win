@@ -39,7 +39,7 @@ fn peoples_rows_have_room() {
 #[test]
 fn a_persons_details_show_the_contact_forms_fields() {
     let (mut a, ctx) = settled("people-details", "people");
-    let uid = "zoe@sample.mailcraft";
+    let uid = "zoe@sample.sammail";
     let more = json!({"uid": uid, "department": "Story", "nickname": "Zo", "profession": "Producer", "anniversary": "2010-06-05",
         "webPages": [{"value": "https://zoe.example", "kind": "home"}], "ims": ["xmpp:zoe@chat.example"]});
     a.session.run("contact.update", &more).unwrap();
@@ -213,7 +213,7 @@ fn a_meetings_guests_are_listed_by_their_answers() {
             "attendees": "riley@studio.example"}),
     );
     let uid = made.ok().and_then(|r| r["uid"].as_str().map(str::to_string)).expect("made");
-    let guest = |name: &str, email: &str, partstat: &str| mailcraft_engine::model::ical::Attendee {
+    let guest = |name: &str, email: &str, partstat: &str| sammail_engine::model::ical::Attendee {
         name: name.into(),
         email: email.into(),
         partstat: partstat.into(),

@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mailcraft_model::{Flag, FolderRole, MessageKey, Op, SharedSummary};
+use sammail_model::{Flag, FolderRole, MessageKey, Op, SharedSummary};
 use serde::{Deserialize, Serialize};
 
 use super::*;
@@ -70,7 +70,7 @@ impl TodoGroup {
     /// the weekday `first_day` (0 Monday … 6 Sunday, issue #444).
     pub fn of(day: Option<i64>, today: i64, first_day: u32) -> TodoGroup {
         let Some(day) = day else { return TodoGroup::NoDate };
-        let week_end = mailcraft_model::dates::week_start(today, first_day).saturating_add(7);
+        let week_end = sammail_model::dates::week_start(today, first_day).saturating_add(7);
         match day.saturating_sub(today) {
             i64::MIN..=-1 => TodoGroup::Overdue,
             0 => TodoGroup::Today,
@@ -232,7 +232,7 @@ impl Session {
     /// The To-Do Bar's task list: tasks not done and flagged mail, the soonest due first (those
     /// with no day last), each with the group it goes under.
     pub fn todo_items(&self) -> Vec<TodoItem> {
-        let today = mailcraft_model::dates::today(&self.clock);
+        let today = sammail_model::dates::today(&self.clock);
         let mut out: Vec<TodoItem> = Vec::new();
         for (account, p) in &self.pim {
             if self.account(account).is_none() {
@@ -256,7 +256,7 @@ impl Session {
                 let due = self.follow_up_due(m);
                 // Without its `RE:` / `FW:`, as Outlook's task list shows a reply or forward
                 // flagged (issue #163); its `[tags]` kept. One that's all prefix stays as it is.
-                let bare = mailcraft_model::thread::without_prefixes(&m.subject);
+                let bare = sammail_model::thread::without_prefixes(&m.subject);
                 let title = if bare.trim().is_empty() { m.subject.clone() } else { bare };
                 out.push(TodoItem {
                     what: TodoWhat::Mail { key: m.key.clone() },
@@ -282,8 +282,8 @@ impl Session {
     pub fn todo_appointments(&self, from: i64, to: i64) -> Vec<AgendaItem> {
         let mut out = self.agenda_where(from, to, |account, cal| {
             !cal.foreign
-                && mailcraft_model::pim::shared_calendar_owner(&cal.id).is_none()
-                && (!mailcraft_model::pim::is_web_calendar(&cal.id) || self.calendar_shown(account, &cal.id))
+                && sammail_model::pim::shared_calendar_owner(&cal.id).is_none()
+                && (!sammail_model::pim::is_web_calendar(&cal.id) || self.calendar_shown(account, &cal.id))
         });
         out.sort_by(|a, b| (b.all_day, a.start, &a.summary).cmp(&(a.all_day, b.start, &b.summary)));
         out

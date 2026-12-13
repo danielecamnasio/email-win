@@ -4,7 +4,7 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-env-changed=MAILCRAFT_REQUIRE_WINRES");
+    println!("cargo:rerun-if-env-changed=SAMMAIL_REQUIRE_WINRES");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
@@ -14,17 +14,17 @@ fn main() {
         }
     }
     let mut res = winresource::WindowsResource::new();
-    res.set("ProductName", "MailCraft")
-        .set("FileDescription", "MailCraft: sending from other programs")
+    res.set("ProductName", "SamMail")
+        .set("FileDescription", "SamMail: sending from other programs")
         .set("CompanyName", "Zinadin Zidan")
         .set("LegalCopyright", "Copyright (c) the MailCraft authors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "mailcraft_mapi.dll")
-        .set("InternalName", "mailcraft_mapi");
+        .set("OriginalFilename", "sammail_mapi.dll")
+        .set("InternalName", "sammail_mapi");
     if let Err(e) = res.compile() {
-        if std::env::var_os("MAILCRAFT_REQUIRE_WINRES").is_some() {
+        if std::env::var_os("SAMMAIL_REQUIRE_WINRES").is_some() {
             eprintln!("embedding Windows resources failed: {e}");
             std::process::exit(1);
         }
-        println!("cargo:warning=mailcraft_mapi.dll built without version resources: {e}");
+        println!("cargo:warning=sammail_mapi.dll built without version resources: {e}");
     }
 }

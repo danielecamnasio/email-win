@@ -1,7 +1,7 @@
 //! The fake EWS server's tests of when an account's calendar is read, and of what is said when
 //! the server won't give it (issue #80: the calendar stayed empty, and nothing said why).
 
-use mailcraft_model::pim::{PIM_DOC, Pim};
+use sammail_model::pim::{PIM_DOC, Pim};
 
 use super::*;
 
@@ -166,7 +166,7 @@ fn a_series_changed_occurrences_are_read() {
     let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
     let sync = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
-    let t = |s: &str| mailcraft_jmap::utc_date(s).unwrap();
+    let t = |s: &str| sammail_jmap::utc_date(s).unwrap();
     let mut weekly: Vec<_> = sync.events.iter().filter(|e| e.event.uid == "weekly-1").map(|e| &e.event).collect();
     weekly.sort_by_key(|e| e.recurrence_id);
     let [series, moved] = weekly[..] else { panic!("{weekly:?}") };
@@ -224,7 +224,7 @@ fn an_answer_to_a_meeting_sent_to_another_address_is_the_users() {
     let store = store("answer-elsewhere");
     let mut pool = crate::worker::Pool::new(store, Arc::new(crate::worker::MemoryCredentials::default()));
     let mut account = account("a1", &server.url);
-    account.identities.push(mailcraft_model::Identity { email: "riley.lee@contoso.example".into(), ..Default::default() });
+    account.identities.push(sammail_model::Identity { email: "riley.lee@contoso.example".into(), ..Default::default() });
     pool.submit(Job::Start { account, password: Some(Secret(PASSWORD.into())) });
     let seen = until(&pool, "the calendar", |e| matches!(e, Event::DavSynced { .. }));
     let Some(Event::DavSynced { sync, .. }) = seen.into_iter().next_back() else { panic!("no calendar") };
@@ -257,7 +257,7 @@ fn a_change_goes_as_what_changed_and_one_refused_is_settled() {
     let read = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
     let mut pim = Pim { events: read.events.clone(), ..Default::default() };
     let one = pim.events.iter_mut().find(|e| e.event.uid == "one-1").expect("the series");
-    mailcraft_model::ical::set_reminder(&mut one.event, Some(10));
+    sammail_model::ical::set_reminder(&mut one.event, Some(10));
     one.dirty = true;
 
     // A reminder set here: the reminder goes, and nothing else.
@@ -278,7 +278,7 @@ fn a_change_goes_as_what_changed_and_one_refused_is_settled() {
     assert!(said.starts_with("1-2-1: ") && said.contains("calendar:Start") && said.ends_with("the server's copy is kept"), "{said}");
     assert!(sync.pushed_events.is_empty());
     let theirs = sync.events.iter().find(|e| e.event.uid == "one-1").expect("the server's copy, read again");
-    assert_eq!(theirs.event.start, mailcraft_jmap::utc_date("2026-10-05T09:00:00Z").unwrap());
+    assert_eq!(theirs.event.start, sammail_jmap::utc_date("2026-10-05T09:00:00Z").unwrap());
 }
 
 /// Issue #312: a change the server refuses for good is said each time. A second change to the
@@ -330,8 +330,8 @@ fn a_changed_occurrence_is_changed_without_a_rule() {
     d.pim.push(PimItem::new("X1", cal, moved.kids[0].clone()));
     let server = serve(d);
     let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
-    let t = |s: &str| mailcraft_jmap::utc_date(s).unwrap();
-    let event = mailcraft_model::ical::CalEvent {
+    let t = |s: &str| sammail_jmap::utc_date(s).unwrap();
+    let event = sammail_model::ical::CalEvent {
         uid: "weekly-1".into(),
         summary: "Weekly review, Tuesday afternoon".into(),
         start: t("2026-10-13T14:00:00Z"),
@@ -341,7 +341,7 @@ fn a_changed_occurrence_is_changed_without_a_rule() {
         ..Default::default()
     };
     let part =
-        mailcraft_model::pim::StoredEvent { calendar: crate::ews_pim::CALENDAR.into(), href: "X1".into(), etag: String::new(), event, dirty: true };
+        sammail_model::pim::StoredEvent { calendar: crate::ews_pim::CALENDAR.into(), href: "X1".into(), etag: String::new(), event, dirty: true };
     let sync = crate::ews_pim::sync(&c, &Pim { events: vec![part], ..Default::default() }, 1_792_000_000).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
     assert_eq!(sync.pushed_events.len(), 1);
@@ -371,7 +371,7 @@ fn an_occurrence_deleted_here_is_deleted_on_exchange() {
     weekly(&mut d, &cal, "");
     let server = serve(d);
     let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
-    let t = |s: &str| mailcraft_jmap::utc_date(s).unwrap();
+    let t = |s: &str| sammail_jmap::utc_date(s).unwrap();
     let read = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
     let mut pim = Pim { events: read.events.clone(), ..Default::default() };
     let series = pim.events.iter_mut().find(|e| e.event.uid == "weekly-1").expect("the series");
@@ -405,7 +405,7 @@ fn anas_meeting(d: &mut Data, cal: &str, mine: &str) {
 }
 
 /// The user's answer `partstat` given here on the meeting's part `e`.
-fn answered(e: &mut mailcraft_model::pim::StoredEvent, partstat: &str) {
+fn answered(e: &mut sammail_model::pim::StoredEvent, partstat: &str) {
     for a in e.event.attendees.iter_mut().filter(|a| a.email == "riley@contoso.example") {
         a.partstat = partstat.into();
     }
@@ -423,7 +423,7 @@ fn an_answer_goes_to_exchange_as_its_own() {
     anas_meeting(&mut d, &cal, "NoResponseReceived");
     let server = serve(d);
     let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
-    let t = |s: &str| mailcraft_jmap::utc_date(s).unwrap();
+    let t = |s: &str| sammail_jmap::utc_date(s).unwrap();
     let read = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
     let mut pim = Pim { events: read.events.clone(), ..Default::default() };
     let series = pim.events.iter_mut().find(|e| e.event.uid == "weekly-1").expect("the series");
@@ -457,7 +457,7 @@ fn an_answer_goes_to_exchange_as_its_own() {
 }
 
 /// A meeting whose copy on the server is the user's own (one put in the calendar from the
-/// invitation's mail): Exchange can't answer it, so it's said for MailCraft to mail, and nothing
+/// invitation's mail): Exchange can't answer it, so it's said for SamMail to mail, and nothing
 /// is asked of the server.
 #[test]
 fn an_answer_exchange_cant_give_is_said_to_be_mailed() {
@@ -486,7 +486,7 @@ fn run(
     pim: &Pim,
     mut pass: crate::ews_pim::Pass,
     mut between: impl FnMut(&mut crate::ews_pim::Pass),
-) -> mailcraft_model::pim::DavSync {
+) -> sammail_model::pim::DavSync {
     for _ in 0..100 {
         if let Some(done) = pass.step(c, pim).unwrap() {
             return done;
@@ -516,7 +516,7 @@ fn a_pass_of_the_calendar_alone_reads_nothing_else() {
     assert_eq!(sync.synced_calendars, [crate::ews_pim::CALENDAR]);
     assert!(sync.synced_books.is_empty() && sync.cards.is_empty() && sync.notes.is_none() && sync.tasks.is_none(), "{sync:?}");
     assert_eq!(sync.events.iter().map(|e| e.event.summary.as_str()).collect::<Vec<_>>(), ["Review"]);
-    let ids = |l: &Option<Vec<mailcraft_model::pim::CalendarInfo>>| l.iter().flatten().map(|x| x.id.clone()).collect::<Vec<_>>();
+    let ids = |l: &Option<Vec<sammail_model::pim::CalendarInfo>>| l.iter().flatten().map(|x| x.id.clone()).collect::<Vec<_>>();
     assert_eq!(ids(&sync.calendars), ids(&whole.calendars), "the others listed as they were");
     assert_eq!(sync.books.as_ref().map(Vec::len), whole.books.as_ref().map(Vec::len));
     let asked = server.data.lock().unwrap().calls[calls..].to_vec();
@@ -566,8 +566,8 @@ fn a_change_noticed_during_a_pass_is_read_by_it() {
 /// was sent.
 #[test]
 fn what_a_pass_sent_is_told_before_it_reads() {
-    use mailcraft_model::ical::CalEvent;
-    use mailcraft_model::pim::{LOCAL, StoredEvent};
+    use sammail_model::ical::CalEvent;
+    use sammail_model::pim::{LOCAL, StoredEvent};
     let (d, _, _) = mailbox();
     let server = serve(d);
     let c = client(&server);

@@ -1,5 +1,5 @@
 //! Microsoft Graph mail: the transport for Exchange Online (Microsoft 365, Outlook.com), behind
-//! the same [`Job`](mailcraft_model::Job)/[`Event`](mailcraft_model::Event) interface as IMAP
+//! the same [`Job`](sammail_model::Job)/[`Event`](sammail_model::Event) interface as IMAP
 //! and JMAP. It works where an organisation has switched IMAP off.
 //!
 //! Every request is HTTPS with an OAuth bearer token (`Mail.ReadWrite`, `Mail.Send`,
@@ -13,9 +13,9 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_mime as mime;
-use mailcraft_model::{Flags, Folder, FolderRole, MessageKey, Op, Summary};
-use mailcraft_store::Store;
+use sammail_mime as mime;
+use sammail_model::{Flags, Folder, FolderRole, MessageKey, Op, Summary};
+use sammail_store::Store;
 use serde_json::{Value, json};
 
 use crate::http::{self, Request, Response};
@@ -29,7 +29,7 @@ pub const DEFAULT_URL: &str = "https://graph.microsoft.com/v1.0";
 const MAX_JSON: usize = 32 << 20;
 /// Why a received message's subject wasn't changed on Microsoft 365 (issue #392): from 31
 /// December 2026 Microsoft asks for a permission an administrator grants (Mail-Advanced.ReadWrite).
-pub const SUBJECT_REFUSED: &str = "Microsoft 365 needs an administrator to allow MailCraft to change a received message's subject";
+pub const SUBJECT_REFUSED: &str = "Microsoft 365 needs an administrator to allow SamMail to change a received message's subject";
 /// Why it wasn't changed when Microsoft 365 refuses the change itself (its reference has a
 /// received message's subject changed only on a draft).
 pub const SUBJECT_UNCHANGEABLE: &str = "Microsoft 365 didn't let this message's subject be changed";
@@ -94,7 +94,7 @@ fn check(resp: &Response) -> Result<()> {
 
 /// What a Microsoft account without a mailbox Graph can reach gets (a personal account made
 /// with a Gmail or other address, a mailbox on premises).
-pub(crate) const NO_MAILBOX: &str = "this Microsoft account has no Outlook.com or Microsoft 365 mailbox that MailCraft can reach. \
+pub(crate) const NO_MAILBOX: &str = "this Microsoft account has no Outlook.com or Microsoft 365 mailbox that SamMail can reach. \
 If its mail is with another provider (such as Gmail), add it with that provider's settings instead";
 
 fn status_error(status: u16, body: &[u8]) -> Result<()> {
@@ -161,7 +161,7 @@ impl Client {
     /// answers to meetings are given on the server's copies ([`crate::graph_pim`]).
     #[must_use]
     pub fn with_addresses<'a>(mut self, addresses: impl IntoIterator<Item = &'a str>) -> Client {
-        let most = mailcraft_model::addr::identity::MAX_IDENTITIES + 2;
+        let most = sammail_model::addr::identity::MAX_IDENTITIES + 2;
         self.me = addresses.into_iter().map(str::trim).filter(|a| a.contains('@')).take(most).map(str::to_string).collect();
         self
     }
@@ -393,7 +393,7 @@ impl Client {
     /// A message from its MIME source, as a draft (Graph files it in Drafts), moved to `folder`
     /// when that's somewhere else. Its id.
     pub fn import(&self, raw: &[u8], folder: Option<&str>) -> Result<String> {
-        let v = self.send_raw("POST", "/me/messages", "text/plain", mailcraft_model::base64::encode(raw).into_bytes())?;
+        let v = self.send_raw("POST", "/me/messages", "text/plain", sammail_model::base64::encode(raw).into_bytes())?;
         let id = v.get("id").and_then(Value::as_str).ok_or_else(|| NetError::Protocol("Graph: the message wasn't made".into()))?.to_string();
         if let Some(f) = folder {
             let parent = v.get("parentFolderId").and_then(Value::as_str).unwrap_or_default();
@@ -407,14 +407,14 @@ impl Client {
 
     /// Send a MIME message; Exchange files the copy in Sent Items.
     pub fn send_mime(&self, raw: &[u8]) -> Result<()> {
-        self.send_raw("POST", "/me/sendMail", "text/plain", mailcraft_model::base64::encode(raw).into_bytes()).map(|_| ()).map_err(|e| match e {
+        self.send_raw("POST", "/me/sendMail", "text/plain", sammail_model::base64::encode(raw).into_bytes()).map(|_| ()).map_err(|e| match e {
             NetError::No(m) | NetError::Bad(m) => NetError::Smtp(m),
             e => e,
         })
     }
 
     /// The automatic replies.
-    pub fn vacation(&self) -> Result<mailcraft_model::job::Vacation> {
+    pub fn vacation(&self) -> Result<sammail_model::job::Vacation> {
         let v = self.get("/me/mailboxSettings/automaticRepliesSetting")?;
         let status = v.get("status").and_then(Value::as_str).unwrap_or("disabled").to_ascii_lowercase();
         let scheduled = status == "scheduled";
@@ -422,12 +422,12 @@ impl Client {
         // (UTC unless asked otherwise).
         let at = |k: &str| {
             let d = v.get(k)?;
-            let local = mailcraft_jmap::utc_date(d.get("dateTime").and_then(Value::as_str)?)?;
-            let zone = d.get("timeZone").and_then(Value::as_str).and_then(mailcraft_model::dates::zone::Zone::named);
-            scheduled.then(|| zone.unwrap_or(mailcraft_model::dates::zone::Zone::UTC).to_utc(local))
+            let local = sammail_jmap::utc_date(d.get("dateTime").and_then(Value::as_str)?)?;
+            let zone = d.get("timeZone").and_then(Value::as_str).and_then(sammail_model::dates::zone::Zone::named);
+            scheduled.then(|| zone.unwrap_or(sammail_model::dates::zone::Zone::UTC).to_utc(local))
         };
         let (start, end) = (at("scheduledStartDateTime"), at("scheduledEndDateTime"));
-        let day = |t: i64| mailcraft_model::dates::day_string(t.div_euclid(86_400));
+        let day = |t: i64| sammail_model::dates::day_string(t.div_euclid(86_400));
         let message = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default();
         let (inside, outside_html) = (message("internalReplyMessage"), message("externalReplyMessage"));
         let (text, external) = (crate::exchange::reply_text(inside), crate::exchange::reply_text(outside_html));
@@ -436,7 +436,7 @@ impl Client {
             "contactsonly" => "known",
             _ => "",
         };
-        Ok(mailcraft_model::job::Vacation {
+        Ok(sammail_model::job::Vacation {
             enabled: status != "disabled",
             subject: String::new(),
             external: (!external.is_empty() && external != text).then_some(external),
@@ -444,14 +444,14 @@ impl Client {
             text,
             from: start.map(day),
             until: end.map(|t| day(t.saturating_sub(1))),
-            starts: start.map(mailcraft_model::dates::utc_stamp),
-            ends: end.map(mailcraft_model::dates::utc_stamp),
+            starts: start.map(sammail_model::dates::utc_stamp),
+            ends: end.map(sammail_model::dates::utc_stamp),
             formatted: crate::exchange::reply_formatted(inside) || crate::exchange::reply_formatted(outside_html),
             ..Default::default()
         })
     }
 
-    pub fn set_vacation(&self, v: &mailcraft_model::job::Vacation) -> Result<()> {
+    pub fn set_vacation(&self, v: &sammail_model::job::Vacation) -> Result<()> {
         let bound = |exact: &Option<String>, day: &Option<String>, at: &str| crate::exchange::reply_bound(exact.as_deref(), day.as_deref(), at);
         let (start, end) = (bound(&v.starts, &v.from, "00:00:00"), bound(&v.ends, &v.until, "23:59:59"));
         let dated = start.is_some() || end.is_some();
@@ -480,7 +480,7 @@ impl Client {
         });
         if v.enabled && dated {
             // From the first moment to the last (open ends far off), in UTC.
-            let utc = |t: i64| json!({"dateTime": mailcraft_model::dates::utc_date_time(t), "timeZone": "UTC"});
+            let utc = |t: i64| json!({"dateTime": sammail_model::dates::utc_date_time(t), "timeZone": "UTC"});
             s["scheduledStartDateTime"] = utc(start.unwrap_or(946_684_800));
             s["scheduledEndDateTime"] = utc(end.unwrap_or(4_102_444_799));
         }
@@ -653,9 +653,9 @@ fn message_summary(m: &Value, key: MessageKey) -> Summary {
     s.has_attachments = m.get("hasAttachments").and_then(Value::as_bool).unwrap_or(false);
     // A meeting's mail is a message of its own kind (#424); a cancellation's, once its source comes.
     s.meeting = match m.get("@odata.type").and_then(Value::as_str).unwrap_or_default() {
-        "#microsoft.graph.eventMessageRequest" => mailcraft_model::Meeting::Request,
-        "#microsoft.graph.eventMessageResponse" => mailcraft_model::Meeting::Reply,
-        _ => mailcraft_model::Meeting::None,
+        "#microsoft.graph.eventMessageRequest" => sammail_model::Meeting::Request,
+        "#microsoft.graph.eventMessageResponse" => sammail_model::Meeting::Reply,
+        _ => sammail_model::Meeting::None,
     };
     s
 }
@@ -694,10 +694,10 @@ pub fn find_on_server(
             }
             // When it came, as the list has it (issue #179).
             if let Some(t) = query.after {
-                f.push(format!("receivedDateTime ge {}", mailcraft_model::dates::utc_stamp(t)));
+                f.push(format!("receivedDateTime ge {}", sammail_model::dates::utc_stamp(t)));
             }
             if let Some(t) = query.before {
-                f.push(format!("receivedDateTime lt {}", mailcraft_model::dates::utc_stamp(t)));
+                f.push(format!("receivedDateTime lt {}", sammail_model::dates::utc_stamp(t)));
             }
             format!("$filter={}", http::pct(&f.join(" and ")))
         } else {
@@ -869,7 +869,7 @@ fn apply_one(c: &Client, st: &State, op: &Op) -> Result<()> {
         // Changed where it is, as Exchange does (issue #392); refused (403) where Microsoft asks for
         // the permission an administrator grants.
         Op::SetSubject { key, subject, .. } => {
-            let said: String = mailcraft_mime::clean_subject(subject).chars().take(crate::ews::SUBJECT_MAX).collect();
+            let said: String = sammail_mime::clean_subject(subject).chars().take(crate::ews::SUBJECT_MAX).collect();
             patch_all(std::slice::from_ref(key), json!({ "subject": said })).map_err(|e| match e {
                 NetError::No(m) if m.starts_with("HTTP 403") => NetError::No(format!("{SUBJECT_REFUSED} ({m})")),
                 NetError::No(m) if m.starts_with("HTTP 400") => NetError::No(format!("{SUBJECT_UNCHANGEABLE} ({m})")),
@@ -965,7 +965,7 @@ mod tests {
         assert!(f.seen && f.flagged && !f.draft && !f.follow_up_complete());
         let f = flags(&json!({"flag": {"flagStatus": "complete", "completedDateTime": {"dateTime": "2026-10-30T00:00:00", "timeZone": "UTC"}}}));
         assert!(!f.flagged && f.follow_up_complete(), "{f:?}");
-        assert!(!flags(&json!({"flag": {"flagStatus": "notFlagged"}})).has(mailcraft_model::FOLLOW_UP_COMPLETE));
+        assert!(!flags(&json!({"flag": {"flagStatus": "notFlagged"}})).has(sammail_model::FOLLOW_UP_COMPLETE));
     }
 
     #[test]

@@ -75,7 +75,7 @@ fn a_huge_source_draws_quickly() {
     eprintln!("30 MB source: prepared in {opened:?}, 20 frames in {drawn:?}");
     // Only its start is kept, and of that only the lines in view are laid out.
     let kept: usize = a.session.sources[0].lines.iter().map(String::len).sum();
-    assert!(kept <= mailcraft_engine::SOURCE_SHOWN, "{kept} bytes kept");
+    assert!(kept <= sammail_engine::SOURCE_SHOWN, "{kept} bytes kept");
     a.ui.source_headers.remove(&k);
     frame(&ctx, &mut a, vec![]);
     frame(&ctx, &mut a, vec![]);
@@ -93,7 +93,7 @@ fn a_huge_source_draws_quickly() {
 #[test]
 fn a_source_fills_its_window() {
     let v =
-        mailcraft_engine::SourceView { lines: (0..400).map(|i| format!("Line {i}")).collect(), header_lines: 3, size: 4000, ..Default::default() };
+        sammail_engine::SourceView { lines: (0..400).map(|i| format!("Line {i}")).collect(), header_lines: 3, size: 4000, ..Default::default() };
     let t = crate::theme::Tokens::light();
     let ctx = egui::Context::default();
     let height = 600.0;

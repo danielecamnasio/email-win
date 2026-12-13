@@ -110,7 +110,7 @@ pub fn tcp(host: &str, port: u16) -> Result<TcpStream> {
 }
 
 /// [`tcp`] to the internet only: never this computer, its network, or a link-local address,
-/// whatever the name resolves to. For what a message makes MailCraft fetch (its pictures): a
+/// whatever the name resolves to. For what a message makes SamMail fetch (its pictures): a
 /// picture address must not reach a router's or printer's web page, or a service on this
 /// computer. Checked on the addresses connected to, so a name that resolves to one is refused.
 pub fn tcp_public(host: &str, port: u16) -> Result<TcpStream> {
@@ -262,8 +262,8 @@ fn secure(sock: TcpStream, host: &str, config: Arc<ClientConfig>, local: Option<
     Ok(Stream::Tls(Box::new(s)))
 }
 
-/// What a handshake that failed says. A server that hangs up on MailCraft's hello, or answers
-/// that they have no encryption in common, most likely offers only what's older than MailCraft
+/// What a handshake that failed says. A server that hangs up on SamMail's hello, or answers
+/// that they have no encryption in common, most likely offers only what's older than SamMail
 /// uses (TLS 1.0 or 1.1, or TLS 1.2 with CBC ciphers alone): said so, with the server's name.
 /// An Exchange 2013 server reset the connection, and all that was said was the system's "an
 /// existing connection was forcibly closed", in its language (#153). The server at `peer` is
@@ -287,12 +287,12 @@ fn handshake_failed(host: &str, e: &io::Error, peer: Option<SocketAddr>) -> Stri
     if let Some(what) = peer.and_then(|at| legacy::ask(at, host)).and_then(|c| legacy::said(&c)) {
         log::warn!("{host} takes {what}");
         return format!(
-            "{host} offers only older encryption than MailCraft uses: asked again with older kinds offered too, it chose {what}. \
-             MailCraft needs TLS 1.3, or TLS 1.2 with an ECDHE cipher and AES-GCM or ChaCha20, which the server's administrator can turn on"
+            "{host} offers only older encryption than SamMail uses: asked again with older kinds offered too, it chose {what}. \
+             SamMail needs TLS 1.3, or TLS 1.2 with an ECDHE cipher and AES-GCM or ChaCha20, which the server's administrator can turn on"
         );
     }
     format!(
-        "{host} ended the connection as it was being secured ({e}): it may offer only older encryption than MailCraft \
+        "{host} ended the connection as it was being secured ({e}): it may offer only older encryption than SamMail \
          uses (TLS 1.0 or 1.1, or TLS 1.2 without an ECDHE cipher with AES-GCM or ChaCha20), which the server's administrator can turn on"
     )
 }
@@ -385,7 +385,7 @@ mod tests {
         let server = std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = server.local_addr().unwrap().port();
         let hangs_up = std::thread::spawn(move || {
-            // MailCraft's hello, then the one asking what else it takes: both hung up on.
+            // SamMail's hello, then the one asking what else it takes: both hung up on.
             for _ in 0..2 {
                 let (mut c, _) = server.accept().unwrap();
                 // Some of the hello read, the rest left unread: closing then resets the connection.
@@ -399,7 +399,7 @@ mod tests {
         assert!(e.contains("mail.example.com ended the connection as it was being secured") && e.contains("TLS 1.0"), "{e}");
     }
 
-    /// A server that refuses MailCraft's hello but takes RSA key exchange when it's offered (as a
+    /// A server that refuses SamMail's hello but takes RSA key exchange when it's offered (as a
     /// host's POP server did while Outlook connected) says so, by the cipher's name; the hello
     /// asking for it is the second connection, and offers the older kinds.
     #[test]
@@ -415,7 +415,7 @@ mod tests {
                 c.read_exact(&mut body).unwrap();
                 body
             };
-            // MailCraft's own hello: no cipher in common.
+            // SamMail's own hello: no cipher in common.
             let (mut first, _) = server.accept().unwrap();
             hello(&mut first);
             first.write_all(&[0x15, 3, 3, 0, 2, 2, 40]).unwrap();

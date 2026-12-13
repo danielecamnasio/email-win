@@ -1,16 +1,16 @@
 //! Exchange Online calendars and contacts through Microsoft Graph, synced into the same calendars
 //! and address books as CalDAV and CardDAV ([`DavSync`], which the engine merges).
 //!
-//! Events and contacts are Graph's JSON resources mapped to and from MailCraft's model: times in
+//! Events and contacts are Graph's JSON resources mapped to and from SamMail's model: times in
 //! UTC (`Prefer: outlook.timezone="UTC"`), recurrence patterns as RRULEs (RFC 5545), attendees
 //! with their responses. Changes made here go first (new, changed, deleted), then every calendar
 //! and the contacts are read again. A series' occurrences taken out or changed go both ways
 //! ([`occurrences`]).
 
-use mailcraft_model::ical::{Attendee, CalEvent, Privacy, ShowAs, personal, privacy, set_personal, set_privacy, set_show_as, show_as};
-use mailcraft_model::pim::{BookInfo, CalendarInfo, DavSync, LOCAL, Pim, StoredCard, StoredEvent};
-use mailcraft_model::vcard::{Card, PostalAddress, Typed};
-use mailcraft_model::zone::Zone;
+use sammail_model::ical::{Attendee, CalEvent, Privacy, ShowAs, personal, privacy, set_personal, set_privacy, set_show_as, show_as};
+use sammail_model::pim::{BookInfo, CalendarInfo, DavSync, LOCAL, Pim, StoredCard, StoredEvent};
+use sammail_model::vcard::{Card, PostalAddress, Typed};
+use sammail_model::zone::Zone;
 use serde_json::{Value, json};
 
 use self::answering::Answer;
@@ -30,11 +30,11 @@ fn s(v: &Value, k: &str) -> String {
 
 /// `{"dateTime": "2026-10-15T09:00:00.0000000", "timeZone": "UTC"}` in Unix seconds.
 fn when(v: Option<&Value>) -> Option<i64> {
-    mailcraft_jmap::utc_date(v?.get("dateTime")?.as_str()?)
+    sammail_jmap::utc_date(v?.get("dateTime")?.as_str()?)
 }
 
 fn date_time(t: i64) -> Value {
-    json!({"dateTime": mailcraft_model::dates::utc_date_time(t), "timeZone": "UTC"})
+    json!({"dateTime": sammail_model::dates::utc_date_time(t), "timeZone": "UTC"})
 }
 
 /// An event's start or end, `t`: in its zone, by the Windows name Exchange knows it by (issue
@@ -42,7 +42,7 @@ fn date_time(t: i64) -> Value {
 /// in UTC.
 fn event_time(e: &CalEvent, t: i64) -> Value {
     match windows_zone(e) {
-        Some((zone, name)) => json!({"dateTime": mailcraft_model::dates::utc_date_time(zone.local(t)), "timeZone": name}),
+        Some((zone, name)) => json!({"dateTime": sammail_model::dates::utc_date_time(zone.local(t)), "timeZone": name}),
         None => date_time(t),
     }
 }
@@ -76,7 +76,7 @@ pub fn rule_start(e: &CalEvent) -> i64 {
 }
 
 fn ymd(t: i64) -> String {
-    mailcraft_model::dates::day_string(t.div_euclid(86_400))
+    sammail_model::dates::day_string(t.div_euclid(86_400))
 }
 
 const DAYS: [(&str, &str); 7] =
@@ -162,7 +162,7 @@ pub fn recurrence_of(rule: &str, start: i64) -> Option<Value> {
                 .collect()
         })
         .unwrap_or_default();
-    let (y, m, d) = mailcraft_model::dates::civil_from_days(start.div_euclid(86_400));
+    let (y, m, d) = sammail_model::dates::civil_from_days(start.div_euclid(86_400));
     // The nth of several weekdays is said with `BYSETPOS` (its days without a number); the
     // 29th to 31st, or the month's last, as those days and `BYSETPOS=-1`: its largest.
     let set_pos = get("BYSETPOS").and_then(|v| v.parse::<i32>().ok());
@@ -236,7 +236,7 @@ pub fn event_of(v: &Value) -> Option<CalEvent> {
     let body = v.get("body").cloned().unwrap_or(Value::Null);
     let content = s(&body, "content");
     let html_body = s(&body, "contentType").eq_ignore_ascii_case("html").then(|| content.clone());
-    let description = if html_body.is_some() { mailcraft_mime::html_to_text(&content) } else { content };
+    let description = if html_body.is_some() { sammail_mime::html_to_text(&content) } else { content };
     let attendees = v
         .get("attendees")
         .and_then(Value::as_array)
@@ -270,7 +270,7 @@ pub fn event_of(v: &Value) -> Option<CalEvent> {
             .map(|m| s(m, "joinUrl"))
             .filter(|u| u.starts_with("https://") && u.len() <= 8192)
             .or_else(|| {
-                html_body.as_deref().and_then(|h| mailcraft_mime::html_links(h).into_iter().find(|l| mailcraft_model::ical::is_meeting_link(l)))
+                html_body.as_deref().and_then(|h| sammail_mime::html_links(h).into_iter().find(|l| sammail_model::ical::is_meeting_link(l)))
             })
             .unwrap_or_default(),
         start,
@@ -292,7 +292,7 @@ pub fn event_of(v: &Value) -> Option<CalEvent> {
     // Graph's reminder, kept as the event's alarm.
     if v.get("isReminderOn").and_then(Value::as_bool) == Some(true) {
         let minutes = v.get("reminderMinutesBeforeStart").and_then(Value::as_i64).unwrap_or(15);
-        mailcraft_model::ical::set_reminder(&mut event, Some(minutes));
+        sammail_model::ical::set_reminder(&mut event, Some(minutes));
     }
     // Private and Show as (issue #32), as its CLASS and TRANSP (with Outlook's busy status).
     match v.get("sensitivity").and_then(Value::as_str) {
@@ -328,7 +328,7 @@ pub fn event_json(e: &CalEvent) -> Value {
             .collect::<Vec<_>>(),
         "categories": e.categories,
     });
-    let reminder = mailcraft_model::ical::reminder_minutes(e);
+    let reminder = sammail_model::ical::reminder_minutes(e);
     v["isReminderOn"] = json!(reminder.is_some());
     if let Some(m) = reminder {
         v["reminderMinutesBeforeStart"] = json!(m);
@@ -391,7 +391,7 @@ pub fn card_of(v: &Value) -> Option<Card> {
                 (!a.is_empty()).then_some(a)
             })
             .collect(),
-        // The start of the day where it was set, in UTC (or noon, as MailCraft writes it).
+        // The start of the day where it was set, in UTC (or noon, as SamMail writes it).
         birthday: crate::exchange::birthday(&s(v, "birthday")),
         ..Default::default()
     })
@@ -424,13 +424,13 @@ pub fn card_json(c: &Card) -> Value {
         "businessAddress": address("work"),
         "homeAddress": address("home"),
         "otherAddress": address(""),
-        "birthday": mailcraft_model::vcard::birthday_for_exchange(&c.birthday).map(|b| format!("{b}T12:00:00Z")),
+        "birthday": sammail_model::vcard::birthday_for_exchange(&c.birthday).map(|b| format!("{b}T12:00:00Z")),
     })
 }
 
 /// Where a calendar's events live: `/me`, or `/users/<address>` for someone else's.
 fn owner_path(calendar: &str) -> String {
-    match mailcraft_model::pim::shared_calendar_owner(calendar) {
+    match sammail_model::pim::shared_calendar_owner(calendar) {
         Some(email) => format!("/users/{}", seg(email)),
         None => "/me".into(),
     }
@@ -499,7 +499,7 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
                 name: s(v, "name"),
                 color: u8::try_from(i % 8).unwrap_or(0),
                 // The colour the user gave it in Outlook (issue #337); none until they did.
-                server_color: mailcraft_model::pim::server_color(&s(v, "hexColor")),
+                server_color: sammail_model::pim::server_color(&s(v, "hexColor")),
                 read_only: !v.get("canEdit").and_then(Value::as_bool).unwrap_or(true),
                 ctag: String::new(),
                 foreign: false,
@@ -512,7 +512,7 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     push_deletions(c, pim, &mut out);
     let me = c.own_addresses();
     for e in pim.events.iter().filter(|e| e.dirty) {
-        let shared = mailcraft_model::pim::shared_calendar_owner(&e.calendar).is_some();
+        let shared = sammail_model::pim::shared_calendar_owner(&e.calendar).is_some();
         // The user's answers are given there in their own calendars ([`answering`]).
         let mine = (!shared).then_some(me.as_slice());
         // One occurrence of a series: changed on its own there.
@@ -603,7 +603,7 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     // account edit them (Calendars.ReadWrite.Shared), read-only otherwise.
     let mut calendars = calendars;
     for email in &pim.shared {
-        let id = mailcraft_model::pim::shared_calendar_id(email);
+        let id = sammail_model::pim::shared_calendar_id(email);
         let n = calendars.len();
         let can_edit = c.get(&format!("/users/{}/calendar?$select=canEdit", seg(email))).ok().and_then(|v| v.get("canEdit").and_then(Value::as_bool));
         let mut free_busy = false;
@@ -648,7 +648,7 @@ pub fn sync(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     }
     out.books = Some(vec![BookInfo { id: CONTACTS.into(), name: "Contacts".into(), read_only: false, ctag: String::new() }]);
     out.synced_books.push(CONTACTS.into());
-    mailcraft_model::pim::separate_shared_uids(&mut out.events);
+    sammail_model::pim::separate_shared_uids(&mut out.events);
     Ok(out)
 }
 

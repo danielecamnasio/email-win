@@ -346,7 +346,7 @@ fn a_signature_in_columns_stays_in_columns_in_a_pane_of_the_usual_width() {
 /// A help desk's notice (#389) with a table pasted from Excel: each cell says how wide it is, and
 /// one of them (an amount's heading, three words, over a figure that doesn't wrap) less than its
 /// words take. A browser and Outlook widen that column to its words, from the room the table
-/// has; MailCraft kept the width asked, found the column too narrow for its words and put every
+/// has; SamMail kept the width asked, found the column too narrow for its words and put every
 /// cell on a line of its own, in any pane, however wide. The column is as wide as its words, the
 /// others as asked, and the cells stay side by side.
 #[test]
@@ -685,7 +685,7 @@ fn a_frame_hashes_what_a_table_holds_once() {
     let hashed = || super::measure::HASHED.with(std::cell::Cell::get);
     let blocks = deep_tables(14);
     let Some(Block::Table(outer)) = blocks.first() else { panic!("a table") };
-    let session = Session::open(None, mailcraft_engine::model::dates::Clock::new(0, 0));
+    let session = Session::open(None, sammail_engine::model::dates::Clock::new(0, 0));
     let (key, parsed) = (key(), mime::Parsed::default());
     let ctx = egui::Context::default();
     let mut st = UiState::default();
@@ -716,7 +716,7 @@ fn a_frame_hashes_what_a_table_holds_once() {
 
 /// Fonts installed again (another language's, one that came for Chinese) measure a line's width
 /// and a table's columns again: both were kept as measured in the fonts before, a centred line
-/// off-centre and columns the wrong width until MailCraft was started again.
+/// off-centre and columns the wrong width until SamMail was started again.
 #[test]
 fn what_is_kept_is_measured_again_in_other_fonts() {
     let line = vec![mime::Span { text: "Read the story of the fall collection".into(), ..Default::default() }];

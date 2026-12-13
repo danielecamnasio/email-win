@@ -40,7 +40,7 @@ fn one_line(c: &Card, prop: &str, value: &str, same: impl Fn(&str) -> bool) -> S
 /// A card as vCard text: 3.0 for one read so, else 4.0, its values in that version's encoding.
 pub fn write(c: &Card) -> String {
     let version = if c.version == "3.0" { "VERSION:3.0" } else { "VERSION:4.0" };
-    let mut lines: Vec<String> = vec!["BEGIN:VCARD".into(), version.into(), "PRODID:-//MailCraft//MailCraft//EN".into()];
+    let mut lines: Vec<String> = vec!["BEGIN:VCARD".into(), version.into(), "PRODID:-//SamMail//SamMail//EN".into()];
     lines.push(format!("UID:{}", c.uid.replace(['\r', '\n'], "")));
     let shown = c.display();
     lines.push(one_line(c, "FN", &esc(&shown), |v| text_of(v) == shown));

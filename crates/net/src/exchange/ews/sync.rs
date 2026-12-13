@@ -39,7 +39,7 @@ impl Window for Client {
             reminder: server.reminder,
             ..kept.clone()
         };
-        next.set_keyword(mailcraft_model::FOLLOW_UP_COMPLETE, server.follow_up_complete());
+        next.set_keyword(sammail_model::FOLLOW_UP_COMPLETE, server.follow_up_complete());
         next
     }
 

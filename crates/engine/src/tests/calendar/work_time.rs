@@ -1,15 +1,15 @@
 //! Issue #185: the work time, the days the work week shows and the hours the calendar shades
 //! outside of.
 
-use mailcraft_model::dates::day_string;
-use mailcraft_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
+use sammail_model::dates::day_string;
+use sammail_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
 
 use super::*;
 
 /// The local day of `2026-10-24`.
 fn day(d: &str) -> i64 {
     let n = |a: usize, b: usize| d[a..b].parse::<u32>().unwrap();
-    mailcraft_model::dates::days_from_civil(i64::from(n(0, 4)), n(5, 7), n(8, 10))
+    sammail_model::dates::days_from_civil(i64::from(n(0, 4)), n(5, 7), n(8, 10))
 }
 
 fn listed(s: &Session) -> Vec<String> {
@@ -66,7 +66,7 @@ fn the_work_hours_are_checked_and_kept() {
         assert!(s.run("calendar.workTime", &bad).is_err(), "{bad}");
     }
     let w = s.work_time();
-    assert_eq!((w.start, w.end, w.days), (9 * 60 + 30, 18 * 60, mailcraft_model::pim::work_hours::MONDAY_TO_FRIDAY), "unchanged by those refused");
+    assert_eq!((w.start, w.end, w.days), (9 * 60 + 30, 18 * 60, sammail_model::pim::work_hours::MONDAY_TO_FRIDAY), "unchanged by those refused");
     let saved = serde_json::to_value(&s.prefs).unwrap();
     assert_eq!(saved["workTime"], json!({"days": 31, "start": 570, "end": 1080}));
 
@@ -110,7 +110,7 @@ fn weeks_start_on_the_first_day_chosen() {
 
 /// An Exchange account (EWS), this computer at UTC, its jobs so far taken.
 fn exchange(name: &str) -> (Session, String) {
-    let mut s = Session::open(Some(temp(name)), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp(name)), sammail_model::dates::Clock::new(NOW, 0));
     let id = s
         .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
         .unwrap()["account"]
@@ -171,7 +171,7 @@ fn a_mailboxs_work_time_is_taken_or_written_over() {
     assert_eq!(work_jobs(&mut s), [(id.clone(), None)]);
     s.apply(Event::DavSynced { account: id.clone(), sync: Box::default() });
     assert_eq!(work_jobs(&mut s), [], "not again within the hour");
-    // Met for the first time, MailCraft's as it starts: the mailbox's. Tuesday to Saturday,
+    // Met for the first time, SamMail's as it starts: the mailbox's. Tuesday to Saturday,
     // 09:00 to 18:00 an hour east of here: 08:00 to 17:00 here.
     let tue_sat = 0b011_1110;
     said(&mut s, &id, Some(mailbox(tue_sat, 9 * 60, 18 * 60, 60)));
@@ -190,12 +190,12 @@ fn a_mailboxs_work_time_is_taken_or_written_over() {
     said(&mut s, &id, Some(mailbox(tue_sat, 10 * 60, 18 * 60, 60)));
     let written = mailbox(tue_sat, 8 * 60, 18 * 60, 60);
     assert_eq!(work_jobs(&mut s), [(id.clone(), Some(written.clone()))]);
-    assert_eq!(s.work_time().start, 7 * 60, "MailCraft's kept");
+    assert_eq!(s.work_time().start, 7 * 60, "SamMail's kept");
     // The mailbox gives it back: agreed, nothing more.
     said(&mut s, &id, Some(written));
     assert_eq!(work_jobs(&mut s), []);
     assert_eq!(s.prefs.mailbox_work.get(&id).map(|a| a.local), Some(s.work_time()));
-    // Changed in both places since: MailCraft's.
+    // Changed in both places since: SamMail's.
     s.run("calendar.workTime", &json!({"end": "16:00"})).unwrap();
     work_jobs(&mut s);
     said(&mut s, &id, Some(mailbox(tue_sat, 6 * 60, 12 * 60, 60)));
@@ -210,11 +210,11 @@ fn a_mailboxs_work_time_is_taken_or_written_over() {
     assert!(s.prefs.mailbox_work.is_empty());
 }
 
-/// A mailbox with no work time (Outlook never set one) gets MailCraft's, in this computer's
-/// zone, once it was set here; MailCraft's set here wins the first time too. Other accounts'
+/// A mailbox with no work time (Outlook never set one) gets SamMail's, in this computer's
+/// zone, once it was set here; SamMail's set here wins the first time too. Other accounts'
 /// servers aren't asked.
 #[test]
-fn mailcrafts_work_time_goes_to_a_mailbox_that_has_none_or_where_it_was_set() {
+fn sammails_work_time_goes_to_a_mailbox_that_has_none_or_where_it_was_set() {
     let (mut s, id) = exchange("mailbox-work-none");
     said(&mut s, &id, None);
     assert_eq!(work_jobs(&mut s), [], "never set here: nothing to give");
@@ -232,7 +232,7 @@ fn mailcrafts_work_time_goes_to_a_mailbox_that_has_none_or_where_it_was_set() {
     assert_eq!(work_jobs(&mut s), [(id.clone(), Some(mailbox(0b001_1111, 9 * 60 + 30, 17 * 60, 0)))]);
     assert_eq!(s.work_time().start, 9 * 60 + 30);
 
-    let mut s = Session::open(Some(temp("mailbox-work-imap")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("mailbox-work-imap")), sammail_model::dates::Clock::new(NOW, 0));
     let imap = s.run("account.add", &json!({"email": "zoe@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
     s.apply(Event::DavSynced { account: imap.clone(), sync: Box::default() });
@@ -350,7 +350,7 @@ fn each_day_may_have_hours_of_its_own() {
     assert_eq!(s.work_summary(), WorkPeriod { days: 0b001_1111, start: 9 * 60, end: 18 * 60 }, "the mailbox's");
 }
 
-/// Review of gap 9: the work time is MailCraft's to give only once it was set here. Taken from
+/// Review of gap 9: the work time is SamMail's to give only once it was set here. Taken from
 /// the first mailbox met, it isn't written over a second's (nor one added again), and a change
 /// taken from one mailbox isn't written to the others; a change made here goes to all.
 #[test]
@@ -383,7 +383,7 @@ fn mailboxes_keep_their_own_hours_till_the_work_time_is_set_here() {
     assert_eq!(work_jobs(&mut s), [(a, Some(ours.clone())), (b, Some(ours))]);
 }
 
-/// Review of gap 9: MailCraft's is written over the mailbox's as it was read (the worker
+/// Review of gap 9: SamMail's is written over the mailbox's as it was read (the worker
 /// writes nothing if Outlook changed it meanwhile); what the server keeps after is agreed on
 /// however it reads, so a server storing hours its own way isn't written every hour. An answer
 /// for an account removed since is let go.
@@ -469,7 +469,7 @@ fn a_work_time_taken_is_still_not_set_here_after_a_restart() {
     assert_eq!((work_jobs(&mut s), s.work_time().start), (vec![], 8 * 60), "the second keeps its own");
 }
 
-/// Settings saved before MailCraft kept whether the work time was set here: hours not as they
+/// Settings saved before SamMail kept whether the work time was set here: hours not as they
 /// start were set here (no mailbox's could be taken then).
 #[test]
 fn a_work_time_saved_before_was_set_here() {
@@ -558,10 +558,10 @@ fn a_change_refused_by_one_mailbox_goes_to_the_others_as_taken() {
 /// An IMAP account whose calendars are on a CalDAV server that schedules (as Nextcloud's or
 /// Stalwart's), found by a sync; this computer at UTC, its jobs so far taken.
 fn caldav(name: &str) -> (Session, String) {
-    let mut s = Session::open(Some(temp(name)), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp(name)), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "zoe@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
-    let sync = mailcraft_model::pim::DavSync {
+    let sync = sammail_model::pim::DavSync {
         caldav_home: Some("https://dav.studio.example/cal/".into()),
         auto_schedule: Some(true),
         ..Default::default()
@@ -630,7 +630,7 @@ fn a_calendar_server_met_second_keeps_its_own_hours() {
     said(&mut s, &ex, Some(mailbox(0b001_1111, 8 * 60, 16 * 60, 0)));
     assert_eq!(s.work_time().end, 16 * 60, "the first met: taken");
     let id = s.run("account.add", &json!({"email": "zoe@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let sync = mailcraft_model::pim::DavSync {
+    let sync = sammail_model::pim::DavSync {
         caldav_home: Some("https://dav.studio.example/cal/".into()),
         auto_schedule: Some(true),
         ..Default::default()
@@ -661,7 +661,7 @@ fn a_calendar_server_met_second_keeps_its_own_hours() {
 fn hours_taken_from_a_mailbox_keep_each_days_own() {
     let (mut s, ex) = exchange("work-taken-keeps-days");
     let id = s.run("account.add", &json!({"email": "zoe@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let sync = mailcraft_model::pim::DavSync {
+    let sync = sammail_model::pim::DavSync {
         caldav_home: Some("https://dav.studio.example/cal/".into()),
         auto_schedule: Some(true),
         ..Default::default()
@@ -697,9 +697,9 @@ fn hours_taken_from_a_mailbox_keep_each_days_own() {
 }
 
 /// Review: a calendar server met for the first time once the work time was set here is given
-/// MailCraft's, over its own (as a mailbox is); what it had is what's written over.
+/// SamMail's, over its own (as a mailbox is); what it had is what's written over.
 #[test]
-fn a_calendar_server_met_after_the_work_time_was_set_gets_mailcrafts() {
+fn a_calendar_server_met_after_the_work_time_was_set_gets_sammails() {
     let (mut s, id) = caldav("caldav-work-set-first");
     work_jobs(&mut s);
     s.run("calendar.workTime", &json!({"end": "16:00"})).unwrap();
@@ -713,7 +713,7 @@ fn a_calendar_server_met_after_the_work_time_was_set_gets_mailcrafts() {
     assert_eq!((set.clone(), seen.clone()), (Some(week(&[(0b001_1111, 14, 22)], dhaka)), Some(theirs)));
 }
 
-/// Review: a mailbox's hours that end before they start (a server's own, never MailCraft's),
+/// Review: a mailbox's hours that end before they start (a server's own, never SamMail's),
 /// taken while the days here have their own, don't crash keeping them within those hours.
 #[test]
 fn hours_that_end_before_they_start_are_taken_without_a_crash() {
@@ -737,7 +737,7 @@ fn a_calendar_servers_work_time_is_the_same_across_new_year() {
     let text = "BEGIN:VCALENDAR\r\nBEGIN:VAVAILABILITY\r\nBEGIN:AVAILABLE\r\nDTSTART;TZID=America/Mexico_City:20240101T090000\r\n\
 DTEND;TZID=America/Mexico_City:20240101T170000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR\r\nEND:AVAILABLE\r\nEND:VAVAILABILITY\r\nEND:VCALENDAR\r\n";
     // 31 December 2022 and 1 January 2023, at noon UTC.
-    let read = |t: i64| mailcraft_model::pim::ical::read_availability(text, t).unwrap().unwrap();
+    let read = |t: i64| sammail_model::pim::ical::read_availability(text, t).unwrap().unwrap();
     let (december, january) = (read(1_672_488_000), read(1_672_574_400));
     assert_ne!(december.zone, january.zone, "each year's clocks");
     // Agreed in December, each as it was though they differ (09:00 to 17:00 in Mexico City; 08:00

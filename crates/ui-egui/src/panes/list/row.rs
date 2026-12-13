@@ -2,8 +2,8 @@
 //! the subject line with its markers, the buttons shown on hover, clicks and drags, and its
 //! right-click menu.
 
-use mailcraft_engine::model::Meeting;
-use mailcraft_engine::{ListColumn, RowAction};
+use sammail_engine::model::Meeting;
+use sammail_engine::{ListColumn, RowAction};
 
 use super::*;
 
@@ -49,7 +49,7 @@ struct MessageRow<'a> {
     unread: bool,
     selected: bool,
     hovered: bool,
-    marks: mailcraft_engine::SenderMarks,
+    marks: sammail_engine::SenderMarks,
     /// Where the text starts (past the avatar) and ends, and the top of its first line.
     x: f32,
     right: f32,
@@ -86,7 +86,7 @@ pub(super) fn message_row(s: &Session, t: &theme::Tokens, ui: &mut Ui, of: RowOf
         || count > 1 && s.selection.len() == 1 && s.reading.as_ref().is_some_and(|r| s.selection.contains(&r.key) && r.thread.contains(&m.key));
     let unread = if count > 1 { unread_in_thread > 0 } else { !m.flags.seen };
     // Who the sender is (issue #29): their address beside their name, a warning, External.
-    let marks = if sent_view { mailcraft_engine::SenderMarks::default() } else { s.sender_marks(m) };
+    let marks = if sent_view { sammail_engine::SenderMarks::default() } else { s.sender_marks(m) };
     let single = s.prefs.single_line && cols.is_some();
     let compact = s.prefs.compact || single;
     let first_line = match (single, compact) {
@@ -235,7 +235,7 @@ impl MessageRow<'_> {
         }
         let (s, k) = (self.s, &self.m.key);
         let by_account =
-            matches!(s.view, mailcraft_engine::View::Unified { .. }) && s.search.as_ref().is_none_or(|(_, scope)| *scope == SearchScope::Current);
+            matches!(s.view, sammail_engine::View::Unified { .. }) && s.search.as_ref().is_none_or(|(_, scope)| *scope == SearchScope::Current);
         if by_account {
             return account_short(s, &k.account).map(|name| cut_middle(&name, PLACE_MOST));
         }
@@ -253,7 +253,7 @@ impl MessageRow<'_> {
         let (s, t, m, r, mr, marks) = (self.s, self.t, self.m, self.r, self.mr, self.marks);
         let (x, right, line1) = (self.x, self.right, self.line1);
         if !s.prefs.compact && !self.single {
-            let nobody = mailcraft_engine::model::EmailAddress::default();
+            let nobody = sammail_engine::model::EmailAddress::default();
             let who_addr = if self.sent_view { m.to.first().unwrap_or(&nobody) } else { &m.from };
             // 32 points across, as the reading pane's is 40 (it was 34, off the scale).
             let c = mr.pos(egui::pos2(r.min.x + 14.0 + 17.0, r.min.y + 26.0));
@@ -408,9 +408,9 @@ impl MessageRow<'_> {
             }
             // S/MIME, as the header says (checked once it's opened).
             match m.smime {
-                mailcraft_engine::model::Smime::Encrypted => marker(Icon::Lock, t.dim, &mut icons_w),
-                mailcraft_engine::model::Smime::Signed => marker(Icon::Seal, t.dim, &mut icons_w),
-                mailcraft_engine::model::Smime::None => {}
+                sammail_engine::model::Smime::Encrypted => marker(Icon::Lock, t.dim, &mut icons_w),
+                sammail_engine::model::Smime::Signed => marker(Icon::Seal, t.dim, &mut icons_w),
+                sammail_engine::model::Smime::None => {}
             }
             if m.importance != 0 && own {
                 icons_w += 12.0;
@@ -496,7 +496,7 @@ impl MessageRow<'_> {
 
     /// The buttons chosen for a row (File › Options; issue #274), as many as it has room for.
     fn buttons(&self) -> impl Iterator<Item = RowAction> + '_ {
-        self.s.prefs.row_actions.iter().copied().take(mailcraft_engine::ROW_ACTIONS_MAX)
+        self.s.prefs.row_actions.iter().copied().take(sammail_engine::ROW_ACTIONS_MAX)
     }
 
     /// How wide the buttons are, from the line's end.
@@ -657,7 +657,7 @@ impl MessageRow<'_> {
             ui.separator();
             // Find related, as Outlook's: the conversation, or everything from the sender.
             crate::menus::submenu(ui, tl!("Find related"), |ui| {
-                let topic = mailcraft_engine::model::thread::base_subject(&m.subject);
+                let topic = sammail_engine::model::thread::base_subject(&m.subject);
                 let searches = [
                     ("Messages in this conversation", format!("subject:\"{}\"", topic.replace('"', ""))),
                     ("Messages from sender", format!("from:{}", m.from.email)),

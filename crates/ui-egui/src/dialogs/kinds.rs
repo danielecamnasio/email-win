@@ -10,7 +10,7 @@ impl Dialog {
     }
 
     /// The address book for the message being written; a double-click adds to `field`.
-    pub fn select_names(c: &mailcraft_engine::Compose, field: Recipients) -> Dialog {
+    pub fn select_names(c: &sammail_engine::Compose, field: Recipients) -> Dialog {
         Dialog::SelectNames(Box::new(NamesForm {
             target: field,
             to: c.to.clone(),
@@ -53,7 +53,7 @@ impl Dialog {
         matches!(self, Dialog::Preview { .. } | Dialog::Person(_) | Dialog::Keys(_))
     }
 
-    /// A question asked as MailCraft closes.
+    /// A question asked as SamMail closes.
     pub fn about_closing(&self) -> bool {
         matches!(
             self,
@@ -156,17 +156,17 @@ impl Dialog {
 
     /// A meeting about a message, as Outlook's Reply with Meeting: its subject, its sender and
     /// the others it went to as guests (not the user), and its text as the description.
-    pub fn meeting_from(s: &Session, p: &mailcraft_engine::mime::Parsed) -> Dialog {
+    pub fn meeting_from(s: &Session, p: &sammail_engine::mime::Parsed) -> Dialog {
         let mut f = crate::pim_dialogs::EventForm::new(s, None);
         f.summary = p.subject.clone();
         let mine = |e: &str| s.accounts.iter().any(|a| a.config.email.eq_ignore_ascii_case(e.trim()));
-        let mut guests: Vec<mailcraft_engine::model::EmailAddress> = Vec::new();
+        let mut guests: Vec<sammail_engine::model::EmailAddress> = Vec::new();
         for a in std::iter::once(&p.from).chain(&p.to).chain(&p.cc) {
             if !a.email.trim().is_empty() && !mine(&a.email) && !guests.iter().any(|g| g.email.eq_ignore_ascii_case(&a.email)) {
                 guests.push(a.clone());
             }
         }
-        f.guests = mailcraft_engine::model::addr::format_field(&guests);
+        f.guests = sammail_engine::model::addr::format_field(&guests);
         f.description = p.text.chars().take(4000).collect();
         Dialog::Event(Box::new(f))
     }
@@ -174,7 +174,7 @@ impl Dialog {
     /// An event from a message, inviting no one (issue #297: Reply with meeting invites the people
     /// on it): its subject the event's, its text the notes, as Outlook's message made into an
     /// appointment.
-    pub fn event_from(s: &Session, p: &mailcraft_engine::mime::Parsed) -> Dialog {
+    pub fn event_from(s: &Session, p: &sammail_engine::mime::Parsed) -> Dialog {
         let mut f = crate::pim_dialogs::EventForm::new(s, None);
         f.summary = p.subject.clone();
         f.description = p.text.chars().take(4000).collect();
@@ -183,7 +183,7 @@ impl Dialog {
 
     /// A task from a message (issue #297): its subject the task's title, its text the notes, due
     /// on the day its follow-up flag is due, when it has one.
-    pub fn task_from(s: &Session, p: &mailcraft_engine::mime::Parsed, m: Option<&mailcraft_engine::model::Summary>) -> Dialog {
+    pub fn task_from(s: &Session, p: &sammail_engine::mime::Parsed, m: Option<&sammail_engine::model::Summary>) -> Dialog {
         let due = m.and_then(|m| s.follow_up_due(m)).map(|day| day.saturating_mul(86_400));
         let mut d = Dialog::new_task(s, due);
         if let Dialog::Task(f) = &mut d {
@@ -196,7 +196,7 @@ impl Dialog {
     }
 
     /// A folder's Properties, from what this computer keeps of it.
-    pub fn folder_properties(s: &Session, f: &mailcraft_engine::model::Folder) -> Dialog {
+    pub fn folder_properties(s: &Session, f: &sammail_engine::model::Folder) -> Dialog {
         let kept = s.store.as_ref().and_then(|st| st.load_folder(&f.account, &f.path).ok()).unwrap_or_default();
         let total = if kept.messages.is_empty() { f.total as usize } else { kept.messages.len() };
         let unread = if kept.messages.is_empty() { f.unread as usize } else { kept.messages.iter().filter(|m| !m.flags.seen).count() };
@@ -204,7 +204,7 @@ impl Dialog {
         Dialog::FolderProperties {
             name: crate::i18n::folder(f),
             location: {
-                let decoded = mailcraft_engine::model::utf7::decode(&f.path);
+                let decoded = sammail_engine::model::utf7::decode(&f.path);
                 match f.delimiter {
                     Some(d) => decoded.split(d).collect::<Vec<_>>().join(" › "),
                     None => decoded,
@@ -269,12 +269,12 @@ impl Dialog {
     }
 
     /// Customize toolbar, on `module`'s (issue #380).
-    pub fn customize_toolbar(module: mailcraft_engine::Module) -> Dialog {
+    pub fn customize_toolbar(module: sammail_engine::Module) -> Dialog {
         Dialog::Toolbar(Box::new(ToolbarForm { module }))
     }
 
     /// Every key in force and what it does (issue #414).
-    pub(crate) fn keys(reg: &mailcraft_engine::Registry, map: &crate::app::keys::keymap::Keymap) -> Dialog {
+    pub(crate) fn keys(reg: &sammail_engine::Registry, map: &crate::app::keys::keymap::Keymap) -> Dialog {
         Dialog::Keys(Box::new(KeyList::new(reg, map)))
     }
 
@@ -282,12 +282,12 @@ impl Dialog {
         Dialog::Contact(Box::default())
     }
 
-    pub fn edit_contact(c: &mailcraft_engine::model::vcard::Card) -> Dialog {
+    pub fn edit_contact(c: &sammail_engine::model::vcard::Card) -> Dialog {
         Dialog::Contact(Box::new(crate::pim_dialogs::ContactForm::edit(c)))
     }
 
     /// A new contact for someone in a message, their name and address filled in.
-    pub fn contact_from(a: &mailcraft_engine::model::EmailAddress) -> Dialog {
+    pub fn contact_from(a: &sammail_engine::model::EmailAddress) -> Dialog {
         Dialog::Contact(Box::new(crate::pim_dialogs::ContactForm::from_address(a)))
     }
 
@@ -327,9 +327,9 @@ impl Dialog {
     /// Their moments are shown as days and times on `clock` (issue #330).
     pub fn vacation(
         account: &str,
-        v: &mailcraft_engine::model::job::Vacation,
+        v: &sammail_engine::model::job::Vacation,
         exchange: bool,
-        clock: &mailcraft_engine::model::dates::Clock,
+        clock: &sammail_engine::model::dates::Clock,
     ) -> Dialog {
         let (from, from_time) = mailbox::shown_end(v.starts.as_deref(), v.from.as_deref(), false, clock);
         let (until, until_time) = mailbox::shown_end(v.ends.as_deref(), v.until.as_deref(), true, clock);
@@ -429,7 +429,7 @@ impl Dialog {
     }
 
     /// The preview of an attachment, from `attachment.preview`'s answer.
-    pub fn preview(v: &serde_json::Value, clock: &mailcraft_engine::model::dates::Clock) -> Dialog {
+    pub fn preview(v: &serde_json::Value, clock: &sammail_engine::model::dates::Clock) -> Dialog {
         let get = |k: &str| v.get(k).and_then(serde_json::Value::as_str).unwrap_or("").to_string();
         let mut header = Vec::new();
         if get("kind") == "message" {
@@ -440,7 +440,7 @@ impl Dialog {
                 }
             }
             if let Some(d) = v.get("date").and_then(serde_json::Value::as_i64).filter(|d| *d > 0) {
-                header.push((tl!("Date").to_string(), crate::i18n::date(&mailcraft_engine::model::dates::full_time(d, clock))));
+                header.push((tl!("Date").to_string(), crate::i18n::date(&sammail_engine::model::dates::full_time(d, clock))));
             }
             let files: Vec<&str> =
                 v.get("attachments").and_then(serde_json::Value::as_array).map_or_else(Vec::new, |l| l.iter().filter_map(|f| f.as_str()).collect());

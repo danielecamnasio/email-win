@@ -1,4 +1,4 @@
-//! MailCraft's network layer (native builds only).
+//! SamMail's network layer (native builds only).
 //!
 //! * [`stream`]: TCP with timeouts, TLS through rustls (Mozilla's roots and the system's, less
 //!   what the system distrusts), STARTTLS.
@@ -10,9 +10,9 @@
 //! * [`dav`]: calendars and address books, CalDAV and CardDAV.
 //! * [`pst`]: importing Outlook data files (`.pst`) into an account on this computer.
 //! * [`sieve`]: automatic replies on IMAP servers, through ManageSieve (RFC 5804).
-//! * [`smtp`]: message submission (RFC 6409, implicit TLS per RFC 8314), MailCraft's own client.
-//! * [`worker`]: one thread per account that runs the engine's [`Job`](mailcraft_model::Job)s
-//!   and reports [`Event`](mailcraft_model::Event)s, keeping a connection open, idling on the
+//! * [`smtp`]: message submission (RFC 6409, implicit TLS per RFC 8314), SamMail's own client.
+//! * [`worker`]: one thread per account that runs the engine's [`Job`](sammail_model::Job)s
+//!   and reports [`Event`](sammail_model::Event)s, keeping a connection open, idling on the
 //!   Inbox for new mail and replaying changes made offline.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -31,7 +31,7 @@ pub mod updates;
 pub mod worker;
 mod xml;
 
-// Each module by its own name, wherever its file sits (`mailcraft_net::ews`, `crate::imap`).
+// Each module by its own name, wherever its file sits (`sammail_net::ews`, `crate::imap`).
 use data_files::pst_pim;
 pub use data_files::{msg, pst, pst_export, space};
 use exchange::ews_pim;
@@ -52,7 +52,7 @@ pub enum NetError {
     /// the certificate as it was shown, for the user to be asked about it (issues #77 and #105).
     /// Otherwise a TLS failure.
     #[error("secure connection: {}", .0.refusal())]
-    Untrusted(Box<mailcraft_model::UntrustedCertificate>),
+    Untrusted(Box<sammail_model::UntrustedCertificate>),
     /// The server's response could not be understood.
     #[error("unexpected server response: {0}")]
     Protocol(String),
@@ -78,7 +78,7 @@ pub enum NetError {
     #[error("the server asked to try again later: {0}")]
     Later(String),
     #[error("{0}")]
-    Store(#[from] mailcraft_store::StoreError),
+    Store(#[from] sammail_store::StoreError),
     /// Can't go on, for a reason said in full (what to do included): not a server's words.
     #[error("{0}")]
     Refused(String),
@@ -88,7 +88,7 @@ pub enum NetError {
     #[error("{0}")]
     Split(String),
     /// Microsoft signed the account in, but its server won't open the mailbox over IMAP: why,
-    /// and what helps, in full (starting with [`mailcraft_model::MICROSOFT_IMAP_CLOSED`]).
+    /// and what helps, in full (starting with [`sammail_model::MICROSOFT_IMAP_CLOSED`]).
     /// Otherwise a refusal.
     #[error("{0}")]
     MailboxClosed(String),
@@ -114,8 +114,8 @@ impl NetError {
     }
 
     /// The kind of failure it is, for what helps to be offered without reading its words.
-    pub fn failure(&self) -> mailcraft_model::FailureKind {
-        use mailcraft_model::FailureKind;
+    pub fn failure(&self) -> sammail_model::FailureKind {
+        use sammail_model::FailureKind;
         match self {
             NetError::Untrusted(shown) => FailureKind::UntrustedCertificate(shown.clone()),
             NetError::MailboxClosed(_) => FailureKind::MicrosoftImapClosed,
@@ -124,8 +124,8 @@ impl NetError {
     }
 
     /// An account's status after this error: its words and its kind.
-    pub fn status(&self) -> mailcraft_model::SyncStatus {
-        mailcraft_model::SyncStatus::Error { error: self.to_string(), kind: self.failure() }
+    pub fn status(&self) -> sammail_model::SyncStatus {
+        sammail_model::SyncStatus::Error { error: self.to_string(), kind: self.failure() }
     }
 }
 
@@ -151,7 +151,7 @@ fn hex_is_each_bytes_two_lowercase_digits() {
 
 /// The smart cards' PKCS #11 modules installed here, the likeliest first (S/MIME with a card).
 pub fn card_modules() -> Vec<String> {
-    mailcraft_keys::pkcs11::known_modules()
+    sammail_keys::pkcs11::known_modules()
 }
 
 /// The root certificates this computer trusts (DER): what a signed message's chain must reach

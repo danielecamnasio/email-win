@@ -28,7 +28,7 @@ fn an_outlook_signature_file_becomes_the_code() {
     let ctx = egui::Context::default();
     let folder = dir.join("Signatures");
     std::fs::create_dir_all(folder.join("Andr\u{e9} Moss_files")).unwrap();
-    let png = mailcraft_engine::sample::sample_png();
+    let png = sammail_engine::sample::sample_png();
     std::fs::write(folder.join("Andr\u{e9} Moss_files").join("image001.png"), &png).unwrap();
     std::fs::write(dir.join("secret.png"), &png).unwrap();
     let mut htm = b"<html xmlns:v=\"urn:schemas-microsoft-com:vml\"><head><meta http-equiv=Content-Type content=\"text/html; charset=windows-1252\">\
@@ -54,7 +54,7 @@ fn an_outlook_signature_file_becomes_the_code() {
 
     // To the formatted editor and back: the text and look, then the code again.
     let Some(Dialog::Signature(f)) = a.ui.dialog.as_mut() else { panic!() };
-    let code = mailcraft_engine::mime::code_with_pictures(f.code.as_deref().unwrap_or(""), &f.pictures);
+    let code = sammail_engine::mime::code_with_pictures(f.code.as_deref().unwrap_or(""), &f.pictures);
     a.run("account.setSignature", json!({"account": "sample", "signature": "", "code": code}));
     let config = a.session.default_signature("sample", false).unwrap();
     assert!(config.code.contains("data:image/png;base64,"), "kept with its picture");
@@ -306,11 +306,11 @@ fn the_drawn_signature_is_one_thing_in_the_text() {
         drawn_text(&ctx, a, size)
     };
     assert!(pieces(&mut a).iter().any(|d| d.text == "Show pictures"));
-    assert!(!a.session.take_jobs().iter().any(|j| matches!(j, mailcraft_engine::model::Job::FetchUrl { .. })));
+    assert!(!a.session.take_jobs().iter().any(|j| matches!(j, sammail_engine::model::Job::FetchUrl { .. })));
     a.run("compose.signaturePictures", json!({}));
     let jobs = a.session.take_jobs();
     assert!(
-        matches!(jobs.as_slice(), [mailcraft_engine::model::Job::FetchUrl { url }] if url == "https://studio.example/logo.png"),
+        matches!(jobs.as_slice(), [sammail_engine::model::Job::FetchUrl { url }] if url == "https://studio.example/logo.png"),
         "its one picture, asked for: {jobs:?}"
     );
     a.run("compose.discard", json!({}));

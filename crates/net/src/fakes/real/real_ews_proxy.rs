@@ -6,8 +6,8 @@
 //!
 //! ```text
 //! SSL_CERT_FILE=<the test authority, PEM> \
-//!   MAILCRAFT_REAL_EWS_PROXY="https://127.0.0.1:38543/EWS/Exchange.asmx <password> CORP\\ann=ann@gro.test [CORP\\bob=bob@gro.test]" \
-//!   cargo test -p mailcraft-net real_ews_ntlm_behind -- --ignored --nocapture --test-threads 1
+//!   SAMMAIL_REAL_EWS_PROXY="https://127.0.0.1:38543/EWS/Exchange.asmx <password> CORP\\ann=ann@gro.test [CORP\\bob=bob@gro.test]" \
+//!   cargo test -p sammail-net real_ews_ntlm_behind -- --ignored --nocapture --test-threads 1
 //! ```
 //!
 //! With a second user, a second account of the same server's runs beside the first, and each is
@@ -19,15 +19,15 @@
 
 use std::time::{Duration, Instant};
 
-use mailcraft_model::job::Secret;
-use mailcraft_model::{AccountConfig, Event, Job, SyncStatus};
+use sammail_model::job::Secret;
+use sammail_model::{AccountConfig, Event, Job, SyncStatus};
 
 use crate::worker::{MemoryCredentials, Pool};
 
 /// The server, the password, and each account's sign-in name and address from the environment,
 /// or `None` (the test is skipped).
 fn server() -> Option<(String, String, Vec<(String, String)>)> {
-    let v = std::env::var("MAILCRAFT_REAL_EWS_PROXY").ok()?;
+    let v = std::env::var("SAMMAIL_REAL_EWS_PROXY").ok()?;
     let mut p = v.split_whitespace().map(str::to_string);
     let (url, password) = (p.next()?, p.next()?);
     let users: Vec<(String, String)> = p.filter_map(|u| u.split_once('=').map(|(n, e)| (n.to_string(), e.to_string()))).collect();
@@ -39,10 +39,10 @@ fn server() -> Option<(String, String, Vec<(String, String)>)> {
 /// colleague's photo. Never asked for its password, every part signed in, and each account's
 /// mail its own.
 #[test]
-#[ignore = "needs the EWS NTLM server behind Envoy in MAILCRAFT_REAL_EWS_PROXY"]
+#[ignore = "needs the EWS NTLM server behind Envoy in SAMMAIL_REAL_EWS_PROXY"]
 fn real_ews_ntlm_behind_a_pooling_proxy() {
     let Some((url, password, users)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS_PROXY not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS_PROXY not set: skipped");
         return;
     };
     let ids: Vec<String> = (1..=users.len()).map(|n| format!("p{n}")).collect();
@@ -110,10 +110,10 @@ fn real_ews_ntlm_behind_a_pooling_proxy() {
 /// A password that is really wrong is said so, once, behind the same proxy: the account asks for
 /// it and tries no more.
 #[test]
-#[ignore = "needs the EWS NTLM server behind Envoy in MAILCRAFT_REAL_EWS_PROXY"]
+#[ignore = "needs the EWS NTLM server behind Envoy in SAMMAIL_REAL_EWS_PROXY"]
 fn real_ews_ntlm_behind_a_proxy_wrong_password() {
     let Some((url, _, users)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS_PROXY not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS_PROXY not set: skipped");
         return;
     };
     let (user, email) = users[0].clone();
@@ -134,10 +134,10 @@ fn real_ews_ntlm_behind_a_proxy_wrong_password() {
 /// connections and a second copy of it do: every request answered, none taken for a refused
 /// password.
 #[test]
-#[ignore = "needs the EWS NTLM server behind Envoy in MAILCRAFT_REAL_EWS_PROXY"]
+#[ignore = "needs the EWS NTLM server behind Envoy in SAMMAIL_REAL_EWS_PROXY"]
 fn real_ews_ntlm_behind_a_proxy_connections_side_by_side() {
     let Some((url, password, users)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS_PROXY not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS_PROXY not set: skipped");
         return;
     };
     let (user, email) = users[0].clone();
@@ -172,17 +172,17 @@ fn real_ews_ntlm_behind_a_proxy_connections_side_by_side() {
 ///
 /// ```text
 /// SSL_CERT_FILE=<the test authority, PEM> \
-///   MAILCRAFT_REAL_EWS_SPLIT="https://127.0.0.1:38543/EWS/Exchange.asmx CORP\\riley pw" \
-///   cargo test -p mailcraft-net real_ews_ntlm_behind_a_proxy_that_splits -- --ignored --nocapture
+///   SAMMAIL_REAL_EWS_SPLIT="https://127.0.0.1:38543/EWS/Exchange.asmx CORP\\riley pw" \
+///   cargo test -p sammail-net real_ews_ntlm_behind_a_proxy_that_splits -- --ignored --nocapture
 /// ```
 #[test]
-#[ignore = "needs the EWS NTLM servers behind Envoy, split, in MAILCRAFT_REAL_EWS_SPLIT"]
+#[ignore = "needs the EWS NTLM servers behind Envoy, split, in SAMMAIL_REAL_EWS_SPLIT"]
 fn real_ews_ntlm_behind_a_proxy_that_splits_the_sign_in() {
-    let Some((url, user, password)) = std::env::var("MAILCRAFT_REAL_EWS_SPLIT").ok().and_then(|v| {
+    let Some((url, user, password)) = std::env::var("SAMMAIL_REAL_EWS_SPLIT").ok().and_then(|v| {
         let mut p = v.split_whitespace().map(str::to_string);
         Some((p.next()?, p.next()?, p.next()?))
     }) else {
-        eprintln!("MAILCRAFT_REAL_EWS_SPLIT not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS_SPLIT not set: skipped");
         return;
     };
     let mut pool = Pool::new(crate::fake::store("real-ews-split"), std::sync::Arc::new(MemoryCredentials::default()));

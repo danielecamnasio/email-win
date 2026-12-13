@@ -2,7 +2,7 @@
 //! checks first, adds or saves once they pass, says what failed under its field, offers to go on
 //! anyway only where the settings may be right, and asks about a server's own certificate there.
 
-use mailcraft_engine::model::{Checked, CheckedAt, UntrustedCertificate};
+use sammail_engine::model::{Checked, CheckedAt, UntrustedCertificate};
 
 use super::*;
 
@@ -43,7 +43,7 @@ fn failed(at: CheckedAt, error: &str) -> Checked {
     Checked::Failed { error: error.into(), at, certificate: None }
 }
 
-fn added(a: &crate::MailApp) -> Option<mailcraft_engine::model::AccountConfig> {
+fn added(a: &crate::MailApp) -> Option<sammail_engine::model::AccountConfig> {
     a.session.accounts.iter().find(|x| x.config.email == "zoe@studio.example").map(|x| x.config.clone())
 }
 
@@ -174,7 +174,7 @@ fn changed_servers_are_checked_before_they_are_saved() {
 /// checks again, and the account is added with them and nothing trusted.
 #[test]
 fn a_certificate_for_other_names_offers_the_mail_service_s_server_first() {
-    use mailcraft_engine::model::{Job, Security, ServerConfig};
+    use sammail_engine::model::{Job, Security, ServerConfig};
     let (mut a, _) = app("check-other-names");
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
@@ -222,7 +222,7 @@ fn a_certificate_for_other_names_offers_the_mail_service_s_server_first() {
 /// the mail service's own put in when that's chosen, and saved once they pass.
 #[test]
 fn saving_offers_the_mail_service_s_server_for_a_certificate_for_other_names() {
-    use mailcraft_engine::model::{Job, Security, ServerConfig};
+    use sammail_engine::model::{Job, Security, ServerConfig};
     let (mut a, _) = app("check-save-other-names");
     // The window scrolls to the offer at once.
     a.session.prefs.animations = false;

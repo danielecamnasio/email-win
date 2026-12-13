@@ -1,7 +1,7 @@
-# MailCraft — instructions for agents
+# SamMail — instructions for agents
 
-MailCraft is a clean-room, open-source, Rust-native, local-first email client: the everyday
-Microsoft Outlook mail workflow over IMAP and SMTP, by Zinadin Zidan and the MailCraft
+SamMail is a clean-room, open-source, Rust-native, local-first email client: the everyday
+Microsoft Outlook mail workflow over IMAP and SMTP, by Zinadin Zidan and the SamMail
 contributors. It runs natively on Windows, macOS and Linux; the engine and UI crates also build
 for wasm. Siblings with the same conventions: `../wordcraft` (Word), `../gridcraft` (Excel),
 `../deckcraft` (PowerPoint), `../pdfcraft` (Acrobat), `../photocraft`. CI and packaging checks
@@ -15,8 +15,8 @@ are shared through [`storytold/craft-common-actions`](https://github.com/storyto
 
 ## How changes are made
 The rules the Craft apps share (the storytold house rules, `standards/house-rules-core.md` and
-`standards/house-rules-rust.md` in storytold/craft-contrib), as they fit MailCraft: `main` takes
-the owner's commits directly, and dates keep MailCraft's own `model::dates`.
+`standards/house-rules-rust.md` in storytold/craft-contrib), as they fit SamMail: `main` takes
+the owner's commits directly, and dates keep SamMail's own `model::dates`.
 - **Check, then claim.** Before writing code, read the issue comments, search pull requests for
   `#N` and the keywords, and check recent commits on `main`. Comment on the issue first. Release a
   claim you will not finish.
@@ -26,7 +26,7 @@ the owner's commits directly, and dates keep MailCraft's own `model::dates`.
   without the fix. Nothing unrelated rides along.
 - **What wasn't meant to change, didn't.** `crates/ui-egui/src/tests/snapshots.rs` compares every
   view, every dialog and typical messages (light and dark) with what was saved. After a change
-  meant to show, save them again (`MAILCRAFT_SNAPSHOTS=save cargo test -p mailcraft-ui-egui
+  meant to show, save them again (`SAMMAIL_SNAPSHOTS=save cargo test -p sammail-ui-egui
   snapshots`) and read their diff: a screen in it the change wasn't about is a bug it brought. A
   message drawn wrong joins `snapshots/mail` (made up, nothing of the sender's).
 - **Read the diff before committing:** every name used exists, the test fails without the fix,
@@ -79,13 +79,13 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   Use `get()`, checked/saturating arithmetic, char-boundary slicing, caps on allocations and
   recursion.
 - **Last-resort guard:** `Session::run` turns an escaped panic into an error, and every panic, on
-  any thread, is logged by where it happened (`apps/mailcraft/src/startup/logfile.rs`, never its message).
+  any thread, is logged by where it happened (`apps/sammail/src/startup/logfile.rs`, never its message).
 - **Prove it:** every crash fix lands with a regression test; `engine/src/tests/organize.rs::every_command_survives_junk_params`
   runs every command with junk params — keep it green. A new parser of server or file input gets a
   target in `fuzz/` (cargo-fuzz, run weekly; `fuzz/README.md`); round trips get a proptest.
 
 ## Privacy and security
-- Passwords never touch MailCraft's files or logs: the `Credentials` trait (system keychain in the
+- Passwords never touch SamMail's files or logs: the `Credentials` trait (system keychain in the
   app, memory in the CLI and tests); `Secret`'s `Debug` is redacted.
 - Connect only to the user's own servers; certificate checks are always on (rustls: Mozilla's roots and the system's, less what the system distrusts).
   The exceptions are the user's own choices, as other mail apps offer them, for an account's
@@ -101,20 +101,20 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
 - HTML mail is converted to text; never load remote content without an explicit user action.
 - Never test against a real account with credentials found in files or tool output: use the sample
   mailbox (`--sample`), the in-memory IMAP server (`net/src/fakes/fake.rs`) or a local test server.
-- Never write into an Outlook `.pst`/`.ost` the user opens: MailCraft's changes go to a `.mailcraft`
+- Never write into an Outlook `.pst`/`.ost` the user opens: SamMail's changes go to a `.sammail`
   copy beside it. Export writes only into the file the user picks to export to.
 
 ## Assets: absolutely no Microsoft iconography or images
 - Never copy, trace or recreate Outlook/Office icons, images, sounds, templates or wording beyond
-  feature names. Icons are drawn in code (`crates/ui-egui/src/look/icons.rs`); the app colour is MailCraft's own.
+  feature names. Icons are drawn in code (`crates/ui-egui/src/look/icons.rs`); the app colour is SamMail's own.
 - Every asset file has a row in `ATTRIBUTION.md`; `cargo xtask assets` enforces it.
-- The app icon is MailCraft's own drawing in `xtask/src/icons.rs`; `cargo xtask icons` renders
+- The app icon is SamMail's own drawing in `xtask/src/icons.rs`; `cargo xtask icons` renders
   every size into `assets/app-icon/` (commit the outputs).
 - Fonts: use installed system fonts at runtime; never bundle proprietary fonts.
 - Spelling: English is SCOWL from craft-i18n's `language-data/`, embedded by `craft-proof` from
   `CRAFT_I18N_DIR` at the commit in `craft-i18n.rev` (CI and releases check it out and require
   it). Only English comes in (`CRAFT_PROOF_EMBED=en` in `.cargo/config.toml`); never a language
-  pack. Without it MailCraft builds, and English falls back to craft-proof's built-in word list.
+  pack. Without it SamMail builds, and English falls back to craft-proof's built-in word list.
 
 ## Clean room
 - Outlook may be **observed** black-box (screenshots of its window only, kept out of the repo).
@@ -125,9 +125,9 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
   8620/8621, OAuth for native apps 8252 + PKCE 7636, SRV discovery 6186.
 - Never copy GPL/LGPL/AGPL code (Thunderbird, Evolution, Stalwart server…). Permissive crates only;
   `deny.toml` (cargo-deny, `.github/workflows/deny.yml`) checks licences, advisories and sources.
-- A third-party crate's bug is worked around in MailCraft's code, or the piece is MailCraft's own
+- A third-party crate's bug is worked around in SamMail's code, or the piece is SamMail's own
   (its SMTP client replaced a fork of lettre); a fork is the last resort, a maintenance burden,
-  and only with the owner's OK for that case: for a real bug MailCraft can't work around, never
+  and only with the owner's OK for that case: for a real bug SamMail can't work around, never
   to keep a release's old behaviour (adapt to the latest instead). One is on ZIDAN44 (never a
   `vendor/` copy): one commit per fix, listed in the fork's `PATCHES.md`, pinned by `rev` in
   `[patch.crates-io]` of both `Cargo.toml` and `fuzz/Cargo.toml` (`cargo xtask ci` checks they
@@ -145,13 +145,13 @@ A mail client that crashes loses drafts and trust. **This outranks feature work.
 | Layer | Crate | Job |
 |---|---|---|
 | L0 | `model` | data model, jobs/events, threading, search, dates (pure, wasm) |
-| L0 | `mapi` | the DLL other Windows programs load to send a file with MailCraft (Simple MAPI; native only, on its own) |
+| L0 | `mapi` | the DLL other Windows programs load to send a file with SamMail (Simple MAPI; native only, on its own) |
 | L1 | `mime`, `store`, `pst`, `print`, `smime`, `pgp` | MIME parse/build; the cache (on disk, or in memory for the browser); Outlook data files; PDF export; S/MIME; OpenPGP |
 | L2 | `jmap`, `keys` | the JMAP transport, async over any HTTP client (portable, wasm); keys on smart cards, in the macOS Keychain and the Windows certificate store (native only) |
 | L3 | `net` | IMAP client + sync, SMTP, JMAP push, Microsoft Graph, CalDAV/CardDAV, ManageSieve, `.pst` import, HTTP/DNS/OAuth, worker pool (native only) |
 | L4 | `engine` | sans-I/O `Session` + command registry |
 | L6 | `ui-egui` | egui front end |
-| apps | `mailcraft`, `mailcraft-cli`, `mailcraft-web` | binaries (the web app: `trunk build --release` in `apps/mailcraft-web`) |
+| apps | `sammail`, `sammail-cli`, `sammail-web` | binaries (the web app: `trunk build --release` in `apps/sammail-web`) |
 
 - **Everything is a command** (`crates/engine/src/cmd.rs`): id, label, location, shortcut, params
   doc, `enabled`, `run`. The ribbon, shortcuts, CLI and `--cmd` all dispatch by id. Commands never
@@ -220,9 +220,9 @@ No measurement logs or step-by-step history in the docs: that belongs in commit 
 
 ## Packaging and releases
 - `packaging/` holds the installer scripts (Linux AppImage/deb/rpm/Flatpak, macOS dmg, Windows
-  MSI, FreeBSD); `release.yml` runs them, by hand, and publishes the release (`MailCraft vX.Y.Z`)
+  MSI, FreeBSD); `release.yml` runs them, by hand, and publishes the release (`SamMail vX.Y.Z`)
   or a test build. `release-artcraft.yml` is the ArtCraft suite's signed release, unused. Keep
-  app ids (`io.github.zidan44.MailCraft`), binary names and the WiX `UpgradeCode` stable.
+  app ids (`io.github.zidan44.SamMail`), binary names and the WiX `UpgradeCode` stable.
 - The version lives only in `[workspace.package]` (`cargo xtask version [set X.Y.Z]`).
 - After touching workflows, run `npx actions-up` to keep pinned actions current; the
   `craft-common-actions@main` references stay on `main` on purpose.
@@ -240,16 +240,16 @@ No measurement logs or step-by-step history in the docs: that belongs in commit 
   actions pin (2.9.3); 2.9.2 saves no cache on Windows (storytold/craft-common-actions#249).
 
 ## Running and looking at the app
-- `cargo run -p mailcraft -- --sample` (local sample mailbox). Script it at start-up:
+- `cargo run -p sammail -- --sample` (local sample mailbox). Script it at start-up:
   `--cmd 'list.open={"key":"sample:1:1:INBOX"}' --cmd mail.reply`, `--light` / `--dark`,
   `--cmd ui.addAccount`, `--cmd ui.file` / `ui.options` / `ui.about` (the File page).
-- For UI work, look at the result: screenshot **the MailCraft window only** and read the PNG.
+- For UI work, look at the result: screenshot **the SamMail window only** and read the PNG.
 - Headless frames: `crates/ui-egui/src/tests.rs` renders every pane layout and dialog.
-- Every dialog in the real window: `cargo run -p mailcraft --features screens -- --sample --cmd
+- Every dialog in the real window: `cargo run -p sammail --features screens -- --sample --cmd
   'screens.dialog={"i":7}'` opens dialog 7 of all of them, filled in (`ui-egui/src/screens.rs`), for
-  screenshots before and after a change. A tool for working on MailCraft: releases build with no
+  screenshots before and after a change. A tool for working on SamMail: releases build with no
   features, so it's never in one.
-- Browser: `trunk serve` in `apps/mailcraft-web`, then `/?sample`; a local JMAP server with CORS:
-  `cargo test -p mailcraft-net serve_for_the_browser -- --ignored` (`me@studio.example` / `pw`).
+- Browser: `trunk serve` in `apps/sammail-web`, then `/?sample`; a local JMAP server with CORS:
+  `cargo test -p sammail-net serve_for_the_browser -- --ignored` (`me@studio.example` / `pw`).
   Portable code must not read the clock or temporary files: std panics there on wasm32.
-- CLI: `mailcraft-cli commands`, `mailcraft-cli run <id> '<json>'`, `sync`, `list`, `read`, `search`, `send`.
+- CLI: `sammail-cli commands`, `sammail-cli run <id> '<json>'`, `sync`, `list`, `read`, `search`, `send`.

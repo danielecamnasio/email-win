@@ -91,7 +91,7 @@ impl Run<'_> {
         }
         let etag = (!master.href.is_empty()).then_some(master.etag.as_str());
         // A new meeting the calendar may have already: SOGo puts a meeting in the calendar of
-        // each of its users invited itself, under the organizer's item name (MailCraft's names
+        // each of its users invited itself, under the organizer's item name (SamMail's names
         // it by its uid too), before the invitation's mail is taken in here; and it stores a new
         // item over one of the same name, though asked not to (If-None-Match). Looked for first.
         let found = match master.href.is_empty() && master.event.organizer.is_some() {
@@ -164,7 +164,7 @@ impl Run<'_> {
                 // A new one the calendar has already, under another name (409, "Event UID
                 // already in use"), or under this one (412 to `If-None-Match`, issue #447: a
                 // meeting a server put in the calendar of a guest who's one of its users, under
-                // the name MailCraft gives it, and that wasn't found by its uid; each sync said
+                // the name SamMail gives it, and that wasn't found by its uid; each sync said
                 // "changed on the server meanwhile", and the answer never got there): the same.
                 Ok(Err(r @ (Refused::UidTaken | Refused::Changed))) if master.href.is_empty() => {
                     let found = match r {
@@ -308,11 +308,11 @@ impl Run<'_> {
 pub(super) enum Role {
     /// The server doesn't schedule: nothing is said.
     Plain,
-    /// The user's own meeting on a server that schedules: MailCraft does
+    /// The user's own meeting on a server that schedules: SamMail does
     /// (`SCHEDULE-AGENT=CLIENT`).
     Organizer,
-    /// The user's own copy of someone else's meeting, put on the server by MailCraft (the server
-    /// never had it): MailCraft answers, and the copy is marked as such.
+    /// The user's own copy of someone else's meeting, put on the server by SamMail (the server
+    /// never had it): SamMail answers, and the copy is marked as such.
     GuestCopy,
     /// Anything else as it is: a meeting the server put in the calendar is answered there, and
     /// the server takes the answer on.
@@ -356,7 +356,7 @@ fn answered(at: &Where, parts: &[&StoredEvent]) -> bool {
 }
 
 /// The calendar's own item with this uid: its address, etag, newest `SEQUENCE` and events.
-fn the_servers(dav: &Dav, calendar: &str, uid: &str, local: mailcraft_model::zone::Zone) -> Result<Option<(String, String, u32, Vec<CalEvent>)>> {
+fn the_servers(dav: &Dav, calendar: &str, uid: &str, local: sammail_model::zone::Zone) -> Result<Option<(String, String, u32, Vec<CalEvent>)>> {
     let found = dav.find_uid(calendar, uid)?;
     holding(dav, calendar, &found, uid, local)
 }
@@ -368,7 +368,7 @@ fn holding(
     calendar: &str,
     hrefs: &[String],
     uid: &str,
-    local: mailcraft_model::zone::Zone,
+    local: sammail_model::zone::Zone,
 ) -> Result<Option<(String, String, u32, Vec<CalEvent>)>> {
     // As the server stores it: a uid kept here as its sender wrote it has what a server leaves out.
     let stored = ical::stored_uid(uid);

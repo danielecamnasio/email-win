@@ -81,7 +81,7 @@ impl MailApp {
                     ui.label(
                         RichText::new(tf!(
                             "Only the first {shown} of {size} are shown. Save as email (.eml) keeps all of it.",
-                            shown = widgets::human_size(mailcraft_engine::SOURCE_SHOWN.min(v.size)),
+                            shown = widgets::human_size(sammail_engine::SOURCE_SHOWN.min(v.size)),
                             size = widgets::human_size(v.size)
                         ))
                         .color(t.dim)
@@ -105,7 +105,7 @@ pub(crate) fn source_viewport(key: &MessageKey) -> egui::ViewportId {
     egui::ViewportId::from_hash_of(("source-window", key.to_id()))
 }
 /// The source's lines (or its header's), only those in view laid out (which, returned).
-pub(crate) fn source_text(ui: &mut Ui, t: &Tokens, v: &mailcraft_engine::SourceView, header_only: bool) -> std::ops::Range<usize> {
+pub(crate) fn source_text(ui: &mut Ui, t: &Tokens, v: &sammail_engine::SourceView, header_only: bool) -> std::ops::Range<usize> {
     if let Some(e) = &v.error {
         ui.label(RichText::new(tf!("The source couldn't be downloaded: {error}", error = e)).color(t.danger));
         return 0..0;

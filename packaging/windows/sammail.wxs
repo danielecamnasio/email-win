@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SamMail MSI (WiX Toolset v5: `dotnet tool install -g wix`). Built by package.ps1:
+
+    wix build sammail.wxs setup-ui.wxs -arch x64 -d Version=1.2.3 -d DisplayVersion=1.2.3-rc.1 -d BinDir=... -d IconPath=... -o out.msi
+
+  Per-machine install into Program Files, a Start Menu shortcut, and sammail.exe on the App
+  Paths list (so Win+R `sammail` starts it), SamMail offered as the mail app and for .eml,
+  .msg, .ics and .vcf files (SamMailDefaultApp, below), Send to > SamMail for files
+  (SamMailSendTo), and the DLL Word, Excel and other programs load to send files with SamMail
+  (SamMailMapi), once the user chooses it in SamMail's options.
+
+  UpgradeCode is fixed for SamMail forever (playbook §6); never change it.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="SamMail"
+      Manufacturer="Zinadin Zidan"
+      Version="$(var.Version)"
+      UpgradeCode="F1EC42C6-A525-406B-878C-789DC52E1958"
+      Scope="perMachine"
+      Compressed="yes"
+      Language="1033">
+    <SummaryInformation Description="SamMail email" Manufacturer="Zinadin Zidan" />
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+        DowngradeErrorMessage="A newer version of SamMail is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Windows 10 or later: the Rust standard library has needed it since 1.78 (on Windows 7 and
+         8 the app fails at launch: "The procedure entry point ProcessPrng could not be located in
+         bcryptprimitives.dll"), and SamMail draws with DirectX 12. The installer says so rather
+         than installing an app that can't start. `CurrentMajorVersionNumber` exists only from
+         Windows 10 on, in the 32- and 64-bit registry views alike; MSI's own VersionNT has
+         reported both 603 and 1000 there (as PhotoCraft found). `Installed` keeps repair and
+         uninstall working on any Windows. -->
+    <Property Id="WINDOWS10ORLATER" Secure="yes">
+      <RegistrySearch Id="WindowsMajorVersion" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+          Name="CurrentMajorVersionNumber" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR WINDOWS10ORLATER" Message="SamMail needs Windows 10 or later." />
+    <!-- The package writes HKLM and installs into Program Files: a per-user install
+         (`msiexec /i … ALLUSERS=""`) is refused before anything is written; maintenance of the
+         installed product goes on (as Craft Anything's installer does). -->
+    <Launch Condition="Installed OR ALLUSERS = 1"
+        Message="SamMail is installed for everyone on this computer: run its installer as an administrator, without ALLUSERS set otherwise." />
+
+    <Icon Id="SamMailIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="SamMailIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/danielecamnasio/sammail" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/danielecamnasio/sammail/releases" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/danielecamnasio/sammail/issues" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="SamMail" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="SendToFolder" />
+    <!-- Where %CommonProgramFiles% is for 32-bit programs, and for 64-bit ones. -->
+    <StandardDirectory Id="CommonFilesFolder">
+      <Directory Id="MapiFolder32" Name="SamMail" />
+    </StandardDirectory>
+    <?if $(sys.BUILDARCH) != x86 ?>
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="MapiFolder64" Name="SamMail" />
+    </StandardDirectory>
+    <?endif?>
+
+    <!-- Word or Excel keeps the DLL (SamMailMapi) loaded until it's closed. An update then must
+         not close it, with whatever is being written in it, as Windows Installer does by itself
+         in a silent or passive one (Restart Manager; its `DisableShutdown` closed them too, tried
+         on Windows Server 2025): with it off, the loaded file is moved aside and goes at the next
+         restart, which is never asked for. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <Property Id="REBOOT" Value="ReallySuppress" />
+
+    <Feature Id="Main" Title="SamMail" Level="1">
+      <ComponentGroupRef Id="SamMailFiles" />
+    </Feature>
+
+    <!-- The setup window (setup-ui.wxs), naming the version in full: Version above is numeric,
+         so it drops a pre-release's tag. -->
+    <UIRef Id="SamMailSetup" />
+    <Property Id="SamMailVersion" Value="$(var.DisplayVersion)" />
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="SamMailFiles" Directory="INSTALLFOLDER">
+      <Component Id="SamMailApp" Guid="91B16AB2-5D6F-482D-B2D4-9886A392A893">
+        <File Id="SamMailExe" Source="$(var.BinDir)\sammail.exe" KeyPath="yes">
+          <!-- No Icon here: the shortcut shows the icon embedded in sammail.exe (build.rs). An
+               MSI Icon is cached under %APPDATA%\Microsoft\Installer\{ProductCode}\, and every
+               update is a major upgrade with a new ProductCode that deletes the old folder; a
+               taskbar pin is a copy of this shortcut the update never touches, so it pointed at the
+               deleted file and lost its icon (DeckCraft found this). Not advertised, so it targets
+               the exe, whose path survives updates. The Icon above stays for ARPPRODUCTICON. -->
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="SamMail"
+              Description="SamMail email" WorkingDirectory="INSTALLFOLDER" Advertise="no">
+            <!-- The app id SamMail's notifications are shown under (apps/sammail/src/platform/toast.rs). -->
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="io.github.zidan44.SamMail" />
+          </Shortcut>
+        </File>
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\sammail.exe" Value="[#SamMailExe]" Type="string" />
+      </Component>
+
+      <!-- Lets Windows offer SamMail as a mail program. Nothing here makes it the default:
+           the Capabilities key puts it on the list in Settings > Apps > Default apps (under Email
+           and the .eml, .ics and .vcf types) for the user to choose, and each extension's
+           OpenWithProgids entry adds it to Explorer's "Open with" menu. A link or a file path is
+           passed as the one argument (apps/sammail/src/startup/args.rs). Uninstalling removes it all. -->
+      <Component Id="SamMailDefaultApp" Guid="B74ACD47-7B2E-4DEA-8113-42A3B3D00FDE">
+        <RegistryKey Root="HKLM" Key="Software\RegisteredApplications">
+          <RegistryValue Name="SamMail" Type="string" Value="Software\SamMail\Capabilities" KeyPath="yes" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\SamMail\Capabilities">
+          <RegistryValue Name="ApplicationName" Type="string" Value="SamMail" />
+          <RegistryValue Name="ApplicationDescription" Type="string" Value="Local-first email client for IMAP and SMTP accounts, with calendar invitations and contact cards." />
+          <RegistryValue Name="ApplicationIcon" Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          <RegistryKey Key="URLAssociations">
+            <RegistryValue Name="mailto" Type="string" Value="SamMail.mailto" />
+          </RegistryKey>
+          <RegistryKey Key="FileAssociations">
+            <RegistryValue Name=".eml" Type="string" Value="SamMail.eml" />
+            <RegistryValue Name=".msg" Type="string" Value="SamMail.msg" />
+            <RegistryValue Name=".ics" Type="string" Value="SamMail.ics" />
+            <RegistryValue Name=".vcf" Type="string" Value="SamMail.vcf" />
+          </RegistryKey>
+        </RegistryKey>
+
+        <!-- The program entry itself: its display name, its open command, the types it accepts. -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\Applications\sammail.exe">
+          <RegistryValue Name="FriendlyAppName" Type="string" Value="SamMail" />
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+          <RegistryKey Key="SupportedTypes">
+            <RegistryValue Name=".eml" Type="string" Value="" />
+            <RegistryValue Name=".msg" Type="string" Value="" />
+            <RegistryValue Name=".ics" Type="string" Value="" />
+            <RegistryValue Name=".vcf" Type="string" Value="" />
+          </RegistryKey>
+        </RegistryKey>
+
+        <!-- mailto: links -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\SamMail.mailto">
+          <RegistryValue Type="string" Value="URL:mailto (SamMail)" />
+          <RegistryValue Name="URL Protocol" Type="string" Value="" />
+          <RegistryValue Name="FriendlyTypeName" Type="string" Value="Email address link (SamMail)" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+
+        <!-- sammail: links, which SamMail's notifications carry: one clicked in the notification
+             centre starts SamMail with it, which hands it to the SamMail running (#273,
+             apps/sammail/src/platform/toast/link.rs). -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\sammail">
+          <RegistryValue Type="string" Value="URL:SamMail" />
+          <RegistryValue Name="URL Protocol" Type="string" Value="" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+
+        <!-- .eml -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\SamMail.eml">
+          <RegistryValue Type="string" Value="Saved email message" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\Classes\.eml\OpenWithProgids">
+          <RegistryValue Name="SamMail.eml" Type="string" Value="" />
+        </RegistryKey>
+
+        <!-- .msg (Outlook's saved message): offered under Open with, never taken from Outlook. -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\SamMail.msg">
+          <RegistryValue Type="string" Value="Outlook message file" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\Classes\.msg\OpenWithProgids">
+          <RegistryValue Name="SamMail.msg" Type="string" Value="" />
+        </RegistryKey>
+
+        <!-- .ics -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\SamMail.ics">
+          <RegistryValue Type="string" Value="iCalendar events" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\Classes\.ics\OpenWithProgids">
+          <RegistryValue Name="SamMail.ics" Type="string" Value="" />
+        </RegistryKey>
+
+        <!-- .vcf -->
+        <RegistryKey Root="HKLM" Key="Software\Classes\SamMail.vcf">
+          <RegistryValue Type="string" Value="vCard contacts" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[#SamMailExe]&quot; --open &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\Classes\.vcf\OpenWithProgids">
+          <RegistryValue Name="SamMail.vcf" Type="string" Value="" />
+        </RegistryKey>
+      </Component>
+
+      <!-- Send to > SamMail in Explorer's menu for files (issue #96): a new message with them
+           attached. Explorer starts the shortcut's target with its argument and then the files'
+           paths, all of them in one start; SamMail reads everything after that argument as a
+           file and nothing else (apps/sammail/src/startup/args.rs). Windows has a Send to
+           folder for each user and none for all of them, so this is the one of whoever installs
+           or updates SamMail, and the component's key is in that user's registry. -->
+      <Component Id="SamMailSendTo" Directory="SendToFolder" Guid="DDAAABBB-DF7B-4CF7-9DF3-4C80516F1DC1">
+        <Shortcut Id="SendToShortcut" Name="SamMail" Description="Attach to a new message in SamMail"
+            Target="[#SamMailExe]" Arguments="--attach" WorkingDirectory="INSTALLFOLDER" Advertise="no" />
+        <RegistryValue Root="HKCU" Key="Software\SamMail" Name="SendTo" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <!-- Sending a file from Word, Excel and other programs (issue #409, Simple MAPI): they load
+           the DLL named here (crates/mapi), which starts Program with the file. The key is one for
+           32- and 64-bit programs alike, so the path is through %CommonProgramFiles%, which each
+           kind reads as its own folder. SamMail is only put on the list: the key's own value,
+           the mail app used, is left as it is, and SamMail's options set the user's. -->
+      <Component Id="SamMailMapi" Guid="0B6C7A43-5B0E-4C39-9E57-2E1D0F6A8C14">
+        <RegistryKey Root="HKLM" Key="Software\Clients\Mail\SamMail">
+          <RegistryValue Type="string" Value="SamMail" KeyPath="yes" />
+          <RegistryValue Name="DLLPath" Type="expandable" Value="%CommonProgramFiles%\SamMail\sammail_mapi.dll" />
+          <RegistryValue Name="Program" Type="string" Value="[#SamMailExe]" />
+        </RegistryKey>
+      </Component>
+      <Component Id="SamMailMapi32" Directory="MapiFolder32" Guid="5D0B1F0E-93C6-4B7B-8F0A-6C2B7E94D135" Bitness="always32">
+        <File Id="SamMailMapi32Dll" Source="$(var.BinDir)\mapi32\sammail_mapi.dll" KeyPath="yes" />
+      </Component>
+      <?if $(sys.BUILDARCH) != x86 ?>
+      <Component Id="SamMailMapi64" Directory="MapiFolder64" Guid="E2A9C5D7-1F64-4E0B-A3B8-7D50C6F1928E" Bitness="always64">
+        <File Id="SamMailMapi64Dll" Source="$(var.BinDir)\mapi64\sammail_mapi.dll" KeyPath="yes" />
+      </Component>
+      <?endif?>
+
+      <Component Id="SamMailCli">
+        <File Id="SamMailCliExe" Source="$(var.BinDir)\sammail-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

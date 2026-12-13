@@ -2,8 +2,8 @@
 //! own, some taken off and others added, or its own again. Each change shows at once (a setting,
 //! with no Save); what was taken off, or the set before Reset, comes back with Undo.
 
-use mailcraft_engine::Module;
-use mailcraft_engine::toolbar::{TOOLBAR_MODULES, ToolbarItem, toolbar_code, toolbar_items, toolbar_shown};
+use sammail_engine::Module;
+use sammail_engine::toolbar::{TOOLBAR_MODULES, ToolbarItem, toolbar_code, toolbar_items, toolbar_shown};
 
 use super::*;
 

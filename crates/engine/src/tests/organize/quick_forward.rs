@@ -13,9 +13,9 @@ fn a_quick_step_forwards_each_message_then_moves_it() {
         &[("INBOX", FolderRole::Inbox), ("Archive", FolderRole::Archive)],
     );
     s.take_jobs();
-    let key = |uid| mailcraft_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 9, uid };
-    let mail = |uid, subject: &str| mailcraft_model::Summary { key: key(uid), subject: subject.into(), date: NOW - 60, ..Default::default() }.into();
-    let st = mailcraft_store::FolderState {
+    let key = |uid| sammail_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 9, uid };
+    let mail = |uid, subject: &str| sammail_model::Summary { key: key(uid), subject: subject.into(), date: NOW - 60, ..Default::default() }.into();
+    let st = sammail_store::FolderState {
         validity: 9,
         uid_next: 3,
         highest_modseq: 0,
@@ -142,11 +142,11 @@ fn a_forwarding_quick_step_is_checked_before_anything_goes() {
     );
     s.take_jobs();
     let n = crate::session::quick_steps::FORWARD_MAX + 1;
-    let key = |uid| mailcraft_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 9, uid };
+    let key = |uid| sammail_model::MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 9, uid };
     let messages = (1..=n as u32)
-        .map(|uid| mailcraft_model::Summary { key: key(uid), subject: format!("Note {uid}"), date: NOW - 60, ..Default::default() }.into())
+        .map(|uid| sammail_model::Summary { key: key(uid), subject: format!("Note {uid}"), date: NOW - 60, ..Default::default() }.into())
         .collect();
-    let st = mailcraft_store::FolderState { validity: 9, uid_next: n as u32 + 1, highest_modseq: 0, messages, window: 0 };
+    let st = sammail_store::FolderState { validity: 9, uid_next: n as u32 + 1, highest_modseq: 0, messages, window: 0 };
     let store = s.store.clone().unwrap();
     store.save_folder(&id, "INBOX", &st).unwrap();
     s.apply(Event::FolderChanged { account: id.clone(), folder: "INBOX".into() });
@@ -163,7 +163,7 @@ fn a_forwarding_quick_step_is_checked_before_anything_goes() {
     // A move to a folder the account no longer has: refused before anything is forwarded.
     s.run("quickStep.edit", &json!({"name": "Pass on", "actions": [{"do": "moveToRole", "value": "archive"}]})).unwrap();
     let inbox =
-        mailcraft_model::Folder { account: id.clone(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
+        sammail_model::Folder { account: id.clone(), path: "INBOX".into(), role: FolderRole::Inbox, selectable: true, ..Default::default() };
     s.apply(Event::Folders { account: id.clone(), folders: vec![inbox] });
     s.take_jobs();
     s.selection = vec![key(1)];

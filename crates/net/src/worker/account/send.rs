@@ -105,7 +105,7 @@ impl Worker {
 
     /// Gmail files sent mail itself.
     fn files_itself(&self) -> bool {
-        mailcraft_model::files_sent_mail_itself(&self.acc.smtp.host)
+        sammail_model::files_sent_mail_itself(&self.acc.smtp.host)
     }
 
     /// The folder a sent message's copy goes in: the one it was sent with, else the account's
@@ -401,7 +401,7 @@ impl Worker {
                 self.tell_transfer(going.clone());
             }
             let Some(raw) = self.store.outbox_raw(&self.acc.id, item.id) else { continue };
-            let raw = if item.not_before > 0 { mailcraft_mime::with_date(&raw, now()) } else { raw };
+            let raw = if item.not_before > 0 { sammail_mime::with_date(&raw, now()) } else { raw };
             let sent = self.deliver(&raw, &item.from, &item.recipients, item.sent_folder.as_deref());
             match sent {
                 Ok(()) => {
@@ -416,7 +416,7 @@ impl Worker {
                     if let Some(e) = kept {
                         log::error!("{}: message {} sent, but it couldn't be taken out of the Outbox: {e}", self.acc.id, item.id);
                         let message = format!(
-                            "a message was sent, but it couldn't be taken out of the Outbox ({e}): it isn't sent again while MailCraft runs; delete it there"
+                            "a message was sent, but it couldn't be taken out of the Outbox ({e}): it isn't sent again while SamMail runs; delete it there"
                         );
                         self.sink.emit(Event::Notice { account: self.id(), message });
                     }
@@ -488,7 +488,7 @@ impl Worker {
             // POP: Sent Items is on this computer.
             if let Some(Conn::Pop) = self.conn.as_ref() {
                 let folder = sent_folder.unwrap_or_else(|| "Sent Items".into());
-                let flags = mailcraft_model::Flags { seen: true, ..Default::default() };
+                let flags = sammail_model::Flags { seen: true, ..Default::default() };
                 return crate::pop::file_locally(&self.store, &self.acc.id, &folder, raw, flags, now()).map(|_| Some((folder, false)));
             }
             let Some(folder) = self.sent_folder(sent_folder)? else { return Ok(None) };
@@ -516,11 +516,11 @@ impl Worker {
 
 /// What Microsoft's refusal of a sign-in to send (`m`) says, for an account signed in with
 /// Microsoft that was `granted` what it lists. An organisation that turned off signing in to send
-/// over SMTP is said so first, in words the window knows ([`mailcraft_model::MICROSOFT_SMTP_CLOSED`],
+/// over SMTP is said so first, in words the window knows ([`sammail_model::MICROSOFT_SMTP_CLOSED`],
 /// issue #403), Microsoft's own after them; otherwise whether the sign-in covered sending.
 fn microsoft_refusal(m: &str, granted: &str) -> String {
     if m.to_ascii_lowercase().contains("smtpclientauthentication is disabled") {
-        return format!("{} ({m})", mailcraft_model::MICROSOFT_SMTP_CLOSED);
+        return format!("{} ({m})", sammail_model::MICROSOFT_SMTP_CLOSED);
     }
     let why = if granted.is_empty() {
         String::new()
@@ -537,11 +537,11 @@ fn microsoft_refusal(m: &str, granted: &str) -> String {
 fn an_organisation_that_turned_smtp_off_is_said_so() {
     let m = "sign-in failed: 535 5.7.139 Authentication unsuccessful, SmtpClientAuthentication is disabled for the Tenant. Visit https://aka.ms/smtp_auth_disabled for more information.";
     let said = microsoft_refusal(m, "https://outlook.office.com/SMTP.Send");
-    assert!(said.starts_with(mailcraft_model::MICROSOFT_SMTP_CLOSED) && said.contains("5.7.139"), "{said}");
+    assert!(said.starts_with(sammail_model::MICROSOFT_SMTP_CLOSED) && said.contains("5.7.139"), "{said}");
     // For the mailbox alone, in Microsoft's other words: the same.
     assert!(
         microsoft_refusal("535 5.7.139 SmtpClientAuthentication is disabled for the Mailbox.", "")
-            .starts_with(mailcraft_model::MICROSOFT_SMTP_CLOSED)
+            .starts_with(sammail_model::MICROSOFT_SMTP_CLOSED)
     );
     // Any other refusal: whether the sign-in covered sending.
     let other = microsoft_refusal("535 5.7.3 Authentication unsuccessful", "https://outlook.office.com/SMTP.Send");

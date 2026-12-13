@@ -4,8 +4,8 @@
 //! outlined among them. Their events are opened with a click.
 
 use egui::{Align2, Rect, RichText, Sense, Ui, pos2, vec2};
-use mailcraft_engine::model::ical::CalEvent;
-use mailcraft_engine::{AgendaItem, Fit, InviteDay, Session};
+use sammail_engine::model::ical::CalEvent;
+use sammail_engine::{AgendaItem, Fit, InviteDay, Session};
 
 use crate::theme::{self, Tokens};
 use crate::{Action, Dialog};

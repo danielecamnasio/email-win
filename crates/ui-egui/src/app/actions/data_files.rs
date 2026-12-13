@@ -34,12 +34,12 @@ impl MailApp {
 
     /// A new, empty data file (#360), as Outlook's New Outlook Data File, where the user saves
     /// it: a mailbox of its own on this computer, in the folder pane at once. A name given
-    /// without its ending gets `.mailcraft`.
+    /// without its ending gets `.sammail`.
     pub(super) fn new_data_file(&mut self) {
-        let suggested = format!("{}.mailcraft", crate::i18n::tc("folder", "Archive"));
+        let suggested = format!("{}.sammail", crate::i18n::tc("folder", "Archive"));
         let Some(mut path) = self.services.save_path(&suggested) else { return };
         if path.extension().is_none() {
-            path.set_extension("mailcraft");
+            path.set_extension("sammail");
         }
         match self.session.run("account.newDataFile", &json!({"path": path.to_string_lossy().trim()})) {
             Ok(_) => self.ui.backstage = None,
@@ -48,10 +48,10 @@ impl MailApp {
     }
 
     /// The Activity panel and the folder pane show how it goes from here.
-    pub(super) fn import_data_file(&mut self, path: String, again: bool, changes: Option<mailcraft_engine::Changes>, take_over: bool) {
+    pub(super) fn import_data_file(&mut self, path: String, again: bool, changes: Option<sammail_engine::Changes>, take_over: bool) {
         match self.session.run(
             "account.importPst",
-            &json!({"path": path, "again": again, "changes": changes.map(mailcraft_engine::Changes::code), "takeOver": take_over}),
+            &json!({"path": path, "again": again, "changes": changes.map(sammail_engine::Changes::code), "takeOver": take_over}),
         ) {
             Ok(_) => self.ui.backstage = None,
             // Its copy found held by another data folder since the file was looked at:
@@ -73,7 +73,7 @@ impl MailApp {
             _ => return,
         };
         let suggested =
-            if shown.trim().is_empty() { "archive.pst".to_string() } else { mailcraft_engine::model::file_name(shown.trim()).to_string() };
+            if shown.trim().is_empty() { "archive.pst".to_string() } else { sammail_engine::model::file_name(shown.trim()).to_string() };
         let Some(path) = self.services.save_path(&suggested) else { return };
         let path = path.to_string_lossy().into_owned();
         match self.ui.dialog.as_mut() {
@@ -91,7 +91,7 @@ impl MailApp {
             .account(account)
             .map(|a| if a.config.email.trim().is_empty() { a.config.name.clone() } else { a.config.email.clone() })
             .unwrap_or_default();
-        let name = mailcraft_engine::mime::sanitize_filename(if name.trim().is_empty() { "Mail" } else { name.trim() });
+        let name = sammail_engine::mime::sanitize_filename(if name.trim().is_empty() { "Mail" } else { name.trim() });
         if let Some(path) = self.services.save_path(&format!("{name}.pst")) {
             match self.session.run("account.exportPst", &json!({"account": account, "path": path.to_string_lossy()})) {
                 Ok(_) => {
@@ -117,7 +117,7 @@ impl MailApp {
                 }
                 Ok(target) => {
                     self.ui.pending_move = target;
-                    self.session.notice(tl!("Your mail moves there the next time MailCraft starts.").to_string(), false);
+                    self.session.notice(tl!("Your mail moves there the next time SamMail starts.").to_string(), false);
                 }
                 Err(e) => self.session.notice(e, true),
             }

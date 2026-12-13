@@ -33,14 +33,14 @@ fn rooms_and_hosts_are_kept_and_checked() {
     assert!(s.prefs.meeting_rooms.iter().any(|r| r.url == "https://jitsi.example.org/Team"), "{:?}", s.prefs.meeting_rooms);
 
     // Another organisation's self-hosted Jitsi: its links join once its host is listed.
-    let e = mailcraft_model::ical::CalEvent { location: "https://video.partner.example/Kickoff".into(), ..Default::default() };
+    let e = sammail_model::ical::CalEvent { location: "https://video.partner.example/Kickoff".into(), ..Default::default() };
     assert_eq!(s.join_link(&e), None);
     s.run("meetings.addHost", &json!({"host": "https://Video.Partner.example/"})).unwrap();
     s.run("meetings.addHost", &json!({"host": "video.partner.example"})).unwrap();
     assert_eq!(s.prefs.meeting_hosts, ["video.partner.example"], "once, as a host");
     assert_eq!(s.join_link(&e).as_deref(), Some("https://video.partner.example/Kickoff"));
     // The rooms' servers count too.
-    let other = mailcraft_model::ical::CalEvent { description: "Use https://jitsi.example.org/Other".into(), ..Default::default() };
+    let other = sammail_model::ical::CalEvent { description: "Use https://jitsi.example.org/Other".into(), ..Default::default() };
     assert_eq!(s.join_link(&other).as_deref(), Some("https://jitsi.example.org/Other"));
     assert!(s.run("meetings.addHost", &json!({"host": "not a host"})).is_err());
     s.run("meetings.removeHost", &json!({"host": "VIDEO.partner.example"})).unwrap();
@@ -190,29 +190,29 @@ fn a_guests_own_changes_keep_the_organizers_version() {
     assert!(!s.guest_in("sample", &mine), "the user's own");
     // Ana's meeting, the user among its guests.
     for e in s.pim.get_mut("sample").unwrap().events.iter_mut().filter(|e| e.event.uid == uid) {
-        e.event.organizer = Some(mailcraft_model::ical::Attendee { email: "ana@x.example".into(), ..Default::default() });
-        e.event.attendees.push(mailcraft_model::ical::Attendee { email: me.clone(), partstat: "ACCEPTED".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_model::ical::Attendee { email: "ana@x.example".into(), ..Default::default() });
+        e.event.attendees.push(sammail_model::ical::Attendee { email: me.clone(), partstat: "ACCEPTED".into(), ..Default::default() });
         e.event.sequence = 3;
     }
     let theirs = s.find_event(&uid).unwrap().1.event.clone();
     assert!(s.guest_in("sample", &theirs));
     s.run("event.update", &json!({"uid": uid, "privacy": "private", "showAs": "free", "reminders": [5]})).unwrap();
     let e = s.find_event(&uid).unwrap().1.event.clone();
-    assert_eq!((mailcraft_model::ical::privacy(&e), e.sequence), (mailcraft_model::ical::Privacy::Private, 3));
+    assert_eq!((sammail_model::ical::privacy(&e), e.sequence), (sammail_model::ical::Privacy::Private, 3));
     let at = e.start + 7 * 86_400;
     s.run("event.update", &json!({"uid": uid, "occurrence": at, "privacy": "public"})).unwrap();
     assert_eq!(s.occurrence_event(&uid, at).unwrap().sequence, 3, "one occurrence of it too");
     // Organised from an alias of this account: its own (it was a guest's to the drag, #429).
     let mut aliased = theirs.clone();
-    aliased.organizer = Some(mailcraft_model::ical::Attendee { email: "Front@studio.example".into(), ..Default::default() });
+    aliased.organizer = Some(sammail_model::ical::Attendee { email: "Front@studio.example".into(), ..Default::default() });
     for a in s.accounts.iter_mut().filter(|a| a.config.id == "sample") {
-        a.config.identities.push(mailcraft_model::Identity { email: "front@studio.example".into(), ..Default::default() });
+        a.config.identities.push(sammail_model::Identity { email: "front@studio.example".into(), ..Default::default() });
     }
     assert!(s.organizes(&aliased) && !s.guest_in("sample", &aliased));
     // Organised by another of the user's accounts: this account's copy is still a guest's.
     let desk = s.run("account.add", &json!({"email": "desk@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let mut other = theirs.clone();
-    other.organizer = Some(mailcraft_model::ical::Attendee { email: "DESK@studio.example".into(), ..Default::default() });
+    other.organizer = Some(sammail_model::ical::Attendee { email: "DESK@studio.example".into(), ..Default::default() });
     assert!(s.guest_in("sample", &other) && s.organizes(&other));
     assert!(!s.guest_in(&desk, &other), "the organizing account's own copy");
     // That copy, a guest's, isn't dragged to another time as if it were the organizer's.
@@ -245,8 +245,8 @@ fn each_accounts_copy_of_a_meeting_is_its_own() {
     let me = s.account("sample").unwrap().config.email.clone();
     // Desk's meeting: its copy the organizer's, the sample account's a guest's.
     for e in s.pim.get_mut("sample").unwrap().events.iter_mut().filter(|e| e.event.uid == uid) {
-        e.event.organizer = Some(mailcraft_model::ical::Attendee { email: "desk@studio.example".into(), ..Default::default() });
-        e.event.attendees.push(mailcraft_model::ical::Attendee { email: me.clone(), partstat: "ACCEPTED".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_model::ical::Attendee { email: "desk@studio.example".into(), ..Default::default() });
+        e.event.attendees.push(sammail_model::ical::Attendee { email: me.clone(), partstat: "ACCEPTED".into(), ..Default::default() });
         e.event.sequence = 2;
     }
     let mut theirs = s.find_event(&uid).unwrap().1.clone();
@@ -264,9 +264,9 @@ fn each_accounts_copy_of_a_meeting_is_its_own() {
     assert_eq!(copy(&s, "sample"), ("Mix".to_string(), 2));
     // The guest's copy: its own part, its version kept.
     s.run("event.update", &json!({"account": "sample", "uid": uid, "privacy": "private"})).unwrap();
-    let private = |s: &crate::Session, a: &str| s.find_event_in(Some(a), &uid).map(|(_, e)| mailcraft_model::ical::privacy(&e.event)).unwrap();
-    assert_eq!(private(&s, "sample"), mailcraft_model::ical::Privacy::Private);
-    assert_eq!(private(&s, &desk), mailcraft_model::ical::Privacy::Public);
+    let private = |s: &crate::Session, a: &str| s.find_event_in(Some(a), &uid).map(|(_, e)| sammail_model::ical::privacy(&e.event)).unwrap();
+    assert_eq!(private(&s, "sample"), sammail_model::ical::Privacy::Private);
+    assert_eq!(private(&s, &desk), sammail_model::ical::Privacy::Public);
     assert_eq!(copy(&s, "sample").1, 2);
     // Moved by the organizer's copy; the guest's, named, isn't the organizer's to move.
     assert_eq!(s.why_not_movable_at_in(Some(&desk), &uid, None), None);

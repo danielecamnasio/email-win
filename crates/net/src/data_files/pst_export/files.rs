@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::PathBuf;
 
-use mailcraft_pst::write::{AttachmentSource, MAX_EMBEDDED_DEPTH};
+use sammail_pst::write::{AttachmentSource, MAX_EMBEDDED_DEPTH};
 
 use super::item::{Owned, State};
 use super::*;

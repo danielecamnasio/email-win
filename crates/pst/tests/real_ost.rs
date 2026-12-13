@@ -1,11 +1,11 @@
 //! An offline copy Outlook made (`.ost`, 4 KiB pages), or any data file, read through: every
 //! folder, message, recipient and attachment. Outlook makes one for an IMAP account (the
-//! mailcraft-issues skill's local Dovecot, with mail of every kind in it); run by hand:
-//! `MAILCRAFT_REAL_OST=<file.ost> cargo test -p mailcraft-pst --test real_ost -- --ignored --nocapture`.
+//! sammail-issues skill's local Dovecot, with mail of every kind in it); run by hand:
+//! `SAMMAIL_REAL_OST=<file.ost> cargo test -p sammail-pst --test real_ost -- --ignored --nocapture`.
 
 use std::rc::Rc;
 
-use mailcraft_pst::{AttachmentData, Format, Message, PropertyValue, PstFile, PstFolder, PstStore};
+use sammail_pst::{AttachmentData, Format, Message, PropertyValue, PstFile, PstFolder, PstStore};
 
 #[derive(Default, Debug)]
 struct Seen {
@@ -43,7 +43,7 @@ fn message(store: &Rc<PstStore>, nid: u32, seen: &mut Seen) {
     }
     if let Some(table) = m.attachment_table() {
         for row in table.rows_matrix() {
-            match mailcraft_pst::Attachment::read(m.clone(), row.id()) {
+            match sammail_pst::Attachment::read(m.clone(), row.id()) {
                 Ok(a) => {
                     seen.attachments += 1;
                     if let Some(AttachmentData::Binary(b)) = a.data() {
@@ -86,9 +86,9 @@ fn folder(store: &Rc<PstStore>, f: &Rc<PstFolder>, depth: usize, seen: &mut Seen
 }
 
 #[test]
-#[ignore = "needs an offline copy Outlook made: MAILCRAFT_REAL_OST"]
+#[ignore = "needs an offline copy Outlook made: SAMMAIL_REAL_OST"]
 fn real_ost_reads_through() {
-    let Some(path) = std::env::var_os("MAILCRAFT_REAL_OST") else { return };
+    let Some(path) = std::env::var_os("SAMMAIL_REAL_OST") else { return };
     let pst = Rc::new(PstFile::open(&path).unwrap());
     println!("format {:?}", pst.format());
     let store = PstStore::read(pst.clone()).unwrap();

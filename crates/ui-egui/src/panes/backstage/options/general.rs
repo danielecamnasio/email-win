@@ -72,7 +72,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         if cfg!(any(windows, all(unix, not(target_os = "macos")))) {
             let system = Switch {
                 label: tl!("Use the system title bar"),
-                about: Some(tl!("Applies when MailCraft starts again")),
+                about: Some(tl!("Applies when SamMail starts again")),
                 on: s.prefs.system_title_bar,
                 cmd: "view.systemTitleBar",
             };
@@ -90,12 +90,12 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             tl!("Dates"),
             Some(tl!("In the message list, the reading pane, the header of a reply, and the event and task forms")),
             |ui| {
-                let (y, m, d) = mailcraft_engine::model::dates::civil_from_days(mailcraft_engine::model::dates::today(&s.clock));
+                let (y, m, d) = sammail_engine::model::dates::civil_from_days(sammail_engine::model::dates::today(&s.clock));
                 let r = egui::ComboBox::from_id_salt("date-order")
                     .width(160.0)
                     .selected_text(style.order.day(y, m, d))
                     .show_choices(ui, |ui| {
-                        for o in mailcraft_engine::model::dates::DateOrder::ALL {
+                        for o in sammail_engine::model::dates::DateOrder::ALL {
                             if ui.selectable_label(style.order == o, o.day(y, m, d)).clicked() {
                                 acts.push(Action::Run("view.dateFormat", json!({"order": o.code()})));
                             }
@@ -105,7 +105,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                     // The setting's name is beside it in the row, which doesn't hand it on.
                     .accessible_name(tl!("Dates"));
                 let mut order = style.order;
-                crate::drop_down::keys(ui, &r, &mut order, &mailcraft_engine::model::dates::DateOrder::ALL);
+                crate::drop_down::keys(ui, &r, &mut order, &sammail_engine::model::dates::DateOrder::ALL);
                 if order != style.order {
                     acts.push(Action::Run("view.dateFormat", json!({"order": order.code()})));
                 }
@@ -123,9 +123,9 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 acts.push(Action::Run("view.dateFormat", json!({"fullInList": v})));
             }
         });
-        // Issue #87: as the system has it, read back after each change (not a setting of MailCraft's).
+        // Issue #87: as the system has it, read back after each change (not a setting of SamMail's).
         if let Some(on) = st.at_sign_in {
-            let label = tl!("Start MailCraft when you sign in");
+            let label = tl!("Start SamMail when you sign in");
             let about = tl!(
                 "It starts as you sign in to this computer and checks for mail. Its window comes up too, unless it's kept running when closed and started put away (below)."
             );
@@ -144,21 +144,21 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                     )
                 }
                 crate::KeptOnClose::Minimized => {
-                    tl!("Its window is minimized, and MailCraft goes on checking for mail and announcing it. Exit on the File page closes it.")
+                    tl!("Its window is minimized, and SamMail goes on checking for mail and announcing it. Exit on the File page closes it.")
                 }
             };
             let keep = Switch {
-                label: tl!("Keep MailCraft running when its window is closed"),
+                label: tl!("Keep SamMail running when its window is closed"),
                 about: Some(about),
                 on: s.prefs.close_to_tray,
                 cmd: "view.closeToTray",
             };
             switch_row(s, ui, &t, false, keep, acts);
             if s.prefs.close_to_tray {
-                // Issue #116: started at sign-in, MailCraft needn't bring its window up.
+                // Issue #116: started at sign-in, SamMail needn't bring its window up.
                 let label = match kept {
-                    crate::KeptOnClose::Hidden => tl!("Start MailCraft in the notification area"),
-                    crate::KeptOnClose::Minimized => tl!("Start MailCraft minimized"),
+                    crate::KeptOnClose::Hidden => tl!("Start SamMail in the notification area"),
+                    crate::KeptOnClose::Minimized => tl!("Start SamMail minimized"),
                 };
                 let about = tl!(
                     "It checks for mail and announces it with its window put away, as when it's closed. Started to open a link or a file, it opens the window."
@@ -168,7 +168,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 if !cfg!(target_os = "macos") {
                     let unread = Switch {
                         label: tl!("Show the unread mail on its icon"),
-                        about: Some(tl!("How many unread messages the Inboxes have, in the corner of MailCraft's icon in the notification area")),
+                        about: Some(tl!("How many unread messages the Inboxes have, in the corner of SamMail's icon in the notification area")),
                         on: s.prefs.tray_unread,
                         cmd: "view.trayUnread",
                     };
@@ -178,7 +178,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         }
         // Issue #409: as Windows has it, read back after each change.
         if let Some(on) = st.mail_app {
-            let label = tl!("Send files from Word, Excel and other programs with MailCraft");
+            let label = tl!("Send files from Word, Excel and other programs with SamMail");
             let about = tl!("Sending a file by email from them opens a new message here, with the file attached");
             setting(ui, &t, false, label, Some(about), |ui| {
                 let mut v = on;
@@ -213,10 +213,10 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 acts.push(Action::SetLanguage(at.into()));
             }
         });
-        // Issue #207: MailCraft updating itself, as installed, with releases only, or never.
-        let about = tl!("A copy installed from MailCraft's releases looks for a newer one and installs it as it closes");
-        setting_by(s, "options.updates", ui, &t, false, tl!("Update MailCraft by itself"), Some(about), |ui| {
-            use mailcraft_engine::policy::Updates;
+        // Issue #207: SamMail updating itself, as installed, with releases only, or never.
+        let about = tl!("A copy installed from SamMail's releases looks for a newer one and installs it as it closes");
+        setting_by(s, "options.updates", ui, &t, false, tl!("Update SamMail by itself"), Some(about), |ui| {
+            use sammail_engine::policy::Updates;
             let options = [tl!("Yes"), tl!("Releases only"), tl!("No")];
             let values = [Updates::On, Updates::Stable, Updates::Off];
             let now = values.iter().position(|v| *v == s.prefs.updates).unwrap_or(0);
@@ -233,7 +233,7 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
 /// The interface's text size (the comment on issue #267): the whole window larger or smaller,
 /// as a browser zooms; the keys say the same.
 fn text_size(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    use mailcraft_engine::TEXT_SIZES;
+    use sammail_engine::TEXT_SIZES;
     let about = tl!("Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.");
     setting_by(s, "view.textSize", ui, t, false, tl!("Text size"), Some(about), |ui| {
         let now = s.prefs.text_size;
@@ -267,7 +267,7 @@ pub(super) fn data_files(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<
         &t,
         tl!("Data files"),
         Some(tl!(
-            "Each account's mail, contacts and calendar are kept in a MailCraft data file (.mailcraft) in this folder, as Outlook keeps each account in a .pst in Outlook Files. An Outlook data file you open gets a .mailcraft file of its own here; Outlook's file is left as it was. To have a copy as a .pst, use Save as an Outlook data file under Info."
+            "Each account's mail, contacts and calendar are kept in a SamMail data file (.sammail) in this folder, as Outlook keeps each account in a .pst in Outlook Files. An Outlook data file you open gets a .sammail file of its own here; Outlook's file is left as it was. To have a copy as a .pst, use Save as an Outlook data file under Info."
         )),
         |ui| {
             let path = dir.display().to_string();
@@ -307,12 +307,12 @@ pub(super) fn data_files(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<
                     acts.push(Action::Dialog(Dialog::AutoArchive(Box::new(crate::dialogs::AutoArchiveForm::new(s, &suggested)))));
                 }
             });
-            // Compacted as MailCraft closes: off unless chosen (it's done when MailCraft is
+            // Compacted as SamMail closes: off unless chosen (it's done when SamMail is
             // left alone, or by hand, either way).
             let compact = Switch {
                 label: tl!("Compact data files on close"),
                 about: Some(tl!(
-                    "A data file with room to give back is made smaller as MailCraft closes, when that takes half a minute at most. Otherwise it's done while MailCraft is left alone, or with Compact now under Info."
+                    "A data file with room to give back is made smaller as SamMail closes, when that takes half a minute at most. Otherwise it's done while SamMail is left alone, or with Compact now under Info."
                 )),
                 on: s.prefs.compact_on_close,
                 cmd: "dataFile.compactOnClose",
@@ -320,9 +320,9 @@ pub(super) fn data_files(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<
             switch_row(s, ui, &t, false, compact, acts);
             if !*movable && st.pending_move.is_none() {
                 let why = if s.portable {
-                    tl!("Portable: everything is kept in MailCraftData beside MailCraft, and passwords only until it closes.")
+                    tl!("Portable: everything is kept in SamMailData beside SamMail, and passwords only until it closes.")
                 } else {
-                    tl!("Chosen when MailCraft was started (--data or MAILCRAFT_DATA), so it can't be moved here.")
+                    tl!("Chosen when SamMail was started (--data or SAMMAIL_DATA), so it can't be moved here.")
                 };
                 ui.label(RichText::new(why).color(t.faint).small());
             }
@@ -330,7 +330,7 @@ pub(super) fn data_files(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<
                 ui.add_space(6.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new(tf!("Moves to {folder} the next time MailCraft starts.", folder = to.display().to_string()))
+                        RichText::new(tf!("Moves to {folder} the next time SamMail starts.", folder = to.display().to_string()))
                             .color(t.warn)
                             .small(),
                     );

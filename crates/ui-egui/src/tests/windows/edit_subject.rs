@@ -76,7 +76,7 @@ fn the_subject_is_edited_in_the_messages_window() {
 
     // Replaced on the server by a copy under another key: the same window shows it.
     let to = MessageKey { uid: key.uid + 10_000, ..key.clone() };
-    MailApp::lock(&app).session.apply(mailcraft_engine::model::Event::Replaced { from: key.clone(), to: to.clone() });
+    MailApp::lock(&app).session.apply(sammail_engine::model::Event::Replaced { from: key.clone(), to: to.clone() });
     let out = main_pass(&ctx, &app);
     assert!(MailApp::lock(&app).session.windows.iter().any(|w| w.key == to), "the window's message followed");
     assert!(out.viewport_output.contains_key(&window), "in the same window");
@@ -162,7 +162,7 @@ fn window_pass_at(ctx: &egui::Context, out: &egui::FullOutput, id: egui::Viewpor
     out
 }
 
-/// Ctrl+Z in the subject box undoes what was typed there: the subject kept and MailCraft's Undo
+/// Ctrl+Z in the subject box undoes what was typed there: the subject kept and SamMail's Undo
 /// are left alone (a subject changed before stays changed).
 #[test]
 fn ctrl_z_in_the_subject_box_is_the_boxs() {
@@ -193,10 +193,10 @@ fn ctrl_z_in_the_subject_box_is_the_boxs() {
     main_pass(&ctx, &app);
     assert_eq!(typed().as_deref(), Some("Kept"), "the typing undone in the box");
     assert_eq!(MailApp::lock(&app).session.summary(&key).map(|m| m.subject.clone()).as_deref(), Some("Kept"), "the subject kept");
-    assert_eq!(MailApp::lock(&app).session.undo.len(), undos, "MailCraft's Undo left alone");
+    assert_eq!(MailApp::lock(&app).session.undo.len(), undos, "SamMail's Undo left alone");
 }
 
-/// The subject box takes no more than a subject keeps (mailcraft_mime::SUBJECT_MAX characters).
+/// The subject box takes no more than a subject keeps (sammail_mime::SUBJECT_MAX characters).
 #[test]
 fn the_subject_box_stops_at_a_subjects_length() {
     let (mut a, _) = app("window-edit-subject-long");
@@ -212,10 +212,10 @@ fn the_subject_box_stops_at_a_subjects_length() {
     let pencil = at(&drawn, "Edit subject").expect("a pencil beside the subject");
     click_in(&ctx, &out, window, pencil);
     window_pass(&ctx, &out, window, vec![]);
-    let long = "y".repeat(mailcraft_engine::mime::SUBJECT_MAX + 100);
+    let long = "y".repeat(sammail_engine::mime::SUBJECT_MAX + 100);
     window_pass(&ctx, &out, window, vec![Event::Text(long)]);
     let typed = ctx.data(|d| d.get_temp::<(String, bool)>(crate::reading::subject_edit_id(true, &key))).map(|(t, _)| t).unwrap_or_default();
-    assert_eq!(typed.chars().count(), mailcraft_engine::mime::SUBJECT_MAX);
+    assert_eq!(typed.chars().count(), sammail_engine::mime::SUBJECT_MAX);
 }
 
 /// A message window narrower than the pencil beside its subject: drawn, not stopped by a width

@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 
 use mail_parser::{Encoding, MessageParser, MessagePart};
-use mailcraft_model::search::{IndexDoc, MAX_INDEX_CHARS};
+use sammail_model::search::{IndexDoc, MAX_INDEX_CHARS};
 use memchr::memmem::Finder;
 
 use super::{HtmlRefs, contents, is_smime, may_be_shown, mime_of, tnef_inline};

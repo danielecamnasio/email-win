@@ -17,9 +17,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
 
-use mailcraft_engine::mime::{self, AttachmentInfo, AttachmentKind};
-use mailcraft_engine::model::MessageKey;
-use mailcraft_engine::store::Store;
+use sammail_engine::mime::{self, AttachmentInfo, AttachmentKind};
+use sammail_engine::model::MessageKey;
+use sammail_engine::store::Store;
 
 use crate::lock;
 use crate::services::{Lane, Services, Work};

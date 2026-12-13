@@ -7,10 +7,10 @@
 //! appointments updated field by field, changed contacts made again, deletions done (no meeting
 //! mail is ever sent); then both folders are read again.
 
-use mailcraft_model::dates::utc_stamp;
-use mailcraft_model::ical::{Attendee, CalEvent, Privacy, ShowAs, personal, privacy, set_personal, set_privacy, set_show_as, show_as};
-use mailcraft_model::pim::{BookInfo, CalendarInfo, DavSync, Note, Pim, StoredCard, StoredEvent, StoredNote};
-use mailcraft_model::vcard::{Card, PostalAddress, Typed};
+use sammail_model::dates::utc_stamp;
+use sammail_model::ical::{Attendee, CalEvent, Privacy, ShowAs, personal, privacy, set_personal, set_privacy, set_show_as, show_as};
+use sammail_model::pim::{BookInfo, CalendarInfo, DavSync, Note, Pim, StoredCard, StoredEvent, StoredNote};
+use sammail_model::vcard::{Card, PostalAddress, Typed};
 use serde_json::{Value, json};
 
 use crate::ews::{Client, El, esc};
@@ -18,7 +18,7 @@ use crate::graph_pim::{recurrence_of, rrule_of, rule_start, windows_zone, zone_o
 use crate::{NetError, Result};
 
 /// The calendar and address book Exchange's folders go into.
-pub const CALENDAR: &str = mailcraft_model::pim::EWS_CALENDAR;
+pub const CALENDAR: &str = sammail_model::pim::EWS_CALENDAR;
 pub const CONTACTS: &str = "ews:contacts";
 /// Items read from a folder at most, and per `GetItem`.
 const MAX_ITEMS: usize = 5000;
@@ -149,7 +149,7 @@ pub fn event_of(it: &El) -> Option<CalEvent> {
     // list): it was dropped, and the series kept its usual time there (issue #204).
     let original = match it.text_of("CalendarItemType") {
         Some("Occurrence") => return None,
-        Some("Exception") => Some(mailcraft_jmap::utc_date(&text(it, "OriginalStart"))?),
+        Some("Exception") => Some(sammail_jmap::utc_date(&text(it, "OriginalStart"))?),
         _ => None,
     };
     appointment(it, original)
@@ -159,8 +159,8 @@ pub fn event_of(it: &El) -> Option<CalEvent> {
 /// it's a changed occurrence of one.
 fn appointment(it: &El, original: Option<i64>) -> Option<CalEvent> {
     let all_day = it.text_of("IsAllDayEvent").is_some_and(|v| v == "true");
-    let start = mailcraft_jmap::utc_date(&text(it, "Start"))?;
-    let end = mailcraft_jmap::utc_date(&text(it, "End")).unwrap_or(start + 3600).max(start);
+    let start = sammail_jmap::utc_date(&text(it, "Start"))?;
+    let end = sammail_jmap::utc_date(&text(it, "End")).unwrap_or(start + 3600).max(start);
     // All-day times are local midnights: the nearest UTC midnight is the day.
     let day = |t: i64| (t + 43_200).div_euclid(86_400) * 86_400;
     let (start, end) = if all_day { (day(start), day(end).max(day(start) + 86_400)) } else { (start, end) };
@@ -169,11 +169,11 @@ fn appointment(it: &El, original: Option<i64>) -> Option<CalEvent> {
     let html = body.and_then(|b| b.attr("BodyType")).is_some_and(|t| t.eq_ignore_ascii_case("HTML"));
     // A Teams or Zoom invitation's join link, whole, from the HTML (its text wraps long ones).
     let join_url = if html {
-        mailcraft_mime::html_links(&content).into_iter().find(|l| mailcraft_model::ical::is_meeting_link(l)).unwrap_or_default()
+        sammail_mime::html_links(&content).into_iter().find(|l| sammail_model::ical::is_meeting_link(l)).unwrap_or_default()
     } else {
         String::new()
     };
-    let description = if html { mailcraft_mime::html_to_text(&content) } else { content };
+    let description = if html { sammail_mime::html_to_text(&content) } else { content };
     let organizer = it.child("Organizer").and_then(person);
     let mut attendees = Vec::new();
     // Its rooms and equipment too (issue #293), which Exchange keeps apart, as guests the server
@@ -228,7 +228,7 @@ fn appointment(it: &El, original: Option<i64>) -> Option<CalEvent> {
             .child("DeletedOccurrences")
             .map(|d| {
                 d.children("DeletedOccurrence")
-                    .filter_map(|o| mailcraft_jmap::utc_date(&text(o, "Start")))
+                    .filter_map(|o| sammail_jmap::utc_date(&text(o, "Start")))
                     .map(|t| if all_day { day(t) } else { t })
                     .take(MAX_EXDATES)
                     .collect()
@@ -246,7 +246,7 @@ fn appointment(it: &El, original: Option<i64>) -> Option<CalEvent> {
     // Exchange's reminder, kept as the event's alarm.
     if it.text_of("ReminderIsSet") == Some("true") {
         let minutes = it.text_of("ReminderMinutesBeforeStart").and_then(|m| m.trim().parse::<i64>().ok()).unwrap_or(15);
-        mailcraft_model::ical::set_reminder(&mut event, Some(minutes));
+        sammail_model::ical::set_reminder(&mut event, Some(minutes));
     }
     // Private and Show as (issue #32), as its CLASS and TRANSP (with Outlook's busy status).
     match it.text_of("Sensitivity") {
@@ -300,7 +300,7 @@ fn event_fields(e: &CalEvent) -> Vec<(&'static str, String)> {
         f.push(("Categories", format!("<t:Categories>{list}</t:Categories>")));
     }
     // Its reminder (after the item's other fields, before the appointment's).
-    let reminder = mailcraft_model::ical::reminder_minutes(e);
+    let reminder = sammail_model::ical::reminder_minutes(e);
     f.push(("ReminderIsSet", format!("<t:ReminderIsSet>{}</t:ReminderIsSet>", reminder.is_some())));
     if let Some(m) = reminder {
         f.push(("ReminderMinutesBeforeStart", format!("<t:ReminderMinutesBeforeStart>{m}</t:ReminderMinutesBeforeStart>")));
@@ -402,7 +402,7 @@ fn contact_xml(c: &Card) -> String {
         x.push_str("</t:PhoneNumbers>");
     }
     // A birthday at midday UTC, so it's the same day everywhere.
-    if let Some(b) = mailcraft_model::vcard::birthday_for_exchange(&c.birthday) {
+    if let Some(b) = sammail_model::vcard::birthday_for_exchange(&c.birthday) {
         x.push_str(&format!("<t:Birthday>{b}T12:00:00Z</t:Birthday>"));
     }
     if !c.title.is_empty() {
@@ -518,9 +518,9 @@ pub fn note_of(it: &El) -> Option<StoredNote> {
         .find(|p| p.find("ExtendedFieldURI").and_then(|f| f.attr("PropertyId")) == Some("35584"))
         .and_then(|p| p.text_of("Value"))
         .and_then(|v| v.trim().parse::<u8>().ok())
-        .filter(|c| *c < mailcraft_model::pim::NOTE_COLORS)
-        .unwrap_or(mailcraft_model::pim::NOTE_YELLOW);
-    let modified = it.text_of("LastModifiedTime").and_then(mailcraft_jmap::utc_date).unwrap_or(0);
+        .filter(|c| *c < sammail_model::pim::NOTE_COLORS)
+        .unwrap_or(sammail_model::pim::NOTE_YELLOW);
+    let modified = it.text_of("LastModifiedTime").and_then(sammail_jmap::utc_date).unwrap_or(0);
     Some(StoredNote {
         href: href.clone(),
         etag: id.attr("ChangeKey").unwrap_or("").to_string(),
@@ -579,7 +579,7 @@ fn folder_name(c: &Client, distinguished: &str) -> Option<String> {
 /// Run `f` in the mailbox whose calendar `calendar` is, when it's someone else's
 /// ([`Client::in_mailbox`]).
 fn in_calendar<T>(c: &Client, calendar: &str, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    match mailcraft_model::pim::shared_calendar_owner(calendar) {
+    match sammail_model::pim::shared_calendar_owner(calendar) {
         Some(owner) => c.in_mailbox(owner, f),
         None => f(),
     }

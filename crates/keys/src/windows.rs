@@ -8,8 +8,8 @@
 //! (`NCryptSecretAgreement`) have no safe wrapper, so they're in [`cng`], the one file of this
 //! crate that allows `unsafe` there (each block with its `SAFETY:` reasoning).
 
-use mailcraft_smime::cert::Hash;
-use mailcraft_smime::{PrivateKey, key};
+use sammail_smime::cert::Hash;
+use sammail_smime::{PrivateKey, key};
 use rustls_cng::cert::CertContext;
 use rustls_cng::error::CngError;
 use rustls_cng::key::{AlgorithmGroup, SignaturePadding};
@@ -41,7 +41,7 @@ fn contexts() -> Result<Vec<CertContext>, Error> {
     Ok(all)
 }
 
-/// Whether the store has a private key for `context` that MailCraft can use: one that opens
+/// Whether the store has a private key for `context` that SamMail can use: one that opens
 /// without asking, or one that asks (a smart card's PIN, strong key protection) when it's used.
 fn has_key(context: &CertContext) -> bool {
     match context.acquire_key(true) {
@@ -56,7 +56,7 @@ pub fn certificates() -> Result<Vec<Found>, Error> {
     let mut found = Vec::new();
     for c in contexts()? {
         let der = c.as_der().to_vec();
-        let Ok(info) = mailcraft_smime::cert::info(&der) else { continue };
+        let Ok(info) = sammail_smime::cert::info(&der) else { continue };
         if info.emails.is_empty() || !has_key(&c) {
             continue;
         }
@@ -92,24 +92,24 @@ pub fn open(key: &KeyRef) -> Result<StoreKey, Error> {
     Ok(StoreKey::new(context))
 }
 
-fn failed(e: &CngError) -> mailcraft_smime::Error {
-    mailcraft_smime::Error::Unsupported(format!("the Windows certificate store: {}", describe(e)))
+fn failed(e: &CngError) -> sammail_smime::Error {
+    sammail_smime::Error::Unsupported(format!("the Windows certificate store: {}", describe(e)))
 }
 
 impl StoreKey {
     pub(crate) fn new(context: CertContext) -> StoreKey {
-        let ec = mailcraft_smime::cert::info(context.as_der()).map(|i| i.key.starts_with("EC")).unwrap_or(false);
+        let ec = sammail_smime::cert::info(context.as_der()).map(|i| i.key.starts_with("EC")).unwrap_or(false);
         StoreKey { context, ec }
     }
 
     /// The key, opened so its provider may ask (for a PIN, or permission) when it must.
-    fn key(&self) -> Result<rustls_cng::key::NCryptKey, mailcraft_smime::Error> {
+    fn key(&self) -> Result<rustls_cng::key::NCryptKey, sammail_smime::Error> {
         self.context.acquire_key(false).map_err(|e| failed(&e))
     }
 }
 
 impl PrivateKey for StoreKey {
-    fn sign_sha256(&mut self, digest: &[u8]) -> Result<Vec<u8>, mailcraft_smime::Error> {
+    fn sign_sha256(&mut self, digest: &[u8]) -> Result<Vec<u8>, sammail_smime::Error> {
         let k = self.key()?;
         if self.ec {
             // CNG gives `r ‖ s`.
@@ -120,21 +120,21 @@ impl PrivateKey for StoreKey {
         k.sign(digest, SignaturePadding::Pkcs1).map_err(|e| failed(&e))
     }
 
-    fn rsa_decrypt(&mut self, wrapped: &[u8], oaep: Option<Hash>) -> Result<Vec<u8>, mailcraft_smime::Error> {
+    fn rsa_decrypt(&mut self, wrapped: &[u8], oaep: Option<Hash>) -> Result<Vec<u8>, sammail_smime::Error> {
         let k = self.key()?;
         if !matches!(k.algorithm_group(), Ok(AlgorithmGroup::Rsa)) {
-            return Err(mailcraft_smime::Error::Decrypt);
+            return Err(sammail_smime::Error::Decrypt);
         }
-        cng::decrypt(k.inner(), wrapped, oaep).map_err(|_| mailcraft_smime::Error::Decrypt)
+        cng::decrypt(k.inner(), wrapped, oaep).map_err(|_| sammail_smime::Error::Decrypt)
     }
 
-    fn ecdh(&mut self, point: &[u8]) -> Result<Vec<u8>, mailcraft_smime::Error> {
+    fn ecdh(&mut self, point: &[u8]) -> Result<Vec<u8>, sammail_smime::Error> {
         let k = self.key()?;
         cng::agree(k.inner(), point).map_err(|code| {
             if code == NTE_NOT_SUPPORTED as i32 || code == NTE_BAD_KEY_STATE as i32 {
-                mailcraft_smime::Error::Unsupported("Windows can't agree a key with this EC key (its provider may keep it for signing only)".into())
+                sammail_smime::Error::Unsupported("Windows can't agree a key with this EC key (its provider may keep it for signing only)".into())
             } else {
-                mailcraft_smime::Error::Decrypt
+                sammail_smime::Error::Decrypt
             }
         })
     }

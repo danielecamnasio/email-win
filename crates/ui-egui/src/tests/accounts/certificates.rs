@@ -2,7 +2,7 @@
 //! for its mail service's server, issue #402): the mail service's own servers offered where its
 //! certificate is for them, else trusting it, asked as made out to other names.
 
-use mailcraft_engine::model::{FailureKind, Security, ServerConfig, UntrustedCertificate};
+use sammail_engine::model::{FailureKind, Security, ServerConfig, UntrustedCertificate};
 
 use super::*;
 

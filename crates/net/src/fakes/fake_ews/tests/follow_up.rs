@@ -5,15 +5,15 @@
 
 use std::sync::Arc;
 
-use mailcraft_model::job::Secret;
-use mailcraft_model::{AccountConfig, Event, FOLLOW_UP_COMPLETE, Flag, FollowUpDay, Job, Op, SyncStatus};
-use mailcraft_store::Store;
+use sammail_model::job::Secret;
+use sammail_model::{AccountConfig, Event, FOLLOW_UP_COMPLETE, Flag, FollowUpDay, Job, Op, SyncStatus};
+use sammail_store::Store;
 
 use super::*;
 use crate::waiting::{eventually, until};
 
 fn day(y: i64, m: u32, d: u32) -> i64 {
-    mailcraft_model::dates::days_from_civil(y, m, d)
+    sammail_model::dates::days_from_civil(y, m, d)
 }
 
 #[test]

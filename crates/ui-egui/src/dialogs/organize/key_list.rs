@@ -9,12 +9,12 @@ use crate::app::keys::keymap::{Bound, FILE, Keymap};
 pub struct KeyList {
     /// From `keymap.json`: the command by its id, with its params, as the file has it.
     pub own: Vec<(String, String)>,
-    /// MailCraft's, less those the file takes over or away.
+    /// SamMail's, less those the file takes over or away.
     pub built_in: Vec<(String, &'static str)>,
 }
 
 impl KeyList {
-    pub(crate) fn new(reg: &mailcraft_engine::Registry, map: &Keymap) -> KeyList {
+    pub(crate) fn new(reg: &sammail_engine::Registry, map: &Keymap) -> KeyList {
         let mut own: Vec<(String, String)> = map
             .entries()
             .filter_map(|(keys, bound)| match bound {
@@ -26,7 +26,7 @@ impl KeyList {
         own.sort();
         let kept = |k: &&str| map.key(k).is_none() && !map.begins_pair(k);
         // The Quick Steps' nine as one line.
-        let step = |c: &&mailcraft_engine::CommandSpec| c.id.starts_with("quickStep.");
+        let step = |c: &&sammail_engine::CommandSpec| c.id.starts_with("quickStep.");
         let steps = reg.all().iter().filter(|c| !c.shortcut.is_empty()).filter(step).filter(|c| kept(&c.shortcut)).map(|c| pressed(c.shortcut));
         let steps: Vec<String> = steps.collect();
         let built_in = reg.all().iter().filter(|c| !c.shortcut.is_empty() && !step(c)).filter_map(|c| {
@@ -55,7 +55,7 @@ pub(super) fn show(ui: &mut Ui, f: &KeyList, t: &Tokens) -> bool {
         heading(ui, t, &tf!("Yours, from {file}", file = FILE));
         rows(ui, t, "own-keys", f.own.iter().map(|(k, what)| (k.as_str(), what.as_str())));
         ui.add_space(crate::sizes::GAP_M);
-        heading(ui, t, tl!("MailCraft's"));
+        heading(ui, t, tl!("SamMail's"));
     }
     rows(ui, t, "built-in-keys", f.built_in.iter().map(|(k, what)| (k.as_str(), tl!(what))));
     ui.add_space(crate::sizes::GAP_M);

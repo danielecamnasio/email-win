@@ -129,7 +129,7 @@ fn the_notes_scroll_bar_is_at_their_boxs_edge() {
 fn zoes_meeting(test: &str) -> (MailApp, crate::pim_dialogs::EventForm) {
     let (mut a, _) = app(&format!("event-window-{test}"));
     a.session.prefs.animations = false;
-    let uid = "review@sample.mailcraft";
+    let uid = "review@sample.sammail";
     let start = a.session.find_event(uid).map(|(_, e)| e.event.start).expect("the sample's meeting");
     let Some(Dialog::Event(mut f)) = Dialog::open_event(&a.session, uid, start) else { panic!("its form") };
     // Its form, past the view it opens to.
@@ -176,9 +176,9 @@ fn a_guests_form_changes_only_what_is_theirs() {
 /// keeps its calendar to choose, and says the day of an all-day series it was opened at.
 #[test]
 fn a_guest_is_who_the_engine_says() {
-    let uid = "review@sample.mailcraft";
+    let uid = "review@sample.sammail";
     let (mut a, _) = app("event-window-guest-rule");
-    a.session.pim_mut("sample").calendars.push(mailcraft_engine::model::pim::CalendarInfo {
+    a.session.pim_mut("sample").calendars.push(sammail_engine::model::pim::CalendarInfo {
         id: "work".into(),
         name: "Work".into(),
         ..Default::default()
@@ -205,9 +205,9 @@ fn a_guest_is_who_the_engine_says() {
     let desk = a.session.run("account.add", &json!({"email": "desk@studio.example", "password": "pw"})).expect("added");
     assert!(desk["account"].is_string());
     for e in a.session.pim_mut("sample").events.iter_mut().filter(|e| e.event.uid == uid) {
-        e.event.organizer = Some(mailcraft_engine::model::ical::Attendee { email: "desk@studio.example".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_engine::model::ical::Attendee { email: "desk@studio.example".into(), ..Default::default() });
         // That account invited too, not answering: this account's answer is the one said.
-        e.event.attendees.push(mailcraft_engine::model::ical::Attendee {
+        e.event.attendees.push(sammail_engine::model::ical::Attendee {
             email: "desk@studio.example".into(),
             partstat: "NEEDS-ACTION".into(),
             ..Default::default()
@@ -218,7 +218,7 @@ fn a_guest_is_who_the_engine_says() {
     // No guests, someone else's (a colleague's, in their calendar shared to change): an
     // appointment, all of it to change.
     for e in a.session.pim_mut("sample").events.iter_mut().filter(|e| e.event.uid == uid) {
-        e.event.organizer = Some(mailcraft_engine::model::ical::Attendee { email: "zoe@studio.example".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_engine::model::ical::Attendee { email: "zoe@studio.example".into(), ..Default::default() });
         e.event.attendees.clear();
     }
     assert!(!form(&a).is_guest());
@@ -230,8 +230,8 @@ fn a_guest_is_who_the_engine_says() {
     let all_day = made["uid"].as_str().expect("its uid").to_string();
     let me = a.session.account("sample").map(|x| x.config.email.clone()).expect("the sample");
     for e in a.session.pim_mut("sample").events.iter_mut().filter(|e| e.event.uid == all_day) {
-        e.event.organizer = Some(mailcraft_engine::model::ical::Attendee { email: "zoe@studio.example".into(), ..Default::default() });
-        e.event.attendees.push(mailcraft_engine::model::ical::Attendee { email: me.clone(), partstat: "ACCEPTED".into(), ..Default::default() });
+        e.event.organizer = Some(sammail_engine::model::ical::Attendee { email: "zoe@studio.example".into(), ..Default::default() });
+        e.event.attendees.push(sammail_engine::model::ical::Attendee { email: me.clone(), partstat: "ACCEPTED".into(), ..Default::default() });
     }
     let first = a.session.find_event(&all_day).map(|(_, e)| e.event.start).expect("kept");
     let second = first + 7 * 86_400;
@@ -240,7 +240,7 @@ fn a_guest_is_who_the_engine_says() {
     f.reading = false;
     a.ui.dialog = Some(Dialog::Event(Box::new(f)));
     let named = in_its_window(&mut a, egui::vec2(720.0, 900.0));
-    let when = |d: i64| format!("{} · {}", mailcraft_engine::model::dates::day_short(d.div_euclid(86_400), &a.session.clock), tl!("All day"));
+    let when = |d: i64| format!("{} · {}", sammail_engine::model::dates::day_short(d.div_euclid(86_400), &a.session.clock), tl!("All day"));
     let said: Vec<&str> = named.iter().filter_map(Named::name).collect();
     assert!(said.contains(&when(second).as_str()), "{} in {said:?}", when(second));
 }

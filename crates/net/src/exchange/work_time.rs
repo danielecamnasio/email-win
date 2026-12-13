@@ -1,11 +1,11 @@
 //! The mailbox's own work time: the one Outlook keeps for an Exchange mailbox (an item of the
 //! calendar's, `IPM.Configuration.WorkHours`, whose document MS-OXOCFG 2.2.5.2.1 sets out, read and
 //! written through EWS's `GetUserConfiguration`) or a Microsoft 365 one (Microsoft Graph's
-//! `mailboxSettings.workingHours`), read, and written so colleagues see MailCraft's. Both keep the
+//! `mailboxSettings.workingHours`), read, and written so colleagues see SamMail's. Both keep the
 //! days worked and one set of hours for all of them, in a time zone of their own; neither keeps the
 //! day weeks start on.
 
-use mailcraft_model::pim::work_hours::{ClockChange, WorkHours, WorkPeriod, WorkZone};
+use sammail_model::pim::work_hours::{ClockChange, WorkHours, WorkPeriod, WorkZone};
 use serde_json::{Value, json};
 
 use crate::xml::{El, esc, parse};
@@ -85,7 +85,7 @@ fn xml_zone(z: &El) -> WorkZone {
         if year != "0000" || !(1..=12).contains(&month) || !(1..=5).contains(&order) {
             return None;
         }
-        // The document's weekdays run from Sunday (0); MailCraft's from Monday.
+        // The document's weekdays run from Sunday (0); SamMail's from Monday.
         let sunday_first = u32::try_from(int(at, "DayOfWeek")?).ok().filter(|d| *d < 7)?;
         Some(ClockChange {
             bias: int(e, "Bias").unwrap_or(0).clamp(-1440, 1440),
@@ -227,7 +227,7 @@ pub(crate) fn graph_zone(z: &Value) -> WorkZone {
 /// Graph's `timeZone` for a work time's zone: by its name when it's one Windows knows, else as
 /// one of the user's own making, its offset and changes of clocks as [`graph_zone`] reads them.
 pub(crate) fn graph_zone_value(z: &WorkZone) -> Value {
-    if let Some(name) = z.name.as_deref().filter(|n| mailcraft_model::dates::zone::Zone::named(n).is_some()) {
+    if let Some(name) = z.name.as_deref().filter(|n| sammail_model::dates::zone::Zone::named(n).is_some()) {
         return json!({ "name": name });
     }
     let change = |c: &ClockChange| {
@@ -273,7 +273,7 @@ impl crate::ews::Client {
         if data.len() > XML_MAX * 2 {
             return Err(NetError::Protocol("the mailbox's work time is too long to read".into()));
         }
-        let bytes = mailcraft_mime::decode_base64(data).ok_or_else(|| NetError::Protocol("the mailbox's work time couldn't be read".into()))?;
+        let bytes = sammail_mime::decode_base64(data).ok_or_else(|| NetError::Protocol("the mailbox's work time couldn't be read".into()))?;
         // A byte-order mark before it, as .NET writes UTF-8.
         let text = String::from_utf8_lossy(&bytes);
         Ok(Some(text.trim_start_matches('\u{feff}').to_string()))
@@ -301,7 +301,7 @@ impl crate::ews::Client {
         self.call_one(&format!(
             "<m:{op}><m:UserConfiguration><t:UserConfigurationName Name=\"WorkHours\"><t:DistinguishedFolderId Id=\"calendar\"/></t:UserConfigurationName>\
              <t:XmlData>{}</t:XmlData></m:UserConfiguration></m:{op}>",
-            mailcraft_model::base64::encode(doc.as_bytes())
+            sammail_model::base64::encode(doc.as_bytes())
         ))?;
         Ok((self.work_time(None)?.0, true))
     }

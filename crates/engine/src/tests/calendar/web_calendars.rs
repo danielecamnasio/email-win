@@ -132,7 +132,7 @@ fn a_calendar_is_subscribed_to_by_its_link() {
     // Refresh reads it now; kept across a restart, with its events.
     s.run("calendar.refreshSubscribed", &json!({})).unwrap();
     assert_eq!(fetches(&mut s).len(), 1);
-    let saved: mailcraft_model::pim::Pim = s.store.as_ref().unwrap().load_account_doc(&account, mailcraft_model::pim::PIM_DOC).unwrap();
+    let saved: sammail_model::pim::Pim = s.store.as_ref().unwrap().load_account_doc(&account, sammail_model::pim::PIM_DOC).unwrap();
     assert_eq!(saved.subscribed.first().map(|w| w.url.as_str()), Some("https://Holidays.example/de.ics"));
     assert!(saved.events.iter().any(|e| e.calendar == id && e.event.summary == "New Year's Day"));
 
@@ -156,13 +156,13 @@ fn a_subscribed_calendar_survives_the_accounts_sync() {
     read(&mut s, &account, &id, HOLIDAYS, "");
     assert_eq!(s.pim[&account].calendars.iter().find(|c| c.id == id).unwrap().name, "Feiertage");
 
-    let server = mailcraft_model::pim::CalendarInfo { id: "/cal/work/".into(), name: "Work".into(), ..Default::default() };
-    let mut clash = mailcraft_model::ical::parse(HOLIDAYS, 0).events.remove(0);
+    let server = sammail_model::pim::CalendarInfo { id: "/cal/work/".into(), name: "Work".into(), ..Default::default() };
+    let mut clash = sammail_model::ical::parse(HOLIDAYS, 0).events.remove(0);
     clash.summary = "Office closed".into();
-    let sync = mailcraft_model::pim::DavSync {
+    let sync = sammail_model::pim::DavSync {
         calendars: Some(vec![server]),
         synced_calendars: vec!["/cal/work/".into()],
-        events: vec![mailcraft_model::pim::StoredEvent {
+        events: vec![sammail_model::pim::StoredEvent {
             calendar: "/cal/work/".into(),
             href: "/cal/work/1.ics".into(),
             event: clash,
@@ -184,7 +184,7 @@ fn a_subscribed_calendar_survives_the_accounts_sync() {
 /// its events too (it went from the list, still read every few hours).
 #[test]
 fn a_subscribed_calendar_stays_when_the_server_changes() {
-    let mut s = Session::open(Some(temp("web-calendar-server")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("web-calendar-server")), sammail_model::dates::Clock::new(NOW, 0));
     let id = s.run("account.add", &json!({"email": "zoe@posteo.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let web = subscribed_with_an_event(&mut s, &id);
     s.run("account.dav", &json!({"account": id, "caldav": "https://dav.other.example/"})).unwrap();
@@ -196,8 +196,8 @@ fn a_subscribed_calendar_stays_when_the_server_changes() {
 fn subscribed_with_an_event(s: &mut Session, account: &str) -> String {
     let r = s.run("calendar.subscribe", &json!({"account": account, "url": "https://holidays.example/de.ics"})).unwrap();
     let web = r["calendar"].as_str().unwrap().to_string();
-    let event = mailcraft_model::ical::CalEvent { uid: "holiday".into(), start: NOW, end: NOW + 3600, ..Default::default() };
-    s.pim_mut(account).events.push(mailcraft_model::pim::StoredEvent { calendar: web.clone(), event, ..Default::default() });
+    let event = sammail_model::ical::CalEvent { uid: "holiday".into(), start: NOW, end: NOW + 3600, ..Default::default() };
+    s.pim_mut(account).events.push(sammail_model::pim::StoredEvent { calendar: web.clone(), event, ..Default::default() });
     web
 }
 
@@ -206,7 +206,7 @@ fn subscribed_with_an_event(s: &mut Session, account: &str) -> String {
 #[test]
 fn moving_to_graph_keeps_whats_on_this_computer() {
     let store = temp("graph-keeps-calendar");
-    let mut s = Session::open(Some(store.clone()), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(store.clone()), sammail_model::dates::Clock::new(NOW, 0));
     s.oauth_available = vec!["microsoft".into()];
     let id = s.run("account.add", &json!({"email": "zoe@hotmail.com", "oauth": "microsoft"})).unwrap()["account"].as_str().unwrap().to_string();
     s.run("event.create", &json!({"account": id, "summary": "Dentist", "start": "2026-12-10T12:00"})).unwrap();
@@ -217,9 +217,9 @@ fn moving_to_graph_keeps_whats_on_this_computer() {
     let new = s.run("account.useGraph", &json!({"account": id})).unwrap()["account"].as_str().unwrap().to_string();
     // Kept in its file too, as the account's thread reads it.
     drop(s);
-    let s = Session::open(Some(store), mailcraft_model::dates::Clock::new(NOW, 0));
+    let s = Session::open(Some(store), sammail_model::dates::Clock::new(NOW, 0));
     let p = &s.pim[&new];
-    assert!(p.events.iter().any(|e| e.event.summary == "Dentist" && e.calendar == mailcraft_model::pim::LOCAL));
+    assert!(p.events.iter().any(|e| e.event.summary == "Dentist" && e.calendar == sammail_model::pim::LOCAL));
     assert!(p.events.iter().any(|e| e.calendar == web) && p.calendars.iter().any(|c| c.id == web) && p.subscribed.len() == 1);
     assert_eq!((p.cards.len(), p.tasks.len(), p.notes.len()), (1, 1, 1));
 }
@@ -229,7 +229,7 @@ fn moving_to_graph_keeps_whats_on_this_computer() {
 /// calendar's private address. Not once it's shown, nor once hidden, nor for anyone else.
 #[test]
 fn a_calendar_that_cant_be_read_is_said() {
-    let mut s = Session::open(Some(temp("calendar-missing")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("calendar-missing")), sammail_model::dates::Clock::new(NOW, 0));
     s.oauth_available = vec!["microsoft".into(), "google".into()];
     let add = |s: &mut Session, v: Value| s.run("account.add", &v).unwrap()["account"].as_str().unwrap().to_string();
     let gmail = add(&mut s, json!({"email": "zoe.park@gmail.com", "password": "pw"}));

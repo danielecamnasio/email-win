@@ -93,8 +93,8 @@ pub(crate) fn system_verifier() -> Result<Arc<Distrusting>, String> {
 
 /// The cryptography every TLS connection runs on. rustls deprecates ring's (0.23.48) for having no
 /// post-quantum key exchange, not for a fault: the one it has instead, aws-lc-rs, is a much
-/// bigger C library to build on every system MailCraft runs on (32-bit, RISC-V, the BSDs).
-#[allow(deprecated, reason = "ring stays until another provider builds everywhere MailCraft does")]
+/// bigger C library to build on every system SamMail runs on (32-bit, RISC-V, the BSDs).
+#[allow(deprecated, reason = "ring stays until another provider builds everywhere SamMail does")]
 pub(crate) fn ring_provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }

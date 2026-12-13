@@ -2,7 +2,7 @@
 //! Ctrl+Shift+1…9): forward it, mark it read, flag, pin or categorize it, then move, archive or
 //! delete it.
 
-use mailcraft_model::organize::RuleAction;
+use sammail_model::organize::RuleAction;
 
 use super::*;
 

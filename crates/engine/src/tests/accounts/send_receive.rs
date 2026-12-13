@@ -1,7 +1,7 @@
 //! Engine tests: Send / Receive as Outlook's progress window shows it, each POP or IMAP account's
 //! sending and receiving: asked for, under way, done, failed with why, cancelled.
 
-use mailcraft_model::job::{Transfer, TransferKind, TransferState};
+use sammail_model::job::{Transfer, TransferKind, TransferState};
 
 use super::*;
 
@@ -16,7 +16,7 @@ fn task(s: &Session, account: &str, kind: TransferKind) -> Option<Transfer> {
 
 #[test]
 fn send_receive_follows_each_accounts_sending_and_receiving() {
-    let mut s = Session::open(Some(temp("send-receive")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("send-receive")), sammail_model::dates::Clock::new(NOW, 0));
     let pop = add(&mut s, json!({"email": "zoe@example.org", "password": "pw", "pop": true}));
     let imap = add(&mut s, json!({"email": "ana@example.org", "password": "pw"}));
     let jmap = add(&mut s, json!({"email": "bo@example.org", "password": "pw", "jmap": "https://jmap.example.org/session"}));
@@ -104,7 +104,7 @@ fn send_receive_follows_each_accounts_sending_and_receiving() {
 /// the status bar said its folders were being read. A Microsoft Graph one still has none.
 #[test]
 fn an_exchange_accounts_send_receive_is_shown() {
-    let mut s = Session::open(Some(temp("send-receive-ews")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("send-receive-ews")), sammail_model::dates::Clock::new(NOW, 0));
     let ews = add(&mut s, json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}));
     s.take_jobs();
     s.run("mail.sync", &json!({})).unwrap();
@@ -113,7 +113,7 @@ fn an_exchange_accounts_send_receive_is_shown() {
     let going = Transfer { folders_done: 3, folders_total: 47, folder: "Projects".into(), ..Transfer::working(TransferKind::Receiving) };
     s.apply(Event::Transfer { account: ews.clone(), transfer: going.clone() });
     assert_eq!(task(&s, &ews, TransferKind::Receiving), Some(going));
-    let graph = mailcraft_model::AccountConfig { graph: Some("https://graph.microsoft.com/v1.0".into()), ..Default::default() };
+    let graph = sammail_model::AccountConfig { graph: Some("https://graph.microsoft.com/v1.0".into()), ..Default::default() };
     assert!(!graph.sends_and_receives());
 }
 
@@ -122,13 +122,13 @@ fn an_exchange_accounts_send_receive_is_shown() {
 /// account, where it can move there; any other refusal, or an account that can't, doesn't.
 #[test]
 fn an_organisation_that_turned_smtp_off_has_graph_offered_once() {
-    let mut s = Session::open(Some(temp("smtp-closed")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("smtp-closed")), sammail_model::dates::Clock::new(NOW, 0));
     s.oauth_available = vec!["microsoft".into()];
     let id = add(&mut s, json!({"email": "ann@studio.example", "oauth": "microsoft"}));
     let other = add(&mut s, json!({"email": "bo@studio.example", "password": "pw"}));
     // As the network side says it: a refused sign-in's words.
     let closed =
-        format!("sign-in failed: {} (535 5.7.139 SmtpClientAuthentication is disabled for the Tenant.)", mailcraft_model::MICROSOFT_SMTP_CLOSED);
+        format!("sign-in failed: {} (535 5.7.139 SmtpClientAuthentication is disabled for the Tenant.)", sammail_model::MICROSOFT_SMTP_CLOSED);
     let queued = |s: &mut Session, account: &str, error: &str| {
         s.apply(Event::Queued { account: account.into(), id: 1, error: error.into(), kind: Default::default() })
     };
@@ -144,11 +144,11 @@ fn an_organisation_that_turned_smtp_off_has_graph_offered_once() {
 /// SMTP refused), to be sent through Graph, rather than leaving it behind.
 #[test]
 fn moving_to_graph_takes_the_outbox_along() {
-    let mut s = Session::open(Some(temp("graph-outbox")), mailcraft_model::dates::Clock::new(NOW, 0));
+    let mut s = Session::open(Some(temp("graph-outbox")), sammail_model::dates::Clock::new(NOW, 0));
     s.oauth_available = vec!["microsoft".into()];
     let id = add(&mut s, json!({"email": "ann@studio.example", "oauth": "microsoft"}));
     let item =
-        mailcraft_store::OutboxItem { id: 7, from: "ann@studio.example".into(), recipients: vec!["bo@studio.example".into()], ..Default::default() };
+        sammail_store::OutboxItem { id: 7, from: "ann@studio.example".into(), recipients: vec!["bo@studio.example".into()], ..Default::default() };
     let raw = b"From: ann@studio.example\r\nTo: bo@studio.example\r\nSubject: Frames\r\n\r\nHi\r\n";
     s.store.as_ref().unwrap().outbox_add(&id, &item, raw).unwrap();
     s.refresh_outbox();

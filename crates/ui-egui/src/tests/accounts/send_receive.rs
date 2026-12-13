@@ -1,7 +1,7 @@
 //! Window tests: Send / Receive's progress, in the Activity panel and its window. The window goes a
 //! moment after all is done well; a task that failed keeps it open on why.
 
-use mailcraft_engine::model::job::{Transfer, TransferKind, TransferState};
+use sammail_engine::model::job::{Transfer, TransferKind, TransferState};
 use serde_json::json;
 
 use super::*;
@@ -9,7 +9,7 @@ use super::*;
 const SIZE: egui::Vec2 = egui::vec2(1400.0, 900.0);
 
 fn said(a: &mut MailApp, account: &str, transfer: Transfer) {
-    a.session.apply(mailcraft_engine::model::Event::Transfer { account: account.into(), transfer });
+    a.session.apply(sammail_engine::model::Event::Transfer { account: account.into(), transfer });
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn send_receive_says_how_it_goes_in_the_activity_panel_and_its_window() {
     sent.take();
     click_named(&ctx, &mut a, "Stop");
     let jobs = sent.take();
-    assert!(jobs.contains(&mailcraft_engine::model::Job::CancelTransfers { account: id.clone() }), "{jobs:?}");
+    assert!(jobs.contains(&sammail_engine::model::Job::CancelTransfers { account: id.clone() }), "{jobs:?}");
 
     // All done well: the window it opened by itself goes, a moment after.
     said(&mut a, &id, Transfer { state: TransferState::Done, ..Transfer::working(TransferKind::Sending) });
@@ -192,7 +192,7 @@ fn sending_turned_off_offers_microsoft_graph() {
     a.act(crate::Action::Submit("account.add", json!({"email": "ann@studio.example", "oauth": "microsoft"})));
     let id = a.session.accounts.iter().find(|x| x.config.email == "ann@studio.example").map(|x| x.config.id.clone()).unwrap();
     a.ui.dialog = None;
-    let error = format!("{} (535 5.7.139 SmtpClientAuthentication is disabled for the Tenant.)", mailcraft_engine::model::MICROSOFT_SMTP_CLOSED);
+    let error = format!("{} (535 5.7.139 SmtpClientAuthentication is disabled for the Tenant.)", sammail_engine::model::MICROSOFT_SMTP_CLOSED);
     a.session.apply(MailEvent::SendFailed { account: id.clone(), id: 1, error });
     a.announce(&ctx);
     assert!(matches!(&a.ui.dialog, Some(Dialog::MailboxClosed { account, sending: true, .. }) if *account == id), "asked");

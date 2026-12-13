@@ -9,8 +9,8 @@ mod scratch;
 use std::io::Cursor;
 use std::rc::Rc;
 
-use mailcraft_pst::write::{self, *};
-use mailcraft_pst::*;
+use sammail_pst::write::{self, *};
+use sammail_pst::*;
 use sample::message;
 use scratch::scratch;
 

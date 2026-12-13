@@ -1,6 +1,6 @@
 # Roadmap
 
-MailCraft is heading toward the everyday Outlook mail workflow, over IMAP and SMTP,
+SamMail is heading toward the everyday Outlook mail workflow, over IMAP and SMTP,
 as an open-source, local-first app for Windows, macOS, Linux and the browser.
 
 ## Where it stands
@@ -15,7 +15,7 @@ These numbers are as of v0.34.
 | | |
 |---|---|
 | Crates | 12 libraries, 3 apps and `xtask` |
-| Commands | 283 (list them with `mailcraft-cli commands`) |
+| Commands | 283 (list them with `sammail-cli commands`) |
 | Tests | 2,006, over in-memory servers, data files, TCP and the headless UI |
 | Languages | 19, including Arabic and Hebrew |
 | Platforms | Windows, macOS and Linux; the browser, for JMAP accounts |
@@ -24,9 +24,9 @@ These numbers are as of v0.34.
 
 The work left is listed in [known gaps](docs/gaps.md), most-hit first:
 
-- Dragging attachments out of MailCraft on a Wayland-only desktop.
+- Dragging attachments out of SamMail on a Wayland-only desktop.
 - Signed releases and signed updates.
-- Backups on a schedule (#266): MailCraft copying its folders itself, each data file as it was at
+- Backups on a schedule (#266): SamMail copying its folders itself, each data file as it was at
   one moment while it goes on writing, into a folder you choose, keeping the last few.
 
 See [what each version added](CHANGELOG.md) and [what's still missing](docs/gaps.md).

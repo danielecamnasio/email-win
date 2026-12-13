@@ -5,9 +5,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use mailcraft_mime::layout;
-use mailcraft_model::MessageKey;
-use mailcraft_print as print;
+use sammail_mime::layout;
+use sammail_model::MessageKey;
+use sammail_print as print;
 
 use super::*;
 
@@ -40,14 +40,14 @@ impl Session {
     pub fn message_pdf(&self) -> Result<Vec<u8>, CmdError> {
         let r = self.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
         let m = r.parsed.as_ref().ok_or_else(|| CmdError::Disabled("the message is still downloading".into()))?;
-        // In the window's language, the date as MailCraft writes it there (issue #291).
+        // In the window's language, the date as SamMail writes it there (issue #291).
         let w = &self.mail_words.print;
         let mut header = vec![(w.from.clone(), m.from.to_string())];
         if !m.to.is_empty() {
-            header.push((w.to.clone(), mailcraft_model::addr::format_list(&m.to)));
+            header.push((w.to.clone(), sammail_model::addr::format_list(&m.to)));
         }
         if !m.cc.is_empty() {
-            header.push((w.cc.clone(), mailcraft_model::addr::format_list(&m.cc)));
+            header.push((w.cc.clone(), sammail_model::addr::format_list(&m.cc)));
         }
         if m.date > 0 {
             header.push((w.date.clone(), self.mail_words.time(m.date, &self.clock)));
@@ -116,7 +116,7 @@ impl Session {
 struct Printing<'a> {
     s: &'a Session,
     key: &'a MessageKey,
-    p: &'a mailcraft_mime::Parsed,
+    p: &'a sammail_mime::Parsed,
     /// The message's source, read once a picture of its own is wanted (`Some(None)`: it isn't
     /// to be had).
     raw: Option<Option<Vec<u8>>>,
@@ -162,16 +162,16 @@ impl Printing<'_> {
                 }
             }
         } else {
-            let index = mailcraft_mime::picture_attachment(self.p, src)?;
+            let index = sammail_mime::picture_attachment(self.p, src)?;
             let (s, key, p) = (self.s, self.key, self.p);
             let raw = self.raw.get_or_insert_with(|| s.readable_raw(key)).as_ref()?;
             let own = self.own.get_or_insert_with(|| {
                 let pictures: Vec<usize> = p.attachments.iter().filter(|a| a.mime.starts_with("image/")).map(|a| a.index).collect();
-                mailcraft_mime::attachments_data(raw, &pictures, PICTURE_BYTES, PICTURES_BYTES).into_iter().collect()
+                sammail_mime::attachments_data(raw, &pictures, PICTURE_BYTES, PICTURES_BYTES).into_iter().collect()
             });
             match own.get(&index) {
                 Some(b) => b.clone(),
-                None => mailcraft_mime::attachment_data(raw, index)?,
+                None => sammail_mime::attachment_data(raw, index)?,
             }
         };
         let picture = print::Picture::decode(&bytes)?;
@@ -181,7 +181,7 @@ impl Printing<'_> {
     }
 
     /// How big a picture is shown, in points: as the message says, else as it is.
-    fn shown(&self, index: usize, size: Option<mailcraft_mime::ImageSize>) -> (f32, f32) {
+    fn shown(&self, index: usize, size: Option<sammail_mime::ImageSize>) -> (f32, f32) {
         let (pw, ph) = self.pictures.get(index).map_or((1.0, 1.0), |p| (p.width.max(1) as f32, p.height.max(1) as f32));
         let size = size.unwrap_or_default();
         let width = match size.width {
@@ -204,7 +204,7 @@ impl Printing<'_> {
     /// text, its formatting gone). A picture that can't be shown is its description.
     /// `behind`: the background of the box they're in, which is printed, so a light colour
     /// written on it is kept.
-    fn runs(&mut self, rich: &mailcraft_mime::RichText, behind: Option<[u8; 3]>) -> Vec<Vec<print::Run>> {
+    fn runs(&mut self, rich: &sammail_mime::RichText, behind: Option<[u8; 3]>) -> Vec<Vec<print::Run>> {
         let mut out = Vec::with_capacity(rich.len());
         for line in rich {
             let mut runs = Vec::with_capacity(line.len());
@@ -344,7 +344,7 @@ fn link_on(behind: Option<[u8; 3]>) -> [u8; 3] {
 
 /// The room a picture that isn't shown takes, in points, when it says its width in pixels (and
 /// its height, or it's small enough to be an icon: square).
-fn held_back(size: Option<mailcraft_mime::ImageSize>) -> Option<(f32, f32)> {
+fn held_back(size: Option<sammail_mime::ImageSize>) -> Option<(f32, f32)> {
     let z = size?;
     let Some(layout::Width::Px(w)) = z.width else { return None };
     let w = w.min(4000) as f32;

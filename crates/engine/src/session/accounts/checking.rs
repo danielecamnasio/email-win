@@ -6,8 +6,8 @@
 //! account's has (issue #402), so the window offers them before trusting it.
 
 use super::*;
-use mailcraft_model::job::Secret;
-use mailcraft_model::{Checked, UntrustedCertificate};
+use sammail_model::job::Secret;
+use sammail_model::{Checked, UntrustedCertificate};
 
 /// A check asked for, and how it went: `None` for a server still being tried.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

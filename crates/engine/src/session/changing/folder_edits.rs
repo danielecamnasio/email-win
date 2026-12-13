@@ -18,10 +18,10 @@ impl Session {
         let d = self.delimiter(account)?;
         match a.config.root_folder.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
             Some(r) => {
-                let r = mailcraft_model::utf7::encode(r);
+                let r = sammail_model::utf7::encode(r);
                 Some(r.strip_suffix(d).unwrap_or(&r).to_string()).filter(|r| !r.is_empty())
             }
-            None => mailcraft_model::inbox_root(&a.folders),
+            None => sammail_model::inbox_root(&a.folders),
         }
     }
 
@@ -63,7 +63,7 @@ impl Session {
             return Err(CmdError::Params(format!("no folder `{p}`")));
         }
         let parent = parent.map(str::to_string).or_else(|| self.top_parent(account));
-        let path = mailcraft_model::child_path(parent.as_deref(), self.delimiter(account), name).map_err(CmdError::Params)?;
+        let path = sammail_model::child_path(parent.as_deref(), self.delimiter(account), name).map_err(CmdError::Params)?;
         if self.folder(account, &path).is_some() {
             return Err(CmdError::Params(format!("there is already a folder called {}", name.trim())));
         }
@@ -75,7 +75,7 @@ impl Session {
     pub fn rename_folder(&mut self, account: &str, path: &str, name: &str) -> CmdResult {
         let f = self.user_folder(account, path)?;
         let d = f.delimiter.or(self.delimiter(account));
-        let to = mailcraft_model::child_path(Self::parent_of(path, d), d, name).map_err(CmdError::Params)?;
+        let to = sammail_model::child_path(Self::parent_of(path, d), d, name).map_err(CmdError::Params)?;
         if to == path {
             return Ok(serde_json::json!({ "renamed": to }));
         }
@@ -102,7 +102,7 @@ impl Session {
         }
         let parent = match parent {
             Some(p) => {
-                if mailcraft_model::is_within(p, path, Some(d)) {
+                if sammail_model::is_within(p, path, Some(d)) {
                     return Err(CmdError::Params("a folder can't be moved into itself".into()));
                 }
                 Some(p.to_string())
@@ -140,7 +140,7 @@ impl Session {
                 .map(|t| t.path.clone()),
             None => a.folder(FolderRole::Trash).map(|t| t.path.clone()),
         });
-        let in_trash = trash.as_deref().is_some_and(|t| mailcraft_model::is_within(path, t, d));
+        let in_trash = trash.as_deref().is_some_and(|t| sammail_model::is_within(path, t, d));
         if let (Some(trash), Some(d), false, false) = (&trash, d, in_trash, permanent) {
             // Like deleting mail: the folder waits in Deleted Items.
             let leaf = path.rsplit(d).next().unwrap_or(path);
@@ -158,7 +158,7 @@ impl Session {
         // Deepest first: servers refuse to delete a folder that still has children.
         let mut doomed: Vec<String> = self
             .account(account)
-            .map(|a| a.folders.iter().filter(|x| mailcraft_model::is_within(&x.path, path, d)).map(|x| x.path.clone()).collect())
+            .map(|a| a.folders.iter().filter(|x| sammail_model::is_within(&x.path, path, d)).map(|x| x.path.clone()).collect())
             .unwrap_or_default();
         doomed.sort_by_key(|p| std::cmp::Reverse(p.len()));
         let n = doomed.len();
@@ -191,7 +191,7 @@ impl Session {
     /// in, or is (issue #203).
     pub fn unread_folder_of(&self, account: &str, folder: &str) -> Option<&FolderRef> {
         let delimiter = self.delimiter(account);
-        self.prefs.unread_folders.iter().find(|f| f.account == account && mailcraft_model::is_within(folder, &f.folder, delimiter))
+        self.prefs.unread_folders.iter().find(|f| f.account == account && sammail_model::is_within(folder, &f.folder, delimiter))
     }
 
     /// Whether the reading pane marks a folder's mail read, with the folders within it (`on:
@@ -211,7 +211,7 @@ impl Session {
             self.prefs.unread_folders.retain(|f| *f != own);
         } else if !off_here {
             let delimiter = self.delimiter(account);
-            self.prefs.unread_folders.retain(|f| f.account != account || !mailcraft_model::is_within(&f.folder, folder, delimiter));
+            self.prefs.unread_folders.retain(|f| f.account != account || !sammail_model::is_within(&f.folder, folder, delimiter));
             self.prefs.unread_folders.push(own);
         }
         Ok(serde_json::json!({ "on": on }))

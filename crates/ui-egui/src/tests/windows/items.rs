@@ -269,7 +269,7 @@ fn the_main_window_is_at_work_beside_an_items_window() {
 #[test]
 fn saving_an_item_changed_meanwhile_says_so() {
     let event = |a: &mut MailApp, summary: &str| {
-        let day = mailcraft_engine::model::dates::day_string(a.session.cal_days().0);
+        let day = sammail_engine::model::dates::day_string(a.session.cal_days().0);
         let made = a.session.run("event.create", &json!({"summary": summary, "start": format!("{day}T10:00"), "end": format!("{day}T10:30")}));
         made.unwrap()["uid"].as_str().unwrap().to_string()
     };
@@ -350,7 +350,7 @@ fn saving_an_item_changed_meanwhile_says_so() {
 /// change for what the form was opened from.
 #[test]
 fn a_change_from_the_view_keeps_saves_check() {
-    let uid = "review@sample.mailcraft";
+    let uid = "review@sample.sammail";
     let (app, _ctx, _) = opened("item-window-view-change", |a| {
         let start = a.session.find_event(uid).map(|(_, e)| e.event.start).unwrap();
         Dialog::open_event(&a.session, uid, start).unwrap()

@@ -148,8 +148,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 | Outlook.com, Hotmail, Microsoft 365 | Serve l'accesso con Microsoft (OAuth): non ancora disponibile in questa build, perché richiede un'app registrata presso Microsoft |
 
 L'accesso con il browser (OAuth) per Microsoft e Google si attiva inserendo i codici di un'app
-registrata come secrets del repository (`MAILCRAFT_MICROSOFT_CLIENT_ID`,
-`MAILCRAFT_GOOGLE_CLIENT_ID`, `MAILCRAFT_GOOGLE_CLIENT_SECRET`).
+registrata come secrets del repository (`SAMMAIL_MICROSOFT_CLIENT_ID`,
+`SAMMAIL_GOOGLE_CLIENT_ID`, `SAMMAIL_GOOGLE_CLIENT_SECRET`).
 
 ## Scaricare e avviare
 
@@ -175,7 +175,7 @@ Build Tools) con il carico di lavoro per lo sviluppo di app Windows.
 
 ```powershell
 # 1. Il motore
-cargo build --release -p mailcraft-host
+cargo build --release -p sammail-host
 
 # 2. L'interfaccia, con l'MSBuild di Visual Studio (crea anche le risorse dell'app, resources.pri);
 #    prende il motore da target\release e lo mette accanto a Email.exe
@@ -195,7 +195,7 @@ Le icone si rifanno dagli SVG in `winui/Assets/` con `python3 winui/Assets/icone
 | Parte | Cartella | Linguaggio | Compito |
 |---|---|---|---|
 | Interfaccia | `winui/` | C#, XAML (WinUI 3) | Finestra, riquadri, comandi, finestre di dialogo |
-| Ponte | `apps/mailcraft-host/` | Rust | Tiene aperto il motore, conserva le password e dialoga con l'interfaccia |
+| Ponte | `apps/sammail-host/` | Rust | Tiene aperto il motore, conserva le password e dialoga con l'interfaccia |
 | Motore | `crates/` | Rust | Account, sincronizzazione IMAP/SMTP/JMAP/Exchange, cache, ricerca, sicurezza |
 
 L'interfaccia avvia il ponte come processo separato e gli parla in JSON, un oggetto per riga,

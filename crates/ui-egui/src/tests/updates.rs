@@ -1,4 +1,4 @@
-//! A newer MailCraft on its way: the bar and the notification when it's ready, and what closing
+//! A newer SamMail on its way: the bar and the notification when it's ready, and what closing
 //! says about it.
 
 use super::*;
@@ -11,7 +11,7 @@ struct Asked {
     notified: Vec<String>,
     later: bool,
     restart: bool,
-    /// What a close does when MailCraft is kept running.
+    /// What a close does when SamMail is kept running.
     tray: Option<crate::KeptOnClose>,
     /// This copy updates itself in place; the times it was asked to now (File › About's
     /// Download), why that failed, and the pages opened instead.
@@ -91,7 +91,7 @@ pub(crate) fn tour(a: &mut MailApp, ctx: &egui::Context) {
 }
 
 /// Ready: a bar to restart into it (put away with Later), and the system told once, only when
-/// MailCraft isn't in front.
+/// SamMail isn't in front.
 #[test]
 fn a_ready_update_is_said_once() {
     let (mut a, _) = app("update-ready");
@@ -103,13 +103,13 @@ fn a_ready_update_is_said_once() {
     frame(&ctx, &mut a, vec![]);
     assert!(!a.update_bar_wanted(), "downloading is said in the status bar only");
     asked.borrow_mut().state = ready(false);
-    // MailCraft in the background: the system's notification.
+    // SamMail in the background: the system's notification.
     let behind =
         RawInput { focused: false, screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() };
     let mut out = ctx.run_ui(behind, |ui| a.ui(ui));
     out.textures_delta.clear();
     frame(&ctx, &mut a, vec![]);
-    assert_eq!(asked.borrow().notified, ["MailCraft 0.25.0-test.22 is ready"], "told once");
+    assert_eq!(asked.borrow().notified, ["SamMail 0.25.0-test.22 is ready"], "told once");
     assert!(a.update_bar_wanted());
     a.ui.update_later = Some("0.25.0-test.22".into());
     frame(&ctx, &mut a, vec![]);
@@ -128,7 +128,7 @@ fn a_ready_update_is_said_once() {
 }
 
 /// Restart now with a message being written: the save question comes first, and Cancel there
-/// leaves MailCraft as it was (no restart, and the next close asks about the update again).
+/// leaves SamMail as it was (no restart, and the next close asks about the update again).
 #[test]
 fn restart_now_can_still_be_called_off() {
     let (mut a, _) = app("update-restart-cancel");
@@ -203,7 +203,7 @@ fn closing_says_what_becomes_of_the_update() {
     assert!(!asked.borrow().later && a.ui.close_now && a.ui.update_answered);
 }
 
-/// A start that brought the mail over from MailCraft's Flatpak under its id before 0.36.
+/// A start that brought the mail over from SamMail's Flatpak under its id before 0.36.
 struct CarriedOver;
 
 impl crate::Services for CarriedOver {
@@ -212,7 +212,7 @@ impl crate::Services for CarriedOver {
         Err("no".into())
     }
     fn carried_over_from(&self) -> Option<&'static str> {
-        Some("ai.storyteller.mailcraft")
+        Some("ai.storyteller.sammail")
     }
 }
 
@@ -234,7 +234,7 @@ fn the_old_flatpak_is_named_once_its_mail_came_over() {
         drawn(&ctx, &mut a);
     }
     let texts = drawn(&ctx, &mut a);
-    assert!(texts.iter().any(|(t, _)| t.contains("flatpak uninstall --delete-data ai.storyteller.mailcraft")), "the bar says how to remove it");
+    assert!(texts.iter().any(|(t, _)| t.contains("flatpak uninstall --delete-data ai.storyteller.sammail")), "the bar says how to remove it");
     let at = texts.iter().find(|(t, _)| t == "Dismiss").map(|(_, p)| *p).expect("a Dismiss button");
     click(&ctx, &mut a, at);
     let texts = drawn(&ctx, &mut a);
@@ -244,11 +244,11 @@ fn the_old_flatpak_is_named_once_its_mail_came_over() {
     assert_eq!(b.ui.old_flatpak, None);
 }
 
-/// Issue #67: with "Keep MailCraft running when its window is closed" on, and its icon in the
+/// Issue #67: with "Keep SamMail running when its window is closed" on, and its icon in the
 /// notification area, closing the window hides it and ends nothing; Exit closes it, and asks
 /// what a close asks. Off, or with no icon to come back from, a close is a close.
 #[test]
-fn closing_the_window_keeps_mailcraft_running_when_asked_to() {
+fn closing_the_window_keeps_sammail_running_when_asked_to() {
     let (mut a, _) = app("keep-running");
     let asked = updating(&mut a);
     asked.borrow_mut().tray = Some(crate::KeptOnClose::Hidden);
@@ -289,13 +289,13 @@ fn closing_the_window_keeps_mailcraft_running_when_asked_to() {
     assert!(!closed(&mut a).contains(&egui::ViewportCommand::CancelClose));
 }
 
-/// Issues #116 and #117, with MailCraft kept running in the notification area: its icon is told
-/// the Inboxes' unread mail (none with that off); started put away, MailCraft is in the
+/// Issues #116 and #117, with SamMail kept running in the notification area: its icon is told
+/// the Inboxes' unread mail (none with that off); started put away, SamMail is in the
 /// notification area, and comes back minimized where no icon could be made to bring it back; the
 /// File page offers both under keeping it running (the count not on a Mac, whose Dock's icon has
 /// it already), and neither without it.
 #[test]
-fn the_tray_icon_counts_unread_mail_and_mailcraft_can_start_there() {
+fn the_tray_icon_counts_unread_mail_and_sammail_can_start_there() {
     let (mut a, _) = app("tray-unread");
     let asked = updating(&mut a);
     asked.borrow_mut().tray = Some(crate::KeptOnClose::Hidden);
@@ -322,7 +322,7 @@ fn the_tray_icon_counts_unread_mail_and_mailcraft_can_start_there() {
     a.act(crate::Action::Backstage(crate::backstage::Page::Options));
     let offered = |a: &mut MailApp| {
         let texts: Vec<String> = (0..3).map(|_| drawn_strings(&ctx, a, tall)).last().unwrap_or_default();
-        (texts.iter().any(|t| t == "Start MailCraft in the notification area"), texts.iter().any(|t| t == "Show the unread mail on its icon"))
+        (texts.iter().any(|t| t == "Start SamMail in the notification area"), texts.iter().any(|t| t == "Show the unread mail on its icon"))
     };
     assert_eq!(offered(&mut a), (false, false), "not kept running: neither");
     a.run("view.closeToTray", json!({"on": true}));
@@ -358,17 +358,17 @@ impl crate::Services for SignsIn {
     }
 }
 
-/// Issue #87: File › Options › General offers starting MailCraft as you sign in where the system
+/// Issue #87: File › Options › General offers starting SamMail as you sign in where the system
 /// lets it be set from here (not in the browser, a portable copy or a sandbox). Its switch says
-/// what the system has, read as MailCraft starts and again after each change; a change the
+/// what the system has, read as SamMail starts and again after each change; a change the
 /// system refuses is said, and the switch stays as the system has it.
 #[test]
-fn mailcraft_can_start_as_you_sign_in() {
+fn sammail_can_start_as_you_sign_in() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let tall = egui::vec2(1280.0, 2400.0);
     let _tall = super::windows::layout::Dressed::new(tall, "");
-    let label = "Start MailCraft when you sign in";
+    let label = "Start SamMail when you sign in";
     let switch = |a: &mut MailApp| {
         let nodes = (0..3).map(|_| named(&ctx, a, tall)).last().unwrap_or_default();
         nodes.iter().find(|n| n.label.as_deref() == Some(label) && n.role == egui::accesskit::Role::CheckBox).and_then(Named::centre)
@@ -418,16 +418,16 @@ impl crate::Services for Chosen {
     }
 }
 
-/// Issue #409: File › Options › General has MailCraft send Word's and Excel's files where the
-/// system lets it be chosen (the MailCraft installed on Windows). The switch says what the
+/// Issue #409: File › Options › General has SamMail send Word's and Excel's files where the
+/// system lets it be chosen (the SamMail installed on Windows). The switch says what the
 /// system has; a change it refuses is said.
 #[test]
-fn other_programs_can_send_with_mailcraft() {
+fn other_programs_can_send_with_sammail() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let tall = egui::vec2(1280.0, 2400.0);
     let _tall = super::windows::layout::Dressed::new(tall, "");
-    let label = "Send files from Word, Excel and other programs with MailCraft";
+    let label = "Send files from Word, Excel and other programs with SamMail";
     let switch = |a: &mut MailApp| {
         let nodes = (0..3).map(|_| named(&ctx, a, tall)).last().unwrap_or_default();
         nodes.iter().find(|n| n.label.as_deref() == Some(label) && n.role == egui::accesskit::Role::CheckBox).and_then(Named::centre)
@@ -450,7 +450,7 @@ fn other_programs_can_send_with_mailcraft() {
     assert!(said.contains("access is denied"), "{said:?}");
 }
 
-/// Issue #169: a window MailCraft minimized itself (closed to the Dock, or started put away) is
+/// Issue #169: a window SamMail minimized itself (closed to the Dock, or started put away) is
 /// told it isn't minimized once the user brings it back, that is once it has the focus again
 /// after losing it. egui notes a window minimized when told to minimize it, and on a Mac never
 /// asks again: the window came back keeping its last frame and taking no input, as no pass drew
@@ -510,8 +510,8 @@ impl crate::Services for AfterUpdate {
 fn the_first_start_after_an_update_says_how_it_ended() {
     use crate::UpdateOutcome::{NotInstalled, Updated};
     for (outcome, said) in [
-        (Updated { version: "0.43.0".into() }, "MailCraft is updated to 0.43.0."),
-        (NotInstalled { version: "0.43.0".into() }, "MailCraft 0.43.0 didn't install. It's offered again."),
+        (Updated { version: "0.43.0".into() }, "SamMail is updated to 0.43.0."),
+        (NotInstalled { version: "0.43.0".into() }, "SamMail 0.43.0 didn't install. It's offered again."),
     ] {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
@@ -529,7 +529,7 @@ fn the_first_start_after_an_update_says_how_it_ended() {
     }
 }
 
-/// Issue #386: with "Update MailCraft by itself" off, File › About's Download downloads the newer
+/// Issue #386: with "Update SamMail by itself" off, File › About's Download downloads the newer
 /// version in place where this copy updates itself, as an automatic update does (it opened the
 /// release's page): its progress is said there and Download goes while it's on its way; why it
 /// couldn't be had is said. A copy that can't update itself opens the page as before.
@@ -540,14 +540,14 @@ fn download_in_about_updates_in_place() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     a.run("options.updates", json!({"value": "off"}));
-    let release = mailcraft_engine::model::job::Release {
+    let release = sammail_engine::model::job::Release {
         tag: "v0.46.0".into(),
         version: "0.46.0".into(),
         page: "https://example.com/releases/v0.46.0".into(),
-        download: "https://example.com/mailcraft-0.46.0.zip".into(),
+        download: "https://example.com/sammail-0.46.0.zip".into(),
         ..Default::default()
     };
-    a.session.update = mailcraft_engine::UpdateCheck::Available(release);
+    a.session.update = sammail_engine::UpdateCheck::Available(release);
     a.act(Action::Backstage(crate::backstage::Page::About));
     frame(&ctx, &mut a, vec![]);
     // A copy that updates itself: downloaded in place, the page not opened.
@@ -561,7 +561,7 @@ fn download_in_about_updates_in_place() {
     asked.borrow_mut().state = UpdateState::Downloading { version: "0.46.0".into(), done: 1, total: 4 };
     frame(&ctx, &mut a, vec![]);
     let texts = drawn_text(&ctx, &mut a, egui::vec2(1280.0, 800.0));
-    assert!(texts.iter().any(|d| d.text.starts_with("Downloading MailCraft 0.46.0")), "its progress said");
+    assert!(texts.iter().any(|d| d.text.starts_with("Downloading SamMail 0.46.0")), "its progress said");
     assert!(!texts.iter().any(|d| d.text == "Download"), "on its way: Download goes");
     // It couldn't be had: said, and Download is back to try again.
     asked.borrow_mut().state = UpdateState::None;
@@ -575,5 +575,5 @@ fn download_in_about_updates_in_place() {
     // A copy that can't update itself: the file's page, as before.
     asked.borrow_mut().in_place = false;
     click_named(&ctx, &mut a, "Download");
-    assert_eq!(asked.borrow().opened, ["https://example.com/mailcraft-0.46.0.zip"]);
+    assert_eq!(asked.borrow().opened, ["https://example.com/sammail-0.46.0.zip"]);
 }

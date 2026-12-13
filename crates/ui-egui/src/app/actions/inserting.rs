@@ -41,7 +41,7 @@ impl MailApp {
     pub(super) fn paste_picture(&mut self) {
         // Formatted text that came with a picture (from Word or a web page) was pasted
         // as text.
-        let text = clipboard_html().is_some_and(|h| !mailcraft_engine::mime::pasted_html(&h).0.trim().is_empty());
+        let text = clipboard_html().is_some_and(|h| !sammail_engine::mime::pasted_html(&h).0.trim().is_empty());
         if !text && let Some(png) = self.services.clipboard_picture() {
             let size = rich_edit::own_size(&png);
             let (width, line) = (rich_edit::fitted_width(size), rich_edit::own_line(size));
@@ -110,13 +110,13 @@ impl MailApp {
                 f.photo = Some(p.into());
                 f.photo_changed = true;
             }
-            None => self.session.notice(tf!("{name} can't be a contact's picture: it isn't a picture MailCraft can read", name = name), true),
+            None => self.session.notice(tf!("{name} can't be a contact's picture: it isn't a picture SamMail can read", name = name), true),
         }
     }
 
     /// A picture into the signature being edited, at its cursor: pasted, or chosen from files.
     pub(crate) fn signature_picture(&mut self, paste: bool) {
-        use mailcraft_engine::mime::{InlinePicture, SIGNATURE_PICTURE_MAX, SIGNATURE_PICTURE_TYPES, SIGNATURE_PICTURES, mime_from_name};
+        use sammail_engine::mime::{InlinePicture, SIGNATURE_PICTURE_MAX, SIGNATURE_PICTURE_TYPES, SIGNATURE_PICTURES, mime_from_name};
         if !matches!(self.ui.dialog, Some(Dialog::Signature(_))) {
             return;
         }
@@ -142,12 +142,12 @@ impl MailApp {
                     .notice(tf!("{name} can't go in a signature: pictures of up to 1 MB, 10 at most (PNG, JPEG, GIF, WebP)", name = name), true);
                 continue;
             }
-            let cid = (1..).map(mailcraft_engine::mime::signature_cid).find(|c| !f.compose.inline.iter().any(|p| &p.cid == c)).unwrap_or_default();
+            let cid = (1..).map(sammail_engine::mime::signature_cid).find(|c| !f.compose.inline.iter().any(|p| &p.cid == c)).unwrap_or_default();
             f.compose.inline.push(InlinePicture { cid: cid.clone(), name, mime: mime.to_string(), data });
             let n = f.compose.body.chars().count();
             let at = f.editor.0.sel.start.min(n);
             let width = rich_edit::fitted_width(size).and_then(|w| u16::try_from(w).ok());
-            mailcraft_engine::cmd::insert_picture_at(&mut f.compose, at, &cid, width);
+            sammail_engine::cmd::insert_picture_at(&mut f.compose, at, &cid, width);
             f.editor.0.sel = at + 1..at + 1;
             f.editor.0.refocus = Some(at + 1..at + 1);
         }
@@ -157,7 +157,7 @@ impl MailApp {
     /// Outlook `.htm` signature, its pictures read from the folder beside it (that folder only,
     /// pictures only, each 1 MB at most).
     pub(crate) fn signature_file(&mut self) {
-        use mailcraft_engine::mime;
+        use sammail_engine::mime;
         if !matches!(self.ui.dialog, Some(Dialog::Signature(_))) {
             return;
         }
@@ -189,7 +189,7 @@ impl MailApp {
         }
     }
 
-    pub(crate) fn place_picture(&mut self, r: mailcraft_engine::CmdResult) {
+    pub(crate) fn place_picture(&mut self, r: sammail_engine::CmdResult) {
         match r {
             // In place: the cursor goes after it.
             Ok(v) => {
@@ -219,5 +219,5 @@ fn read_capped(path: &std::path::Path, max: u64) -> std::io::Result<Vec<u8>> {
 /// `%20` and the like decoded (an address in a saved web page), as UTF-8, else in Windows'
 /// Western characters, which Outlook writes a name with an accent in (`Andr%E9_files`).
 fn percent_decoded(s: &str) -> String {
-    mailcraft_engine::mime::signature_file(&mailcraft_engine::model::mailto::percent_decode_bytes(s))
+    sammail_engine::mime::signature_file(&sammail_engine::model::mailto::percent_decode_bytes(s))
 }

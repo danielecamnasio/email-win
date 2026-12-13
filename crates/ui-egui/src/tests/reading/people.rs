@@ -1,8 +1,8 @@
 //! UI tests: the people above a message, by the contacts they're saved as.
 
-use mailcraft_engine::model::EmailAddress;
-use mailcraft_engine::model::pim::StoredCard;
-use mailcraft_engine::model::vcard::{Card, Typed};
+use sammail_engine::model::EmailAddress;
+use sammail_engine::model::pim::StoredCard;
+use sammail_engine::model::vcard::{Card, Typed};
 
 use super::*;
 
@@ -24,8 +24,8 @@ fn save_people(a: &mut MailApp, n: usize) {
 
 /// A message from `from` to `to`, first in the Inbox, and opened.
 fn open_message(a: &mut MailApp, from: &EmailAddress, to: Vec<EmailAddress>) {
-    let d = mailcraft_engine::mime::Draft { subject: "Plans".into(), body: "See you there.".into(), to, ..Default::default() };
-    let raw = mailcraft_engine::mime::build(&d, from, NOW, "<people@x>").unwrap();
+    let d = sammail_engine::mime::Draft { subject: "Plans".into(), body: "See you there.".into(), to, ..Default::default() };
+    let raw = sammail_engine::mime::build(&d, from, NOW, "<people@x>").unwrap();
     let key = with_raw(a, 9950, &raw);
     a.run("list.open", json!({"key": key.to_id()}));
 }
@@ -82,7 +82,7 @@ fn people_above_a_message_are_found_among_the_contacts() {
 /// A frame of a message to 50 people (the most named above it, about half of them saved), with no
 /// contacts and with 5,000, and a fingerprint of what it draws (the same before and after a
 /// change that only makes it faster). Run in release under the machine's lock:
-/// `cargo test --release -p mailcraft-ui-egui --lib measure_people_above_a_message -- --ignored --nocapture`.
+/// `cargo test --release -p sammail-ui-egui --lib measure_people_above_a_message -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement: run in release"]
 fn measure_people_above_a_message() {
@@ -125,7 +125,7 @@ fn a_contacts_photo_takes_the_place_of_their_initials() {
     image::RgbaImage::from_pixel(8, 6, image::Rgba([200, 40, 40, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let b64 = mailcraft_engine::model::base64::encode(&png);
+    let b64 = sammail_engine::model::base64::encode(&png);
     let p = a.session.pim_mut("sample");
     let book = p.books.first().map(|b| b.id.clone()).unwrap_or_default();
     for (uid, email, photo) in [("zoe", "zoe@studio.example", b64.as_str()), ("sam", "sam@studio.example", "bm90IGEgcGljdHVyZQ==")] {
@@ -166,7 +166,7 @@ fn a_contact_with_no_address_shows_its_photo() {
     image::RgbaImage::from_pixel(8, 8, image::Rgba([40, 40, 200, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let photo = format!("PHOTO;ENCODING=b;TYPE=PNG:{}", mailcraft_engine::model::base64::encode(&png));
+    let photo = format!("PHOTO;ENCODING=b;TYPE=PNG:{}", sammail_engine::model::base64::encode(&png));
     let p = a.session.pim_mut("sample");
     let book = p.books.first().map(|b| b.id.clone()).unwrap_or_default();
     // No one else: the list has no address to look up at all.
@@ -203,14 +203,14 @@ fn a_long_to_and_cc_start_folded_to_a_line() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let to: Vec<EmailAddress> = (0..38).map(|i| EmailAddress::new(format!("Reader {i}"), format!("reader{i}@example.org"))).collect();
-    let d = mailcraft_engine::mime::Draft {
+    let d = sammail_engine::mime::Draft {
         subject: "Plans".into(),
         body: "See you there.".into(),
         to,
         cc: vec![EmailAddress::new("Team", "team@example.org")],
         ..Default::default()
     };
-    let raw = mailcraft_engine::mime::build(&d, &EmailAddress::new("Pat", "pat@example.org"), NOW, "<many@x>").unwrap();
+    let raw = sammail_engine::mime::build(&d, &EmailAddress::new("Pat", "pat@example.org"), NOW, "<many@x>").unwrap();
     let key = with_raw(&mut a, 9951, &raw);
     a.run("list.open", json!({"key": key.to_id()}));
     let readers = |a: &mut MailApp| -> Vec<egui::Rect> {

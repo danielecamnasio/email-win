@@ -17,7 +17,7 @@ pub use printing::PrintWhat;
 /// Something a pane asks for; run after drawing so panes only borrow what they read.
 pub enum Action {
     Run(&'static str, Value),
-    /// Close MailCraft though online-only accounts hold unsent mail or changes (issue #4).
+    /// Close SamMail though online-only accounts hold unsent mail or changes (issue #4).
     CloseAnyway,
     /// Close, install the downloaded version, and open it.
     RestartToUpdate,
@@ -25,10 +25,10 @@ pub enum Action {
     /// automatic update is, where this copy updates itself; else this page (its file or its
     /// release page) opens.
     UpdateNow(String),
-    /// Closing, with the update asked about: installed as MailCraft closes (true), or kept for
+    /// Closing, with the update asked about: installed as SamMail closes (true), or kept for
     /// later (false).
     UpdateOnClose(bool),
-    /// Closing, with a data file to compact: that account's compacted first, MailCraft closing
+    /// Closing, with a data file to compact: that account's compacted first, SamMail closing
     /// once it's done (`Some`), or closed now (`None`). The account rides in the action: the
     /// dialog that asked is gone by the time it runs.
     CompactOnClose(Option<String>),
@@ -77,9 +77,9 @@ pub enum Action {
     /// Search every folder for this (shown in the box, with the Search tab).
     Search(String),
     SetDark(Option<bool>),
-    /// MailCraft made to start as the user signs in, or not (issue #87).
+    /// SamMail made to start as the user signs in, or not (issue #87).
     StartAtSignIn(bool),
-    /// The computer's programs send files with MailCraft, or as they did before (issue #409).
+    /// The computer's programs send files with SamMail, or as they did before (issue #409).
     MailApp(bool),
     /// Print the open message: through the system's print dialog where it has one, else as a
     /// PDF opened in the system's viewer.
@@ -148,7 +148,7 @@ pub enum Action {
     /// message (`text`) when given; else the first.
     Templates {
         new: bool,
-        text: Option<Box<(String, mailcraft_engine::mime::rich::Styles)>>,
+        text: Option<Box<(String, sammail_engine::mime::rich::Styles)>>,
     },
     /// A picture into the signature being edited: from a file, or (`paste`) the clipboard's.
     SignaturePicture {
@@ -185,13 +185,13 @@ pub enum Action {
     /// A saved message to look at (`.eml`, `.msg`), picked here as one handed over by the system.
     OpenMailFile,
     /// Import the data file at `path` (`again`: though it's open as another account already;
-    /// `changes`: what becomes of a file changed since MailCraft's copy of it was read;
-    /// `take_over`: its copy is an account in another MailCraft data folder, and becomes this
+    /// `changes`: what becomes of a file changed since SamMail's copy of it was read;
+    /// `take_over`: its copy is an account in another SamMail data folder, and becomes this
     /// one's).
     ImportDataFile {
         path: String,
         again: bool,
-        changes: Option<mailcraft_engine::Changes>,
+        changes: Option<sammail_engine::Changes>,
         take_over: bool,
     },
     /// Show how an account's import is going, in the Activity panel.
@@ -211,7 +211,7 @@ pub enum Action {
     ExportDataFile(String),
     /// Show a folder in the system's file manager.
     OpenFolder(PathBuf),
-    /// Choose a folder to move MailCraft's data into (at the next start).
+    /// Choose a folder to move SamMail's data into (at the next start).
     MoveDataFolder,
     /// Show one message formatted (true) or as plain text, whatever the setting for all mail
     /// says (that stays as it is).
@@ -227,7 +227,7 @@ impl MailApp {
         // at a time, when nothing else is open (issue #4).
         if self.ui.dialog.is_none() && self.ui.backstage.is_none() && !self.session.ask_password.is_empty() {
             let id = self.session.ask_password.remove(0);
-            if let Some(a) = self.session.account(&id).filter(|a| matches!(a.status, mailcraft_engine::model::SyncStatus::NeedsPassword { .. })) {
+            if let Some(a) = self.session.account(&id).filter(|a| matches!(a.status, sammail_engine::model::SyncStatus::NeedsPassword { .. })) {
                 self.ui.dialog = Some(Dialog::password(&a.config, self.session.remembered.contains(&id)));
             }
         }
@@ -242,7 +242,7 @@ impl MailApp {
         if self.ui.dialog.is_none() && self.ui.backstage.is_none() && !self.session.ask_graph.is_empty() {
             let id = self.session.ask_graph.remove(0);
             if let Some(email) = self.session.account(&id).map(|a| a.config.email.clone()) {
-                let error = mailcraft_engine::model::MICROSOFT_SMTP_CLOSED.to_string();
+                let error = sammail_engine::model::MICROSOFT_SMTP_CLOSED.to_string();
                 self.ui.dialog = Some(Dialog::MailboxClosed { account: id, email, error, sending: true });
             }
         }
@@ -258,7 +258,7 @@ impl MailApp {
             let (title, body) = match news.as_slice() {
                 _ if private => (
                     if news.len() == 1 { tl!("New message").to_string() } else { tf!("{n} new messages", n = news.len()) },
-                    tl!("Open MailCraft to read it.").to_string(),
+                    tl!("Open SamMail to read it.").to_string(),
                 ),
                 [m] => (m.from.display().to_string(), if m.subject.is_empty() { tl!("(no subject)").to_string() } else { m.subject.clone() }),
                 many => {
@@ -294,7 +294,7 @@ impl MailApp {
             Module::Notes => tl!("Notes").to_string(),
         };
         let base = tl!(&self.ui.title_base).to_string();
-        let title = if self.session.view == mailcraft_engine::View::Empty {
+        let title = if self.session.view == sammail_engine::View::Empty {
             base.to_string()
         } else if unread > 0 {
             format!("({unread}) {view} – {base}")
@@ -431,7 +431,7 @@ impl MailApp {
             // The switch then says what the system has, read back.
             Action::StartAtSignIn(on) => match self.services.set_start_at_sign_in(on) {
                 Ok(()) => self.ui.at_sign_in = self.services.starts_at_sign_in(),
-                Err(e) => self.session.notice(tf!("Starting MailCraft at sign-in couldn't be changed: {error}", error = e), true),
+                Err(e) => self.session.notice(tf!("Starting SamMail at sign-in couldn't be changed: {error}", error = e), true),
             },
             Action::MailApp(on) => {
                 if let Err(e) = self.services.set_mail_app(on) {
@@ -635,7 +635,7 @@ impl MailApp {
     }
 
     /// Close though there's something to say first: a data file being imported, then what
-    /// becomes of an update, are still said before MailCraft goes; the answer closes (and
+    /// becomes of an update, are still said before SamMail goes; the answer closes (and
     /// Cancel there leaves the next close asking everything again).
     fn close_anyway(&mut self) {
         if super::importing::ask_on_close(&self.session) {
@@ -651,7 +651,7 @@ impl MailApp {
     }
 
     /// Committed only once nothing stops the close (`frame.rs`): a message being written can
-    /// still be kept, and Cancel there leaves MailCraft as it was.
+    /// still be kept, and Cancel there leaves SamMail as it was.
     fn restart_to_update(&mut self) {
         if self.ui.update.ready().is_some() {
             self.ui.restart_wanted = true;
@@ -670,7 +670,7 @@ impl MailApp {
     }
 
     pub(crate) fn sign_in_again(&mut self, id: &str) {
-        use mailcraft_engine::model::FailureKind;
+        use sammail_engine::model::FailureKind;
         let Some((config, status)) = self.session.account(id).map(|a| (a.config.clone(), a.status.clone())) else { return };
         match status {
             // A server with a certificate no authority vouches for: asked about again.
@@ -687,7 +687,7 @@ impl MailApp {
         }
         // A Microsoft account with a password, which Microsoft refuses: Sign in with Microsoft.
         if config.oauth.is_some()
-            || mailcraft_engine::model::microsoft_password_account(&config) && self.session.oauth_available.iter().any(|p| p == "microsoft")
+            || sammail_engine::model::microsoft_password_account(&config) && self.session.oauth_available.iter().any(|p| p == "microsoft")
         {
             self.run("account.signIn", json!({"account": id}));
         } else {
@@ -696,11 +696,11 @@ impl MailApp {
     }
 
     /// Follow a link from a message: only web pages and mail addresses, never local files or
-    /// other schemes. A `mailto:` link is read as one the system hands MailCraft is (RFC 6068:
+    /// other schemes. A `mailto:` link is read as one the system hands SamMail is (RFC 6068:
     /// its addresses decoded, its subject, copies and first words taken, nothing attached).
     pub(crate) fn open_link(&mut self, url: &str) {
         // Where it really goes, without what says who clicked (File › Options › Safety).
-        let cleaned = if self.session.prefs.clean_links { mailcraft_engine::mime::clean_link(url) } else { url.to_string() };
+        let cleaned = if self.session.prefs.clean_links { sammail_engine::mime::clean_link(url) } else { url.to_string() };
         let u = cleaned.trim();
         let lower = u.to_ascii_lowercase();
         if lower.starts_with("mailto:") {

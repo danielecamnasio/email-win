@@ -6,7 +6,7 @@ use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke,
 
 mod dark_mail;
 
-/// MailCraft's app colour: a deep teal, distinct from the other Craft apps.
+/// SamMail's app colour: a deep teal, distinct from the other Craft apps.
 pub const APP_COLOR: Color32 = Color32::from_rgb(0x25, 0x64, 0xD9);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -113,7 +113,7 @@ impl Tokens {
     }
 
     /// The tokens for a theme with an accent colour of the user's (issue #8: `None` for
-    /// MailCraft's teal) and the top bar coloured or plain. Any colour is made to read: the
+    /// SamMail's teal) and the top bar coloured or plain. Any colour is made to read: the
     /// accent is darkened (light) or lightened (dark) until text in it reads on the panes, and
     /// the selection and hover tints are made from it light enough for text on them.
     pub fn themed(dark: bool, accent: Option<[u8; 3]>, plain_bar: bool) -> Tokens {

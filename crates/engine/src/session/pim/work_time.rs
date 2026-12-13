@@ -5,7 +5,7 @@
 //! the earliest start and the latest end of the days worked, as Microsoft 365 gives new Outlook's
 //! own: no hour worked falls outside what colleagues see.
 
-use mailcraft_model::pim::work_hours::{WorkPeriod, work_spans};
+use sammail_model::pim::work_hours::{WorkPeriod, work_spans};
 
 use super::*;
 use crate::session::DayHours;

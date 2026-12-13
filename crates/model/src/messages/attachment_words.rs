@@ -1,13 +1,13 @@
 //! Whether what someone wrote says a file goes with it ("see attached"), for the reminder before
 //! a message that says so goes with nothing attached (issue #406), as Outlook's: the words for it
-//! in each language MailCraft is in, looked for in the writer's own text, not in a signature or in
+//! in each language SamMail is in, looked for in the writer's own text, not in a signature or in
 //! the original a reply quotes under it.
 
 /// The most characters of a message read.
 const TEXT_MAX: usize = 100_000;
 
 /// The words that say something is attached, in lower case, each found as a whole word
-/// (`attached`, not in `unattached`): English first, then each language MailCraft is in. A word
+/// (`attached`, not in `unattached`): English first, then each language SamMail is in. A word
 /// that also means something else ("enclosed" garden, a "profesor adjunto", an "приложение"
 /// that's an app) is listed only in the phrases where it means a file.
 const WORDS: &[&str] = &[

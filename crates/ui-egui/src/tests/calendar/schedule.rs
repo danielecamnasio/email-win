@@ -1,10 +1,10 @@
 //! Issue #141: the Schedule view, a day's hours across with a row for each calendar shown, and
 //! a time chosen there making a meeting with the people whose row it is.
 
-use mailcraft_engine::model::Event as NetEvent;
-use mailcraft_engine::model::ical::ShowAs;
-use mailcraft_engine::model::pim::free_busy::{Busy, FreeBusyAnswer};
-use mailcraft_engine::model::pim::{CalendarInfo, shared_calendar_id};
+use sammail_engine::model::Event as NetEvent;
+use sammail_engine::model::ical::ShowAs;
+use sammail_engine::model::pim::free_busy::{Busy, FreeBusyAnswer};
+use sammail_engine::model::pim::{CalendarInfo, shared_calendar_id};
 
 use super::*;
 
@@ -127,7 +127,7 @@ fn the_schedule_moves_a_day_at_a_time() {
 /// together's where not everyone works.
 #[test]
 fn each_row_shades_the_hours_not_worked() {
-    use mailcraft_engine::model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
+    use sammail_engine::model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
     let (mut a, ctx, _) = with_ana("schedule-work-hours");
     // A Wednesday.
     a.run("calendar.goto", json!({"date": "2026-11-04"}));
@@ -157,7 +157,7 @@ fn each_row_shades_the_hours_not_worked() {
         hours
     };
     let own = a.session.pim[&a.session.accounts[0].config.id].calendars.iter().find(|c| !c.free_busy).map(|c| c.name.clone()).unwrap();
-    let own = if own.is_empty() || own == mailcraft_engine::model::pim::LOCAL { "Calendar".to_string() } else { own };
+    let own = if own.is_empty() || own == sammail_engine::model::pim::LOCAL { "Calendar".to_string() } else { own };
     assert_eq!(shaded(row(&drawn, &own).center().y), [(0, 8), (17, 24)], "the user's own");
     assert_eq!(shaded(row(&drawn, ANA).center().y), [(0, 8), (16, 24)], "Ana's");
     assert_eq!(shaded(at(&drawn, "All together").center().y), [(0, 8), (16, 24)], "when not everyone works");
@@ -279,7 +279,7 @@ fn time_too_short_for_its_title_is_a_plain_block() {
 fn ones_own_meeting_shows_its_first_word_cut_short() {
     let (mut a, ctx, _) = with_ana("schedule-cut-word");
     let day = a.session.cal_days().0;
-    let date = mailcraft_engine::model::dates::day_string(day);
+    let date = sammail_engine::model::dates::day_string(day);
     for (summary, start, end) in [("Синхронизация команды", "T10:00", "T11:00"), ("Обучение", "T12:00", "T12:10")] {
         a.session.run("event.create", &json!({"summary": summary, "start": format!("{date}{start}"), "end": format!("{date}{end}")})).unwrap();
     }
@@ -305,7 +305,7 @@ fn ones_own_meeting_shows_its_first_word_cut_short() {
 fn only_events_that_overlap_share_their_rows_height() {
     let (mut a, ctx, _) = with_ana("schedule-lanes");
     let day = a.session.cal_days().0;
-    let date = mailcraft_engine::model::dates::day_string(day);
+    let date = sammail_engine::model::dates::day_string(day);
     for (summary, start, end) in [("Grade", "T10:00", "T11:00"), ("Mix", "T10:30", "T11:30"), ("Colour", "T15:00", "T16:00")] {
         a.session.run("event.create", &json!({"summary": summary, "start": format!("{date}{start}"), "end": format!("{date}{end}")})).unwrap();
     }
@@ -342,7 +342,7 @@ fn a_meetings_form_has_a_scheduling_assistant() {
     }
     // The next Monday, 10:00 to 11:00.
     let today = a.session.clock.local_day(NOW);
-    let monday = today + 7 - i64::from(mailcraft_engine::model::dates::weekday_index(today));
+    let monday = today + 7 - i64::from(sammail_engine::model::dates::weekday_index(today));
     let midnight = a.session.clock.midnight(monday);
     let at = |h: i64| midnight + h * 3600;
     let (ten, eleven) = (at(10), at(11));
@@ -355,7 +355,7 @@ fn a_meetings_form_has_a_scheduling_assistant() {
     for _ in 0..3 {
         frame(&ctx, &mut a, vec![]);
     }
-    assert_eq!(a.session.guest_times("sample", ANA), mailcraft_engine::GuestTimes::Asking, "asked for as named");
+    assert_eq!(a.session.guest_times("sample", ANA), sammail_engine::GuestTimes::Asking, "asked for as named");
     let busy = vec![Busy { start: ten, end: eleven, show_as: ShowAs::Busy, ..Default::default() }];
     let answers = vec![FreeBusyAnswer { email: ANA.into(), busy, ..Default::default() }];
     a.session.apply(NetEvent::FreeBusy { account: "sample".into(), from: at(-24 * 7), to: at(24 * 14), answers });
@@ -367,7 +367,7 @@ fn a_meetings_form_has_a_scheduling_assistant() {
     let Some(Dialog::Event(f)) = a.ui.dialog.as_ref() else { panic!("the form stays") };
     let clock = a.session.clock;
     let moment =
-        |date: &str, time: &str| mailcraft_engine::parse_local(&format!("{date}T{}", crate::pim_dialogs::time_param(time)), &clock).map(|(t, _)| t);
+        |date: &str, time: &str| sammail_engine::parse_local(&format!("{date}T{}", crate::pim_dialogs::time_param(time)), &clock).map(|(t, _)| t);
     assert_eq!((moment(&f.date, &f.start), moment(&f.end_date, &f.end)), (Some(eleven), Some(at(12))), "after Ana's hour, an hour long");
     let texts = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1000.0));
     assert!(texts.iter().any(|t| t == "2 of 2 free"), "{texts:?}");
@@ -396,7 +396,7 @@ fn a_meetings_form_has_a_scheduling_assistant() {
 fn an_event_is_dragged_along_its_row_and_by_its_ends() {
     let (mut a, ctx, _) = with_ana("schedule-drag");
     let day = a.session.cal_days().0;
-    let date = mailcraft_engine::model::dates::day_string(day);
+    let date = sammail_engine::model::dates::day_string(day);
     let made = a.session.run("event.create", &json!({"summary": "Grade", "start": format!("{date}T10:00"), "end": format!("{date}T11:00")})).unwrap();
     let uid = made["uid"].as_str().unwrap().to_string();
     let when = |a: &MailApp| a.session.find_event(&uid).map(|(_, e)| (e.event.start, e.event.end)).unwrap();
@@ -439,7 +439,7 @@ fn the_schedule_runs_from_the_right_in_hebrew() {
     let (mut a, ctx, _) = with_ana("schedule-rtl");
     a.ui.language = "he".into();
     let day = a.session.cal_days().0;
-    let date = mailcraft_engine::model::dates::day_string(day);
+    let date = sammail_engine::model::dates::day_string(day);
     let made = a.session.run("event.create", &json!({"summary": "Grade", "start": format!("{date}T10:00"), "end": format!("{date}T11:00")})).unwrap();
     let uid = made["uid"].as_str().unwrap().to_string();
     let when = |a: &MailApp| a.session.find_event(&uid).map(|(_, e)| (e.event.start, e.event.end)).unwrap();
@@ -502,7 +502,7 @@ fn the_scheduling_assistant_runs_from_the_right_in_hebrew() {
         p.events.clear();
     }
     let today = a.session.clock.local_day(NOW);
-    let monday = today + 7 - i64::from(mailcraft_engine::model::dates::weekday_index(today));
+    let monday = today + 7 - i64::from(sammail_engine::model::dates::weekday_index(today));
     let midnight = a.session.clock.midnight(monday);
     let at = |h: i64| midnight + h * 3600;
     let mut d = Dialog::new_event(&a.session, Some(at(10)));
@@ -534,7 +534,7 @@ fn the_scheduling_assistant_runs_from_the_right_in_hebrew() {
     texts(&ctx, &mut a, vec![]);
     let Some(Dialog::Event(f)) = a.ui.dialog.as_ref() else { panic!("the form stays") };
     let clock = a.session.clock;
-    let moment = mailcraft_engine::parse_local(&format!("{}T{}", f.date, crate::pim_dialogs::time_param(&f.start)), &clock).map(|(t, _)| t);
+    let moment = sammail_engine::parse_local(&format!("{}T{}", f.date, crate::pim_dialogs::time_param(&f.start)), &clock).map(|(t, _)| t);
     assert_eq!(moment, Some(at(13) + 1800), "moved to the half hour clicked");
     windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
     crate::i18n::set_current(crate::i18n::Lang::EN);
@@ -617,7 +617,7 @@ fn a_room_is_picked_from_those_the_server_lists() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let today = a.session.clock.local_day(NOW);
-    let monday = today + 7 - i64::from(mailcraft_engine::model::dates::weekday_index(today));
+    let monday = today + 7 - i64::from(sammail_engine::model::dates::weekday_index(today));
     let ten = a.session.clock.midnight(monday) + 10 * 3600;
     let open = |a: &mut MailApp| {
         let mut d = Dialog::new_event(&a.session, Some(ten));
@@ -642,7 +642,7 @@ fn a_room_is_picked_from_those_the_server_lists() {
     let shown = drawn_strings(&ctx, &mut a, egui::vec2(1280.0, 1000.0));
     assert!(shown.iter().any(|t| t == "Finding rooms…"), "{shown:?}");
     assert!(a.session.directory.rooms.get("sample").is_some_and(|k| k.at.is_none()), "asked for");
-    let room = |email: &str, name: &str, cutype: &str| mailcraft_engine::model::pim::rooms::Room {
+    let room = |email: &str, name: &str, cutype: &str| sammail_engine::model::pim::rooms::Room {
         email: email.into(),
         name: name.into(),
         cutype: cutype.into(),
@@ -657,7 +657,7 @@ fn a_room_is_picked_from_those_the_server_lists() {
         _ => panic!("the form stays"),
     };
     let (guests, place) = form(&a);
-    let invited = |g: &str| mailcraft_engine::model::addr::parse_list(g).unwrap().into_iter().map(|x| x.email).collect::<Vec<_>>();
+    let invited = |g: &str| sammail_engine::model::addr::parse_list(g).unwrap().into_iter().map(|x| x.email).collect::<Vec<_>>();
     assert_eq!((invited(&guests), place.as_str()), (vec![ANA.to_string(), "harbour@contoso.example".to_string()], "Harbour room"), "{guests}");
     settle(&ctx, &mut a);
     click_named(&ctx, &mut a, "Rooms…");

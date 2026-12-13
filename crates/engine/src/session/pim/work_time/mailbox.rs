@@ -1,13 +1,13 @@
 //! The work time an Exchange or Microsoft 365 mailbox keeps (the one Outlook set, which colleagues
-//! see), kept in step with MailCraft's; and a CalDAV server's (RFC 7953's `calendar-availability`,
+//! see), kept in step with SamMail's; and a CalDAV server's (RFC 7953's `calendar-availability`,
 //! which Nextcloud's settings set and its and Stalwart's free/busy times follow), alike.
 //!
-//! What wins when they differ: the first time a mailbox's is read, MailCraft's once the work time
+//! What wins when they differ: the first time a mailbox's is read, SamMail's once the work time
 //! was set here (it's written to the mailbox); till then the mailbox's (Outlook set it, and
 //! colleagues see it), taken when it's the first mailbox met, else each left as it is. After that
 //! each side is compared with what it was when the two last agreed: changed in Outlook alone, the
-//! mailbox's is taken; changed here (or in both places), MailCraft's is written. A mailbox with
-//! none (Outlook never set one) is given MailCraft's once it was set here.
+//! mailbox's is taken; changed here (or in both places), SamMail's is written. A mailbox with
+//! none (Outlook never set one) is given SamMail's once it was set here.
 //!
 //! There's one work time for all of them: a change made here goes to every mailbox, but one
 //! taken from a mailbox doesn't go to the others (their Outlook hours were never set here, and
@@ -23,16 +23,16 @@
 //! Days with hours of their own are given to a mailbox as the earliest start to the latest end
 //! (`work_summary`), and compared as that; one taken from a mailbox keeps them within its hours
 //! (the earliest start and the latest end moved to its). A CalDAV server keeps each day's own
-//! (`work_periods`): given and taken as they are. One it keeps that MailCraft can't hold as a
+//! (`work_periods`): given and taken as they are. One it keeps that SamMail can't hold as a
 //! work week (a holiday in it) is left as it is.
 //!
 //! Each keeps its hours in a time zone of its own (Outlook's are the mailbox's). The mailbox's are
-//! moved into the work time's (this computer's, unless one was kept), and MailCraft's into the
+//! moved into the work time's (this computer's, unless one was kept), and SamMail's into the
 //! mailbox's to be written; where that takes them past midnight, they're kept in their own zone
 //! instead: a mailbox's taken with its zone, which the work time then keeps (until the user puts
-//! it back in this computer's), and MailCraft's written with the work time's.
+//! it back in this computer's), and SamMail's written with the work time's.
 
-use mailcraft_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
+use sammail_model::pim::work_hours::{WorkHours, WorkPeriod, WorkZone};
 
 use super::*;
 use crate::session::AgreedWork;
@@ -53,7 +53,7 @@ impl Session {
         self.account(account).is_some_and(|a| a.config.ews.is_some() || a.config.graph.is_some())
     }
 
-    /// MailCraft's days and hours as `account`'s server keeps them: each day's own (CalDAV), or
+    /// SamMail's days and hours as `account`'s server keeps them: each day's own (CalDAV), or
     /// one set for all (Exchange).
     fn work_as_kept(&self, account: &str) -> Vec<WorkPeriod> {
         if self.is_exchange(account) { vec![self.work_summary()] } else { self.work_periods() }
@@ -71,7 +71,7 @@ impl Session {
     /// This computer's zone as a work time's is written.
     fn local_work_zone(&self) -> WorkZone {
         let zone = self.clock.local_zone();
-        let year = mailcraft_model::dates::civil_from_days(self.clock.now.div_euclid(86_400)).0;
+        let year = sammail_model::dates::civil_from_days(self.clock.now.div_euclid(86_400)).0;
         WorkZone::of_zone(&zone, year)
     }
 
@@ -139,7 +139,7 @@ impl Session {
     }
 
     /// What a mailbox said of its work time ([`Event::WorkTime`], to `request`; `written`: after
-    /// MailCraft's was written): taken, or written over with MailCraft's, as the module's comment
+    /// SamMail's was written): taken, or written over with SamMail's, as the module's comment
     /// says.
     pub(crate) fn mailbox_work_read(&mut self, account: &str, request: u64, work: Option<WorkHours>, error: Option<String>, written: bool) {
         // An answer to an ask since superseded, or for an account since removed (or removed and
@@ -162,7 +162,7 @@ impl Session {
         let zone = self.prefs.work_zone.clone();
         let set_here = self.prefs.work_time_set;
         let Some(h) = work else {
-            // None set there: MailCraft's, in its zone, once it was set here.
+            // None set there: SamMail's, in its zone, once it was set here.
             if set_here && !written && !refused {
                 let set = WorkHours { periods: local, zone: self.zone_to_write(account) };
                 self.ask_work(account, Some(set), None);
@@ -178,7 +178,7 @@ impl Session {
             let local = s.work_summary();
             s.prefs.mailbox_work.insert(account.to_string(), AgreedWork { local, each_day: each, zone, mailbox: h });
         };
-        // MailCraft's, as the server keeps it: agreed, however it reads, as the work time it was
+        // SamMail's, as the server keeps it: agreed, however it reads, as the work time it was
         // given; one changed since (taken from another mailbox, say) is given it in turn.
         if written {
             let given = wrote.map_or_else(|| (local.clone(), zone.clone()), |w| (w.each_day, w.zone));
@@ -200,7 +200,7 @@ impl Session {
         // they are.
         let mailbox_changed = was.is_none_or(|w| if each_day { !w.mailbox.same(&h) } else { w.mailbox != h });
         let local_changed = match was {
-            // Met for the first time: MailCraft's goes once it was set here.
+            // Met for the first time: SamMail's goes once it was set here.
             None => set_here,
             // One agreed before days had their own hours: as one set for all.
             Some(w) => (if w.each_day.is_empty() { std::slice::from_ref(&w.local) } else { &w.each_day[..] }) != local || w.zone != zone,
@@ -250,7 +250,7 @@ impl Session {
             self.notice(from, false);
             return;
         }
-        // Changed here: MailCraft's, in the server's zone, or in its own when it can't be moved;
+        // Changed here: SamMail's, in the server's zone, or in its own when it can't be moved;
         // written over the server's as read.
         let moved: Option<Vec<WorkPeriod>> = local.iter().map(|p| self.moved(*p, &self.work_zone_now(), Some(&h.zone))).collect();
         let set = match moved {

@@ -1,10 +1,10 @@
-//! Sending from Word, Excel and other Windows programs with MailCraft (issue #409).
+//! Sending from Word, Excel and other Windows programs with SamMail (issue #409).
 //!
 //! Their "send as attachment" goes through Simple MAPI: Windows' `mapi32.dll` loads the DLL the
-//! chosen mail app registered (`HKLM\Software\Clients\Mail\MailCraft`, the installer's) into the
+//! chosen mail app registered (`HKLM\Software\Clients\Mail\SamMail`, the installer's) into the
 //! program itself, and calls its `MAPISendMail`. This is that DLL. It reads the message
 //! ([`message`]), copies its files (the program deletes its own once the call returns) and starts
-//! MailCraft with them ([`hand_over`]), which opens a new message for the user to send. It never
+//! SamMail with them ([`hand_over`]), which opens a new message for the user to send. It never
 //! sends anything itself, whatever the program asks for.
 //!
 //! **It runs inside someone else's program, so it must never bring it down.** The program's memory
@@ -49,7 +49,7 @@ pub extern "system" fn MAPISendMailW(_session: usize, _window: usize, message: u
     answer(message, memory::Text::Utf16)
 }
 
-/// The message at `at` handed over to MailCraft. A panic ends here: out of an `extern` function it
+/// The message at `at` handed over to SamMail. A panic ends here: out of an `extern` function it
 /// would end the program that called.
 fn answer(at: usize, text: memory::Text) -> u32 {
     let sent = std::panic::catch_unwind(|| message::read(at, text).and_then(|m| hand_over::send(&m)));

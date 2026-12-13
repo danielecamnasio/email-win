@@ -3,8 +3,8 @@
 //! as the window lays them out ([`crate::side_by_side`]), the all-day ones in a band over the
 //! hours. A month is printed as boxes of days ([`super::pim`]).
 
-use mailcraft_model::dates;
-use mailcraft_print as print;
+use sammail_model::dates;
+use sammail_print as print;
 
 use super::*;
 use crate::AgendaItem;

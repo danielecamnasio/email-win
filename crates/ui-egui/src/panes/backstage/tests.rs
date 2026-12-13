@@ -81,7 +81,7 @@ fn options_is_in_parts_with_a_search() {
 #[test]
 fn the_work_days_read_from_the_weeks_first_day() {
     use crate::tests::*;
-    use mailcraft_engine::model::dates;
+    use sammail_engine::model::dates;
     for (lang, rtl) in [("en", false), ("ru", false), ("he", true)] {
         let (mut a, _) = app(&format!("work-days-{lang}"));
         a.ui.language = lang.into();
@@ -121,7 +121,7 @@ fn the_work_days_read_from_the_weeks_first_day() {
 #[test]
 fn the_work_days_start_on_the_first_day_chosen() {
     use crate::tests::*;
-    use mailcraft_engine::model::dates;
+    use sammail_engine::model::dates;
     for (lang, rtl) in [("en", false), ("he", true)] {
         let (mut a, _) = app(&format!("first-day-{lang}"));
         a.ui.language = lang.into();
@@ -169,7 +169,7 @@ fn work_hours_in_a_mailboxs_time_zone_say_so() {
     let size = egui::vec2(1280.0, 800.0);
     let _ = drawn_text(&ctx, &mut a, size);
     assert!(!drawn_strings(&ctx, &mut a, size).iter().any(|t| t == tl!("Time zone")), "none kept: no row");
-    a.session.prefs.work_zone = Some(mailcraft_engine::model::pim::work_hours::WorkZone { bias: 600, ..Default::default() });
+    a.session.prefs.work_zone = Some(sammail_engine::model::pim::work_hours::WorkZone { bias: 600, ..Default::default() });
     let shown = drawn_text(&ctx, &mut a, size);
     let x = |what: &str| shown.iter().find(|d| d.text == what).map(|d| d.rect.center().x);
     assert!(x(tl!("Time zone")).is_some(), "the row");

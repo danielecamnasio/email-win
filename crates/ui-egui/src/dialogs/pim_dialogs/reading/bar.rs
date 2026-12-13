@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::calendar::show_as_label;
-use mailcraft_engine::model::ical::{Privacy, ShowAs};
+use sammail_engine::model::ical::{Privacy, ShowAs};
 
 /// The toolbar.
 pub(super) fn bar(ui: &mut Ui, s: &Session, t: &Tokens, f: &mut EventForm, acts: &mut Vec<Action>) {
@@ -182,7 +182,7 @@ fn change(f: &EventForm, acts: &mut Vec<Action>, key: &str, value: Value) {
 /// user's own), its subject the meeting's.
 fn reply(ui: &mut Ui, s: &Session, t: &Tokens, f: &EventForm, acts: &mut Vec<Action>) {
     let (to, icon, label): (Vec<String>, Icon, &str) = if f.is_guest() {
-        let host = f.organizer.as_deref().and_then(|o| mailcraft_engine::model::addr::parse_list(o).ok()).unwrap_or_default();
+        let host = f.organizer.as_deref().and_then(|o| sammail_engine::model::addr::parse_list(o).ok()).unwrap_or_default();
         (host.into_iter().map(|a| a.email).collect(), Icon::Reply, "Reply")
     } else {
         let mine = super::super::my_addresses(s);
@@ -193,7 +193,7 @@ fn reply(ui: &mut Ui, s: &Session, t: &Tokens, f: &EventForm, acts: &mut Vec<Act
         return;
     }
     if widgets::tool_button(ui, icon, label, t, true).clicked() {
-        let pct = mailcraft_engine::model::mailto::percent_encode;
+        let pct = sammail_engine::model::mailto::percent_encode;
         let to: Vec<String> = to.iter().map(|a| pct(a)).collect();
         let url = format!("mailto:{}?subject={}", to.join(","), pct(&f.summary));
         acts.push(Action::Run("mail.mailto", json!({"url": url})));

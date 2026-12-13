@@ -3,7 +3,7 @@
 //! then left, nothing read or written. What failed is said with where the fix is
 //! ([`CheckedAt`]), so the window can say it by the field it's about, while it's still open.
 
-use mailcraft_model::{Checked, CheckedAt};
+use sammail_model::{Checked, CheckedAt};
 
 use super::routing::threads::spawn;
 use super::*;
@@ -14,7 +14,7 @@ impl Pool {
     /// for the account; `smtp_password` the outgoing server's own likewise.
     pub(super) fn check_account(&self, check: u64, account: AccountConfig, password: Option<Secret>, smtp_password: Option<Secret>) {
         if self.offline {
-            let why = "MailCraft is working offline: turn Work offline off to check the settings";
+            let why = "SamMail is working offline: turn Work offline off to check the settings";
             let failed = || Checked::Failed { error: why.into(), at: CheckedAt::Other, certificate: None };
             return self.sink.emit(Event::AccountChecked { check, incoming: failed(), outgoing: failed() });
         }

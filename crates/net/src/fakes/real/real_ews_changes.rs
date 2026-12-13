@@ -2,21 +2,21 @@
 //! never a real account), run by hand, as `real_ews.rs`'s tests are:
 //!
 //! ```text
-//! bash .claude/skills/mailcraft-issues/reference/setup/grommunio.sh <password>
-//! MAILCRAFT_REAL_EWS="http://127.0.0.1:28080/EWS/Exchange.asmx ann@gro.test <password>" \
-//!   cargo test -p mailcraft-net real_ews_changes -- --ignored --nocapture --test-threads 1
+//! bash .claude/skills/sammail-issues/reference/setup/grommunio.sh <password>
+//! SAMMAIL_REAL_EWS="http://127.0.0.1:28080/EWS/Exchange.asmx ann@gro.test <password>" \
+//!   cargo test -p sammail-net real_ews_changes -- --ignored --nocapture --test-threads 1
 //! ```
 //!
 //! Each makes what it needs in the mailbox's calendar and deletes it again. One makes it as
-//! another program would, and waits for MailCraft to read it.
+//! another program would, and waits for SamMail to read it.
 
-use mailcraft_model::pim::{Pim, StoredEvent};
+use sammail_model::pim::{Pim, StoredEvent};
 
 use crate::ews::{Client, El, esc};
 
 /// `url user password` from the environment, or `None` (the test is skipped).
 fn server() -> Option<(String, String, String)> {
-    let v = std::env::var("MAILCRAFT_REAL_EWS").ok()?;
+    let v = std::env::var("SAMMAIL_REAL_EWS").ok()?;
     let mut parts = v.split_whitespace().map(str::to_string);
     Some((parts.next()?, parts.next()?, parts.next()?))
 }
@@ -62,10 +62,10 @@ fn parts_of(c: &Client, subject: &str) -> Vec<StoredEvent> {
 /// the rule set on the occurrence was refused ("Recurrence cannot be set on a single
 /// occurrence", `ErrorInvalidPropertySet`) at every sync. What changed goes alone now.
 #[test]
-#[ignore = "needs a real Exchange server in MAILCRAFT_REAL_EWS"]
+#[ignore = "needs a real Exchange server in SAMMAIL_REAL_EWS"]
 fn real_ews_changes_go_as_what_changed() {
     let Some((url, user, password)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS not set: skipped");
         return;
     };
     let c = Client::connect(&url, &user, &password, &user).unwrap();
@@ -114,16 +114,16 @@ fn real_ews_changes_go_as_what_changed() {
 /// One occurrence of a series deleted here (taken out of its copy here) is deleted on the
 /// server, by its series and number: it came back with the next sync.
 #[test]
-#[ignore = "needs a real Exchange server in MAILCRAFT_REAL_EWS"]
+#[ignore = "needs a real Exchange server in SAMMAIL_REAL_EWS"]
 fn real_ews_an_occurrence_deleted_here_stays_deleted() {
     let Some((url, user, password)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS not set: skipped");
         return;
     };
     let c = Client::connect(&url, &user, &password, &user).unwrap();
     let series = make_series(&c, "Series one gone", "");
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let third = mailcraft_jmap::utc_date("2026-12-21T09:00:00Z").unwrap();
+        let third = sammail_jmap::utc_date("2026-12-21T09:00:00Z").unwrap();
         let mut parts = parts_of(&c, "Series one gone");
         let [master] = &mut parts[..] else { panic!("{parts:?}") };
         master.event.exdates.push(third);
@@ -146,10 +146,10 @@ fn real_ews_an_occurrence_deleted_here_stays_deleted() {
 /// drawn as one waiting for their answer ("No answer yet", tentative), though the meeting is
 /// theirs.
 #[test]
-#[ignore = "needs a real Exchange server in MAILCRAFT_REAL_EWS"]
+#[ignore = "needs a real Exchange server in SAMMAIL_REAL_EWS"]
 fn real_ews_the_organizers_own_meeting_is_accepted() {
     let Some((url, user, password)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS not set: skipped");
         return;
     };
     let c = Client::connect(&url, &user, &password, &user).unwrap();
@@ -170,14 +170,14 @@ fn real_ews_the_organizers_own_meeting_is_accepted() {
 }
 
 /// Issue #312: a change to an appointment's notes goes without its zone. One whose copy there
-/// names its zone otherwise than MailCraft would (or none it knows: the computer's is taken for
+/// names its zone otherwise than SamMail would (or none it knows: the computer's is taken for
 /// it) had the zone sent alone, which Exchange refused on a meeting someone else organised. The
 /// notes go alone; the times moved, the zone goes with them.
 #[test]
-#[ignore = "needs a real Exchange server in MAILCRAFT_REAL_EWS"]
+#[ignore = "needs a real Exchange server in SAMMAIL_REAL_EWS"]
 fn real_ews_a_zone_goes_only_with_its_times() {
     let Some((url, user, password)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS not set: skipped");
         return;
     };
     let c = Client::connect(&url, &user, &password, &user).unwrap();
@@ -222,15 +222,15 @@ fn real_ews_a_zone_goes_only_with_its_times() {
 /// subscription saying the calendar changed, not ten minutes on with the next full sync. Here the
 /// Inbox is looked at every minute, the subscription asked every 15 seconds.
 #[test]
-#[ignore = "needs a real Exchange server in MAILCRAFT_REAL_EWS"]
+#[ignore = "needs a real Exchange server in SAMMAIL_REAL_EWS"]
 fn real_ews_an_appointment_made_elsewhere_comes_with_the_next_look() {
     use std::time::{Duration, Instant};
 
-    use mailcraft_model::job::Secret;
-    use mailcraft_model::{AccountConfig, Event, Job, SyncStatus};
+    use sammail_model::job::Secret;
+    use sammail_model::{AccountConfig, Event, Job, SyncStatus};
 
     let Some((url, user, password)) = server() else {
-        eprintln!("MAILCRAFT_REAL_EWS not set: skipped");
+        eprintln!("SAMMAIL_REAL_EWS not set: skipped");
         return;
     };
     let c = Client::connect(&url, &user, &password, &user).unwrap();

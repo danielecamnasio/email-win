@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use mailcraft_model::job::Secret;
-use mailcraft_model::{AccountConfig, Checked, CheckedAt, Event, Job, Security, ServerConfig};
+use sammail_model::job::Secret;
+use sammail_model::{AccountConfig, Checked, CheckedAt, Event, Job, Security, ServerConfig};
 
 use crate::fakes::fake::{State, serve_tcp};
 use crate::waiting::until;
@@ -75,7 +75,7 @@ fn the_outgoing_server_s_own_sign_in_is_used() {
     assert_eq!((incoming, outgoing), (Checked::Ok, Checked::Ok));
     let said = said.join().unwrap();
     // PLAIN carries the user and password in base64: its own.
-    let plain = mailcraft_model::base64::encode(b"\0sender@studio.example\0its-own");
+    let plain = sammail_model::base64::encode(b"\0sender@studio.example\0its-own");
     assert!(said.contains(&plain), "{said}");
 }
 
@@ -83,7 +83,7 @@ fn the_outgoing_server_s_own_sign_in_is_used() {
 #[test]
 fn browser_sign_ins_and_local_accounts_are_not_checked() {
     let oauth = AccountConfig { oauth: Some("google".into()), ..account(1, 1) };
-    let graph = AccountConfig { graph: Some(mailcraft_model::GRAPH_URL.into()), ..account(1, 1) };
+    let graph = AccountConfig { graph: Some(sammail_model::GRAPH_URL.into()), ..account(1, 1) };
     let local = AccountConfig { email: "me@studio.example".into(), ..Default::default() };
     for a in [oauth, graph, local] {
         assert_eq!(super::settings(&a, "pw", None), (Checked::Skipped, Checked::Skipped));

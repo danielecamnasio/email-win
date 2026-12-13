@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::sync::{SearchArg, WordQuery};
-use mailcraft_model::Flags;
-use mailcraft_model::Summary;
-use mailcraft_model::job::Vacation;
+use sammail_model::Flags;
+use sammail_model::Summary;
+use sammail_model::job::Vacation;
 
 /// The most of a message's own keywords given a server with it.
 const KEYWORDS_MAX: usize = 32;
@@ -35,10 +35,10 @@ impl ServerQuery {
     /// in UTC, which the period a day wider each side takes in whatever the zone.
     pub(crate) fn new(query: &str) -> ServerQuery {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
-        let period = mailcraft_model::search::Query::parse(query).server_period(&mailcraft_model::dates::Clock::new(now, 0));
+        let period = sammail_model::search::Query::parse(query).server_period(&sammail_model::dates::Clock::new(now, 0));
         ServerQuery {
             imap: crate::sync::imap_criteria(query, period),
-            filter: mailcraft_jmap::search_filter(query, period),
+            filter: sammail_jmap::search_filter(query, period),
             words: crate::sync::word_query(query, period),
         }
     }
@@ -102,8 +102,8 @@ impl Conn {
                 self.apply_remote(jstate, &op, None)?;
                 // The source kept here says it too, as the server keeps it: a sync reads again
                 // only the sources it hasn't, and one opened, replied to or forwarded is read here.
-                let said: String = mailcraft_mime::clean_subject(subject).chars().take(crate::ews::SUBJECT_MAX).collect();
-                if let Err(e) = store.rewrite_body(key, mailcraft_mime::is_text_first, |raw| mailcraft_mime::with_subject(raw, &said)) {
+                let said: String = sammail_mime::clean_subject(subject).chars().take(crate::ews::SUBJECT_MAX).collect();
+                if let Err(e) = store.rewrite_body(key, sammail_mime::is_text_first, |raw| sammail_mime::with_subject(raw, &said)) {
                     log::warn!("{}: the message's source here keeps its old subject: {e}", key.account);
                 }
                 Ok(Some(key.clone()))
@@ -132,8 +132,8 @@ impl Conn {
     /// to ask).
     pub(crate) fn work_time(
         &self,
-        set: Option<(&mailcraft_model::pim::work_hours::WorkHours, Option<&mailcraft_model::pim::work_hours::WorkHours>)>,
-    ) -> Result<(Option<mailcraft_model::pim::work_hours::WorkHours>, bool)> {
+        set: Option<(&sammail_model::pim::work_hours::WorkHours, Option<&sammail_model::pim::work_hours::WorkHours>)>,
+    ) -> Result<(Option<sammail_model::pim::work_hours::WorkHours>, bool)> {
         match self {
             Conn::Graph(c) => c.work_time(set),
             Conn::Ews(c) => c.work_time(set),
@@ -143,7 +143,7 @@ impl Conn {
 
     /// File a draft in `folder` on a server reached through its API (JMAP, Graph, Exchange),
     /// then delete the copy it replaces. `None` for IMAP and POP, whose drafts the worker files
-    /// itself (a Drafts folder made, MailCraft's own copies looked for; the cache).
+    /// itself (a Drafts folder made, SamMail's own copies looked for; the cache).
     pub(crate) fn file_api_draft(&mut self, jstate: &jmap::State, folder: &str, raw: &[u8], replaces: Option<&MessageKey>) -> Option<Result<()>> {
         let gone = replaces.map(|old| Op::Expunge { keys: vec![old.clone()] });
         let r = match self {
@@ -255,9 +255,9 @@ fn imap_flags(flags: &Flags, keywords: bool) -> String {
         if flags.forwarded {
             out.push("$Forwarded");
         }
-        // Any a server takes: MailCraft's own for a category (`to=20do` for "To do") has a
+        // Any a server takes: SamMail's own for a category (`to=20do` for "To do") has a
         // `=` in it, and was left behind with the message's categories.
-        out.extend(flags.keywords.iter().filter(|k| mailcraft_model::is_keyword(k)).take(KEYWORDS_MAX).map(String::as_str));
+        out.extend(flags.keywords.iter().filter(|k| sammail_model::is_keyword(k)).take(KEYWORDS_MAX).map(String::as_str));
     }
     out.join(" ")
 }
@@ -272,7 +272,7 @@ fn jmap_keywords(flags: &Flags) -> Vec<&str> {
             out.push(name);
         }
     }
-    out.extend(flags.keywords.iter().filter(|k| mailcraft_model::is_keyword(k)).take(KEYWORDS_MAX).map(String::as_str));
+    out.extend(flags.keywords.iter().filter(|k| sammail_model::is_keyword(k)).take(KEYWORDS_MAX).map(String::as_str));
     out
 }
 
@@ -342,7 +342,7 @@ pub fn apply_remote_with<S: std::io::Read + std::io::Write>(c: &mut Client<S>, o
     match op {
         Op::SetFlag { keys, flag, on } => by_folder(c, keys, |c, _, set| c.uid_store(set, *on, flag.imap())),
         // A keyword that isn't an atom would make the command malformed: the engine never sends one.
-        Op::SetKeyword { keys, keyword, on } if mailcraft_model::is_keyword(keyword) => by_folder(c, keys, |c, folder, set| {
+        Op::SetKeyword { keys, keyword, on } if sammail_model::is_keyword(keyword) => by_folder(c, keys, |c, folder, set| {
             // A folder that can't keep a new keyword (no `\*` in its PERMANENTFLAGS) takes the
             // STORE and forgets it: refused here instead, so the user is told and the change
             // undone, not seen to vanish later (issue #28). Taking one off is the same: Dovecot
@@ -352,7 +352,7 @@ pub fn apply_remote_with<S: std::io::Read + std::io::Write>(c: &mut Client<S>, o
             }
             c.uid_store(set, *on, keyword)
         }),
-        // IMAP keeps no follow-up days (MailCraft keeps them).
+        // IMAP keeps no follow-up days (SamMail keeps them).
         Op::SetKeyword { .. } | Op::SetFollowUp { .. } | Op::SetReminder { .. } => Ok(()),
         Op::Move { keys, to } => by_folder(c, keys, |c, folder, set| if folder == to { Ok(()) } else { c.uid_move(set, to) }),
         Op::Expunge { keys } => expunge_keys(c, keys, trash),

@@ -4,17 +4,17 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
-use mailcraft_mime::{self as mime, OutAttachment, Parsed, ReplyMode};
-use mailcraft_model::contacts::{Contact, ContactBook};
-use mailcraft_model::dates::{Clock, DateGroup};
-use mailcraft_model::job::{Secret, Vacation};
-use mailcraft_model::search::{Doc, Query, SummaryText, TextField, TextSource, Tri};
-use mailcraft_model::thread::{Thread, threads};
-use mailcraft_model::{
+use sammail_mime::{self as mime, OutAttachment, Parsed, ReplyMode};
+use sammail_model::contacts::{Contact, ContactBook};
+use sammail_model::dates::{Clock, DateGroup};
+use sammail_model::job::{Secret, Vacation};
+use sammail_model::search::{Doc, Query, SummaryText, TextField, TextSource, Tri};
+use sammail_model::thread::{Thread, threads};
+use sammail_model::{
     AccountConfig, EmailAddress, Event, FailureKind, Flag, Folder, FolderRole, Job, MessageKey, Op, SharedSummary, Summary, SyncStatus, addr,
     sort_folders, sort_newest_first,
 };
-use mailcraft_store::{Filing, FolderMarks, FolderState, LongWrite, MarksAfter, OutboxItem, Store};
+use sammail_store::{Filing, FolderMarks, FolderState, LongWrite, MarksAfter, OutboxItem, Store};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -128,12 +128,12 @@ impl AccountState {
     pub fn is_data_file(&self) -> bool {
         self.is_local()
             && (!addr::is_valid_email(&self.config.email)
-                || mailcraft_model::job::DataFileKind::of(&self.config.email) != mailcraft_model::job::DataFileKind::Unknown)
+                || sammail_model::job::DataFileKind::of(&self.config.email) != sammail_model::job::DataFileKind::Unknown)
     }
 
     /// What the folder pane, Favorites and the folder pickers call this mailbox: an account's
     /// address, a data file's name without its file's extension ("Local Folders" for `Local
-    /// Folders.mailcraft`), as Outlook names a data file (discussion #407).
+    /// Folders.sammail`), as Outlook names a data file (discussion #407).
     pub fn mailbox_name(&self) -> &str {
         let name = self.config.name.trim();
         if self.is_data_file() && !name.is_empty() { name } else { &self.config.email }
@@ -187,7 +187,7 @@ pub enum Undo {
     Ops { ops: Vec<(String, Vec<Op>)> },
     /// Follow-ups changed (flagged, cleared, marked complete, a reminder given): the flag,
     /// keyword and reminder changes that put them back, by account, and each message's due and
-    /// done days and reminder as MailCraft kept them.
+    /// done days and reminder as SamMail kept them.
     FollowUp { ops: Vec<(String, Vec<Op>)>, days: Vec<FollowUpWas> },
     /// A folder deleted into Deleted Items: its account, where it went (`from`) and where it was
     /// (`to`).
@@ -206,7 +206,7 @@ pub enum Favorite {
     Folder { folder: FolderRef, at: usize },
 }
 
-/// A message's follow-up as MailCraft kept it, for Undo: by its follow-up id, its due and done
+/// A message's follow-up as SamMail kept it, for Undo: by its follow-up id, its due and done
 /// days and when it reminded.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FollowUpWas {
@@ -256,7 +256,7 @@ pub struct Reading {
     pub aside: Vec<SharedSummary>,
     /// Who it says it's from doesn't add up: a lookalike of a domain the user deals with, or
     /// another address shown in the sender's name.
-    pub warning: Option<mailcraft_model::lookalike::SenderWarning>,
+    pub warning: Option<sammail_model::lookalike::SenderWarning>,
     /// Signed or encrypted (S/MIME), and how that went.
     pub security: Option<Security>,
     /// What's shown is its text first, its files still coming (issue #24).
@@ -309,7 +309,7 @@ pub struct Session {
     /// A folder whose older mail is being fetched (Show more), until its list changes.
     pub showing_more: Option<(String, String)>,
     /// Accounts whose password to ask for now (issue #4: a portable copy keeps none, so each
-    /// start asks), once each while MailCraft runs; the window asks when nothing else is open.
+    /// start asks), once each while SamMail runs; the window asks when nothing else is open.
     pub ask_password: Vec<String>,
     asked_password: HashSet<String>,
     /// Accounts whose sign-in a portable copy keeps in this computer's keychain, as the user
@@ -317,16 +317,16 @@ pub struct Session {
     pub remembered: HashSet<String>,
     /// Certificates to ask about now (issue #77): a mail server on this computer showed one no
     /// authority vouches for. The account, the server and the certificate's fingerprint; once
-    /// each while MailCraft runs, and the window asks when nothing else is open.
-    pub ask_certificate: Vec<(String, mailcraft_model::UntrustedCertificate)>,
+    /// each while SamMail runs, and the window asks when nothing else is open.
+    pub ask_certificate: Vec<(String, sammail_model::UntrustedCertificate)>,
     asked_certificate: HashSet<(String, String)>,
     /// Accounts signed in with Microsoft whose organisation turned off sending over SMTP (issue
-    /// #403): Microsoft Graph, which sends without it, is offered once each while MailCraft runs,
+    /// #403): Microsoft Graph, which sends without it, is offered once each while SamMail runs,
     /// when nothing else is open.
     pub ask_graph: Vec<String>,
     asked_graph: HashSet<String>,
     /// The servers an account's mail service gives, by the account and the server whose
-    /// certificate is made out to other names (issue #402): looked for once each while MailCraft
+    /// certificate is made out to other names (issue #402): looked for once each while SamMail
     /// runs, `None` while that's under way.
     provider_servers: HashMap<(String, String), Option<accounts::ProviderServers>>,
     /// The latest check of an account's settings (Connect and Save in its windows), and the
@@ -373,7 +373,7 @@ pub struct Session {
     /// The messages a draft answers or forwards, as last found ([`Session::drafted`]).
     pub(crate) drafted: writing::DraftedMemo,
     pub prefs: Prefs,
-    /// What the meeting mail MailCraft writes says, in the window's language (issue #235).
+    /// What the meeting mail SamMail writes says, in the window's language (issue #235).
     pub mail_words: pim::invite::MailWords,
     pub clock: Clock,
     pub notices: Vec<Notice>,
@@ -388,7 +388,7 @@ pub struct Session {
     pub(crate) opened_files: Vec<opening::OpenedFile>,
     /// What the last changes can be put back to, newest last (Undo, Ctrl+Z).
     pub undo: Vec<Undo>,
-    /// How many changes have been remembered for Undo since MailCraft opened: tells the last
+    /// How many changes have been remembered for Undo since SamMail opened: tells the last
     /// from a newer one once `undo` is full (its length stays the same then).
     pub undo_given: u64,
     /// Bumped whenever `list` changes.
@@ -512,9 +512,9 @@ pub struct Session {
     /// New mail to announce (desktop notifications), oldest first.
     pub new_mail: Vec<Summary>,
     /// Inbox rules, run on mail as it arrives (`rules.json`).
-    pub rules: Vec<mailcraft_model::organize::Rule>,
+    pub rules: Vec<sammail_model::organize::Rule>,
     /// Snoozed messages and when they come back (`snoozes.json`).
-    pub snoozes: Vec<mailcraft_model::organize::Snooze>,
+    pub snoozes: Vec<sammail_model::organize::Snooze>,
     /// When due snoozes were last looked for in their folders, and what has changed since: one
     /// not found waits for that, or a minute, not the next frame.
     pub(crate) snoozes_looked: organize::SnoozesLooked,
@@ -546,7 +546,7 @@ pub struct Session {
     pub print_typeface: Option<PrintTypeface>,
     /// The paper PDFs are laid out on: the system's default, else the region's (set by the
     /// window as it prints; A4 until then, and in the CLI).
-    pub print_paper: mailcraft_print::Paper,
+    pub print_paper: sammail_print::Paper,
     /// Files the window handed over for a command ([`Session::hand`]), by number, newest last.
     pub(crate) handed: Vec<(u64, Vec<u8>)>,
     pub(crate) last_handed: u64,
@@ -556,7 +556,7 @@ pub struct Session {
     /// on, when two of the user's accounts each have one (issue #429; `find_event`).
     pub(crate) event_account: Option<String>,
     /// Each account's calendars and address books.
-    pub pim: HashMap<String, mailcraft_model::pim::Pim>,
+    pub pim: HashMap<String, sammail_model::pim::Pim>,
     /// The accounts whose calendars and contacts couldn't be read: never saved over.
     pub(crate) pim_unread: HashSet<String>,
     /// The flagged mail of every folder, for the To-Do Bar's task list.
@@ -600,11 +600,11 @@ pub struct Session {
     registry: Arc<Registry>,
     next_id: u64,
     seed: u64,
-    /// The commit this build was made from (release builds: `MAILCRAFT_BUILD_SHA`), for
+    /// The commit this build was made from (release builds: `SAMMAIL_BUILD_SHA`), for
     /// telling its test build from a later one of the same version.
     pub build_sha: Option<String>,
     /// This is a build of a release, which is offered releases only, never test builds
-    /// (`MAILCRAFT_UPDATE_CHANNEL=stable`).
+    /// (`SAMMAIL_UPDATE_CHANNEL=stable`).
     pub updates_stable_only: bool,
     /// The organisation's profile as read (issue #245; empty: there's none), set by the app as
     /// it starts ([`Session::set_organisation`]).
@@ -702,7 +702,7 @@ impl Session {
     /// offset now, leaves today's offset for all dates.
     pub fn set_zone(&mut self, name: Option<&str>) {
         let (now, offset) = (self.clock.now, i64::from(self.clock.offset));
-        self.clock.zone = name.and_then(mailcraft_model::zone::Zone::named).filter(|z| z.offset_at(now) == offset);
+        self.clock.zone = name.and_then(sammail_model::zone::Zone::named).filter(|z| z.offset_at(now) == offset);
     }
 
     pub fn notice(&mut self, text: impl Into<String>, error: bool) {
@@ -719,7 +719,7 @@ impl Session {
 
     /// A fresh `Content-ID` for a picture placed in a message.
     pub fn new_cid(&mut self) -> String {
-        format!("{:016x}@mailcraft", self.random())
+        format!("{:016x}@sammail", self.random())
     }
 
     /// Add `bits` from the system's randomness to what Message-IDs are made from (a front end
@@ -742,7 +742,7 @@ impl Session {
     }
 }
 
-/// Bits this run of MailCraft draws at random (the system's, which hash maps are keyed with): the
+/// Bits this run of SamMail draws at random (the system's, which hash maps are keyed with): the
 /// clock alone, in seconds, gave two sessions started in the same second the same Message-IDs,
 /// and a mail service that has seen one drops the other message as a copy. Where the system
 /// gives Rust none (the browser), the front end adds its own ([`Session::mix_random`]).

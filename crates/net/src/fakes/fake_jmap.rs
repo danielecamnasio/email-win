@@ -1,4 +1,4 @@
-//! An in-memory JMAP server (RFC 8620/8621, the parts MailCraft uses) on localhost, for tests:
+//! An in-memory JMAP server (RFC 8620/8621, the parts SamMail uses) on localhost, for tests:
 //! the session, `Mailbox/get|set`, `Email/query|get|set|import`, `Identity/get`,
 //! `EmailSubmission/set`, back-references, blob download and upload, Basic authentication, and
 //! CORS for web pages (so the browser app can be tried against it: see
@@ -15,8 +15,8 @@ pub const USER: &str = "me@studio.example";
 pub const PASSWORD: &str = "pw";
 
 /// The account these tests sign in with (`id`, as [`USER`]), on the fake at `base`.
-pub fn account(id: &str, base: &str) -> mailcraft_model::AccountConfig {
-    mailcraft_model::AccountConfig { id: id.into(), email: USER.into(), username: USER.into(), jmap: Some(base.into()), ..Default::default() }
+pub fn account(id: &str, base: &str) -> sammail_model::AccountConfig {
+    sammail_model::AccountConfig { id: id.into(), email: USER.into(), username: USER.into(), jmap: Some(base.into()), ..Default::default() }
 }
 
 /// The most objects one `/get` takes (the session's `maxObjectsInGet`).
@@ -107,7 +107,7 @@ impl Data {
     }
 
     /// Whether an email meets an `Email/query` filter (RFC 8621 §4.4.1): the conditions and
-    /// operators MailCraft asks, the words checked in the raw message.
+    /// operators SamMail asks, the words checked in the raw message.
     fn matches(&self, e: &Em, f: &Value) -> bool {
         if let Some(op) = f.get("operator").and_then(Value::as_str) {
             let conds = f.get("conditions").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
@@ -147,8 +147,8 @@ impl Data {
         let raw = self.blobs.get(&e.blob).map(Vec::as_slice).unwrap_or_default();
         f.get("header").and_then(Value::as_array).is_none_or(|h| {
             let (name, want) = (h.first().and_then(Value::as_str).unwrap_or_default(), h.get(1).and_then(Value::as_str).unwrap_or_default());
-            let head = mailcraft_mime::header_end(raw).map_or(raw, |b| &raw[..b.start]);
-            mailcraft_mime::header_fields(head, name).any(|v| v.to_lowercase().contains(&want.to_lowercase()))
+            let head = sammail_mime::header_end(raw).map_or(raw, |b| &raw[..b.start]);
+            sammail_mime::header_fields(head, name).any(|v| v.to_lowercase().contains(&want.to_lowercase()))
         })
     }
 
@@ -174,7 +174,7 @@ impl Data {
             "keywords": e.keywords.iter().map(|k| (k.clone(), Value::Bool(true))).collect::<Map<_, _>>(),
             "size": raw.len(),
             "receivedAt": e.received,
-            "subject": mailcraft_mime::summary_from_header(raw, Default::default(), Default::default(), 0, 0).subject,
+            "subject": sammail_mime::summary_from_header(raw, Default::default(), Default::default(), 0, 0).subject,
             "preview": body.chars().take(60).collect::<String>(),
             "hasAttachment": text.contains("Content-Disposition: attachment"),
             "headers": headers.iter().map(|(n, v)| json!({"name": n, "value": v})).collect::<Vec<_>>(),
@@ -249,7 +249,7 @@ pub fn serve_at(data: Data, port: u16) -> Server {
     let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
     let data = Arc::new(Mutex::new(data));
     let shared = data.clone();
-    let auth = format!("Basic {}", mailcraft_model::base64::encode(format!("{USER}:{PASSWORD}").as_bytes()));
+    let auth = format!("Basic {}", sammail_model::base64::encode(format!("{USER}:{PASSWORD}").as_bytes()));
     std::thread::spawn(move || {
         for conn in l.incoming() {
             let Ok(s) = conn else { continue };

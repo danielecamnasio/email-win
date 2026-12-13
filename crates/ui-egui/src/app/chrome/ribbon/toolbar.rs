@@ -2,7 +2,7 @@
 //! what any module's toolbar can have (another module's New, Send / Receive), and the way to
 //! change it.
 
-use mailcraft_engine::toolbar::{ToolbarItem, toolbar_code, toolbar_shown};
+use sammail_engine::toolbar::{ToolbarItem, toolbar_code, toolbar_shown};
 
 use super::mail_tabs::enabled;
 use crate::*;

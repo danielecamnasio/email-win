@@ -1,7 +1,7 @@
 //! Every dialog, one at a time, filled in as a user would see it, for screenshots of the whole
-//! interface before and after a change (the `mailcraft-ui` skill's `shots.ps1`). Opened with
+//! interface before and after a change (the `sammail-ui` skill's `shots.ps1`). Opened with
 //! `--cmd 'screens.dialog={"i":7}'` in a build with the `screens` feature
-//! (`cargo build -p mailcraft --features screens`); never in a release, which turns on no feature.
+//! (`cargo build -p sammail --features screens`); never in a release, which turns on no feature.
 //! The interface's own tests build it too, so it keeps up with the dialogs: one added is on the
 //! list or the test below fails.
 
@@ -31,16 +31,16 @@ fn later(a: &MailApp) -> Vec<Dialog> {
         Dialog::MailboxClosed {
             account: "sample".into(),
             email: "riley@studio.example".into(),
-            error: mailcraft_engine::model::MICROSOFT_SMTP_CLOSED.into(),
+            error: sammail_engine::model::MICROSOFT_SMTP_CLOSED.into(),
             sending: true,
         },
-        Dialog::keys(&mailcraft_engine::cmd::registry(), &Default::default()),
+        Dialog::keys(&sammail_engine::cmd::registry(), &Default::default()),
         // A calendar that can't be read as its account is connected (issue #420).
         Dialog::GraphCalendar { account: "sample".into(), email: "zoe@hotmail.com".into() },
         Dialog::SubscribeCalendar { url: String::new(), name: "zoe@gmail.com".into(), google: Some("sample".into()), error: None },
     ];
     // A meeting someone else organised, as it opens: to read (issue #429).
-    let review = "review@sample.mailcraft";
+    let review = "review@sample.sammail";
     out.extend(a.session.find_event(review).and_then(|(_, e)| Dialog::open_event(&a.session, review, e.event.start)));
     out
 }
@@ -52,7 +52,7 @@ const CHECKED: usize = 4;
 /// check, so each is made as it's asked for. A server that didn't answer (added anyway, if
 /// wanted), its certificate asked about, and the check still running.
 fn checked(a: &mut MailApp, k: usize) -> Option<Dialog> {
-    use mailcraft_engine::model::{Checked, CheckedAt, Event, Job};
+    use sammail_engine::model::{Checked, CheckedAt, Event, Job};
     if k >= CHECKED {
         return None;
     }
@@ -73,7 +73,7 @@ fn checked(a: &mut MailApp, k: usize) -> Option<Dialog> {
     let incoming = match k {
         0 => failed(CheckedAt::Port, "Nothing answered at mail.studio.example on port 993: check the port.", None),
         1 => {
-            let shown = mailcraft_engine::model::UntrustedCertificate {
+            let shown = sammail_engine::model::UntrustedCertificate {
                 host: "mail.studio.example".into(),
                 fingerprint: "0a1b2c3d".repeat(8),
                 remote: true,
@@ -88,7 +88,7 @@ fn checked(a: &mut MailApp, k: usize) -> Option<Dialog> {
         }
         // Made out to other names, and the mail service's own servers found (issue #402).
         3 => {
-            let shown = mailcraft_engine::model::UntrustedCertificate {
+            let shown = sammail_engine::model::UntrustedCertificate {
                 host: "mail.studio.example".into(),
                 fingerprint: "0a1b2c3d".repeat(8),
                 remote: true,
@@ -108,7 +108,7 @@ fn checked(a: &mut MailApp, k: usize) -> Option<Dialog> {
     for job in a.session.take_jobs() {
         match job {
             Job::FindProviderServers { account, host, .. } => {
-                use mailcraft_engine::model::{Security, ServerConfig};
+                use sammail_engine::model::{Security, ServerConfig};
                 let server = |host: &str, port| Some(ServerConfig { host: host.into(), port, security: Security::Tls });
                 let (imap, smtp) = (server("imap.mailhost.example", 993), server("smtp.mailhost.example", 465));
                 a.session.apply(Event::ProviderServers { account, host, imap, pop: None, smtp });
@@ -139,9 +139,9 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::ConfirmDeleteContact { uid: "zoe".into(), name: "Zoe Park".into() }),
         Some(Dialog::EmptySubject),
         Some(Dialog::SendCheck(vec![
-            mailcraft_engine::SendCheck::Lookalike { address: "orders@printsh0p.example".into(), like: "printshop.example".into() },
-            mailcraft_engine::SendCheck::Exposed { count: 12 },
-            mailcraft_engine::SendCheck::NoAttachment { word: "attached".into() },
+            sammail_engine::SendCheck::Lookalike { address: "orders@printsh0p.example".into(), like: "printshop.example".into() },
+            sammail_engine::SendCheck::Exposed { count: 12 },
+            sammail_engine::SendCheck::NoAttachment { word: "attached".into() },
         ])),
         Some(Dialog::CheckNames(Box::new(crate::dialogs::CheckNamesForm {
             asks: vec![crate::dialogs::NameChoice {
@@ -154,7 +154,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         (|| Some(Dialog::edit_account(&account?)))(),
         Some(Dialog::vacation(
             "sample",
-            &mailcraft_engine::model::job::Vacation {
+            &sammail_engine::model::job::Vacation {
                 enabled: true,
                 subject: "Away".into(),
                 text: "Back soon".into(),
@@ -170,7 +170,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         )),
         Some(Dialog::vacation(
             "sample",
-            &mailcraft_engine::model::job::Vacation {
+            &sammail_engine::model::job::Vacation {
                 enabled: true,
                 text: "Back soon".into(),
                 external: Some("Out of office".into()),
@@ -232,12 +232,12 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::MailboxClosed {
             account: "sample".into(),
             email: "zoe@hotmail.com".into(),
-            error: format!("{}. Turn on IMAP on Outlook.com.", mailcraft_engine::model::MICROSOFT_IMAP_CLOSED),
+            error: format!("{}. Turn on IMAP on Outlook.com.", sammail_engine::model::MICROSOFT_IMAP_CLOSED),
             sending: false,
         }),
         Some(Dialog::TrustCertificate {
             account: "sample".into(),
-            shown: Box::new(mailcraft_engine::model::UntrustedCertificate {
+            shown: Box::new(sammail_engine::model::UntrustedCertificate {
                 host: "127.0.0.1".into(),
                 fingerprint: "0a1b2c3d".repeat(8),
                 ..Default::default()
@@ -245,7 +245,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         }),
         Some(Dialog::TrustCertificate {
             account: "sample".into(),
-            shown: Box::new(mailcraft_engine::model::UntrustedCertificate {
+            shown: Box::new(sammail_engine::model::UntrustedCertificate {
                 host: "mail.corp.test".into(),
                 fingerprint: "0a1b2c3d".repeat(8),
                 remote: true,
@@ -273,10 +273,10 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         }))),
         Some(Dialog::AutoArchive(Box::new(crate::dialogs::AutoArchiveForm::new(
             &a.session,
-            r"C:\Users\riley\Documents\MailCraft Files\archive.pst",
+            r"C:\Users\riley\Documents\SamMail Files\archive.pst",
         )))),
         Some(Dialog::AutoArchiveDue),
-        Some(Dialog::Restore(crate::dialogs::RestoreForm { name: "MailCraft backup 2026-11-13.mailcraft-backup".into(), ..Default::default() })),
+        Some(Dialog::Restore(crate::dialogs::RestoreForm { name: "SamMail backup 2026-11-13.sammail-backup".into(), ..Default::default() })),
         Some(Dialog::PgpKey { account: "sample".into(), path: "ana-secret.asc".into(), passphrase: String::new() }),
         Some(Dialog::SmartCard { account: "sample".into(), module: "/usr/lib/opensc-pkcs11.so".into(), pin: "1234".into(), system: false }),
         Some(Dialog::SmartCard { account: "sample".into(), module: String::new(), pin: String::new(), system: true }),
@@ -298,7 +298,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             title: "notes.txt".into(),
             header: vec![("From".into(), "Zoe".into())],
             text: "line one\nline two".into(),
-            warning: Some(mailcraft_engine::model::lookalike::SenderWarning::Lookalike {
+            warning: Some(sammail_engine::model::lookalike::SenderWarning::Lookalike {
                 domain: "printsh0p.example".into(),
                 like: "printshop.example".into(),
             }),
@@ -308,7 +308,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             title: "favour.eml".into(),
             header: vec![("From".into(), "Zoe Park".into())],
             text: "Are you at your desk?".into(),
-            warning: Some(mailcraft_engine::model::lookalike::SenderWarning::NameOfKnownPerson {
+            warning: Some(sammail_engine::model::lookalike::SenderWarning::NameOfKnownPerson {
                 name: "Zoe Park".into(),
                 known: "zoe@studio.example".into(),
                 real: "zoe.park.director@gmail.com".into(),
@@ -329,9 +329,9 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::StopImport { account: "sample".into(), file: "riley.pst".into() }),
         Some(Dialog::ImportDone {
             account: "sample".into(),
-            report: Box::new(mailcraft_engine::model::job::ImportReport {
+            report: Box::new(sammail_engine::model::job::ImportReport {
                 file: "riley.pst".into(),
-                data_file: "riley.mailcraft".into(),
+                data_file: "riley.sammail".into(),
                 ..Default::default()
             }),
         }),
@@ -369,13 +369,13 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
         Some(Dialog::Templates(Box::new(crate::dialogs::TemplatesForm::new(
             &a.session,
             true,
-            Some(("Our bank: Studio Lantern, IBAN on request.".into(), mailcraft_engine::mime::rich::Styles::default())),
+            Some(("Our bank: Studio Lantern, IBAN on request.".into(), sammail_engine::mime::rich::Styles::default())),
         )))),
-        Some(Dialog::customize_toolbar(mailcraft_engine::Module::Mail)),
+        Some(Dialog::customize_toolbar(sammail_engine::Module::Mail)),
         // Made out to other names (issue #402), the mail service's servers not found.
         Some(Dialog::TrustCertificate {
             account: "sample".into(),
-            shown: Box::new(mailcraft_engine::model::UntrustedCertificate {
+            shown: Box::new(sammail_engine::model::UntrustedCertificate {
                 host: "imap.studio.example".into(),
                 fingerprint: "0a1b2c3d".repeat(8),
                 remote: true,

@@ -1,11 +1,11 @@
 [package]
-name = "mailcraft-mapi"
+name = "sammail-mapi"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "The DLL Word, Excel and other Windows programs load to send a file with MailCraft (Simple MAPI)"
+description = "The DLL Word, Excel and other Windows programs load to send a file with SamMail (Simple MAPI)"
 
 [lib]
 crate-type = ["cdylib"]
@@ -25,7 +25,7 @@ too_many_arguments = "allow"
 type_complexity = "allow"
 
 # Safe wrappers (MIT), as the app has them: winsafe to have Windows copy the caller's memory,
-# windows-registry to find MailCraft.
+# windows-registry to find SamMail.
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.101"
 winsafe = { version = "0.0.29", default-features = false, features = ["kernel"] }

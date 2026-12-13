@@ -2,7 +2,7 @@
 //! written from any of its addresses, with that address's name, signature and place for
 //! replies, and the server is told that address sends it.
 
-use mailcraft_model::MessageKey;
+use sammail_model::MessageKey;
 
 use super::*;
 
@@ -33,10 +33,10 @@ fn body(s: &Session) -> String {
 }
 
 /// The message handed to the network layer: who the server is told sends it, and its source.
-fn sent(s: &mut Session) -> (String, mailcraft_mime::Parsed, Vec<u8>) {
+fn sent(s: &mut Session) -> (String, sammail_mime::Parsed, Vec<u8>) {
     let jobs = s.take_jobs();
     let Some(Job::Send { from, raw, .. }) = jobs.into_iter().find(|j| matches!(j, Job::Send { .. })) else { panic!("nothing sent") };
-    (from, mailcraft_mime::parse(&raw).unwrap(), raw)
+    (from, sammail_mime::parse(&raw).unwrap(), raw)
 }
 
 /// Addresses are added to an account, changed and taken out; what can't be one is refused, and
@@ -194,7 +194,7 @@ fn replies_and_drafts_keep_the_address() {
         _ => None,
     });
     let Some((raw, folder)) = draft else { panic!("no draft: {jobs:?}") };
-    assert_eq!(mailcraft_mime::parse(&raw).unwrap().from.email, "shop@example.org");
+    assert_eq!(sammail_mime::parse(&raw).unwrap().from.email, "shop@example.org");
     let draft = put(&mut s, &id, &folder, 5, &raw);
     s.run("draft.edit", &json!({"key": draft.to_id()})).unwrap();
     assert_eq!(s.compose.as_ref().unwrap().from, "shop@example.org");
@@ -253,7 +253,7 @@ fn a_jmap_servers_identities_become_the_accounts_addresses() {
     s.take_jobs();
     s.run("account.findAddresses", &json!({"account": id})).unwrap();
     assert!(matches!(s.take_jobs().as_slice(), [Job::FindIdentities { account }] if account == &id));
-    let identity = |email: &str, name: &str, reply_to: &str| mailcraft_model::Identity {
+    let identity = |email: &str, name: &str, reply_to: &str| sammail_model::Identity {
         email: email.into(),
         name: name.into(),
         reply_to: reply_to.into(),
@@ -317,12 +317,12 @@ fn what_is_being_written_is_neither_lost_nor_opened_twice() {
     s.run("account.remove", &json!({"account": other})).unwrap();
     assert!(s.compose.as_ref().is_some_and(|c| c.body.contains("Half written")));
     assert!(s.run("compose.send", &json!({})).is_err());
-    // MailCraft closed like that: kept all the same, and being written again when it opens
+    // SamMail closed like that: kept all the same, and being written again when it opens
     // (with no Drafts folder to go to, it was let go).
     assert_eq!(s.keep_drafts(), 1);
-    let again = Session::open(s.store.clone(), mailcraft_model::dates::Clock::new(NOW, 0));
-    assert!(again.all_composes().any(|c| c.body.contains("Half written") && c.window), "back when MailCraft opens");
-    assert!(Session::open(s.store.clone(), mailcraft_model::dates::Clock::new(NOW, 0)).all_composes().next().is_none(), "once");
+    let again = Session::open(s.store.clone(), sammail_model::dates::Clock::new(NOW, 0));
+    assert!(again.all_composes().any(|c| c.body.contains("Half written") && c.window), "back when SamMail opens");
+    assert!(Session::open(s.store.clone(), sammail_model::dates::Clock::new(NOW, 0)).all_composes().next().is_none(), "once");
     let third =
         s.run("account.add", &json!({"email": "cy@example.net", "password": "pw", "name": "Cy"})).unwrap()["account"].as_str().unwrap().to_string();
     assert_eq!(s.compose.as_ref().unwrap().account, third);
@@ -397,7 +397,7 @@ fn new_mail_is_written_from_the_address_chosen_for_it() {
     s.run("compose.discard", &json!({})).unwrap();
     s.run("account.setAddress", &json!({"account": id, "address": "press@example.org", "newMail": true})).unwrap();
     let kept = serde_json::to_value(config(&s)).unwrap();
-    let back: mailcraft_model::AccountConfig = serde_json::from_value(kept).unwrap();
+    let back: sammail_model::AccountConfig = serde_json::from_value(kept).unwrap();
     assert_eq!(back.new_mail_from(), "press@example.org");
 }
 
@@ -424,7 +424,7 @@ fn mail_is_written_from_a_shared_mailbox() {
     let jobs = s.take_jobs();
     let Some(Job::Send { from, raw, .. }) = jobs.into_iter().find(|j| matches!(j, Job::Send { .. })) else { panic!("nothing sent") };
     assert_eq!(from, "sales@contoso.example", "who the server is told sends it");
-    let parsed = mailcraft_mime::parse(&raw).unwrap();
+    let parsed = sammail_mime::parse(&raw).unwrap();
     assert_eq!((parsed.from.name.as_str(), parsed.from.email.as_str()), ("", "sales@contoso.example"));
 }
 
@@ -438,7 +438,7 @@ fn an_answer_from_a_shared_mailbox_is_not_copied_to_the_mailbox() {
     let id = s.run("account.add", &json!({"email": "riley@contoso.example", "graph": true})).unwrap()["account"].as_str().unwrap().to_string();
     s.run("account.addSharedMailbox", &json!({"account": id, "address": "Sales <sales@contoso.example>"})).unwrap();
     // Its Inbox, as the server lists it (a folder of the shared mailbox).
-    let folder = mailcraft_model::Folder {
+    let folder = sammail_model::Folder {
         account: id.clone(),
         path: "sales@contoso.example/Inbox".into(),
         selectable: true,

@@ -8,22 +8,22 @@ use super::*;
 fn another_account(a: &mut MailApp, email: &str, subject: &str) -> String {
     let s = &mut a.session;
     let id = s.run("account.add", &json!({"email": email, "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let inbox = mailcraft_engine::model::Folder {
+    let inbox = sammail_engine::model::Folder {
         account: id.clone(),
         path: "INBOX".into(),
-        role: mailcraft_engine::model::FolderRole::Inbox,
+        role: sammail_engine::model::FolderRole::Inbox,
         selectable: true,
         ..Default::default()
     };
     let store = s.store.clone().unwrap();
     store.save_folders(&id, std::slice::from_ref(&inbox)).unwrap();
     s.apply(MailEvent::Folders { account: id.clone(), folders: vec![inbox] });
-    let d = mailcraft_engine::mime::Draft { subject: subject.into(), body: "See you there.".into(), ..Default::default() };
-    let from = mailcraft_engine::model::EmailAddress::new("Ana Lima", "ana@example.net");
-    let raw = mailcraft_engine::mime::build(&d, &from, NOW, "<opening@x>").unwrap();
+    let d = sammail_engine::mime::Draft { subject: subject.into(), body: "See you there.".into(), ..Default::default() };
+    let from = sammail_engine::model::EmailAddress::new("Ana Lima", "ana@example.net");
+    let raw = sammail_engine::mime::build(&d, &from, NOW, "<opening@x>").unwrap();
     let key = MessageKey { account: id.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
-    let summary = mailcraft_engine::mime::summary_from_full(&raw, key.clone(), Default::default(), 0, NOW);
-    let st = mailcraft_engine::store::FolderState { validity: 1, uid_next: 2, messages: vec![summary.into()], ..Default::default() };
+    let summary = sammail_engine::mime::summary_from_full(&raw, key.clone(), Default::default(), 0, NOW);
+    let st = sammail_engine::store::FolderState { validity: 1, uid_next: 2, messages: vec![summary.into()], ..Default::default() };
     store.save_folder(&id, "INBOX", &st).unwrap();
     store.write_body(&key, &raw).unwrap();
     s.apply(MailEvent::FolderChanged { account: id.clone(), folder: "INBOX".into() });
@@ -117,7 +117,7 @@ fn all_inboxes_and_all_sent_come_off_favorites() {
         click(&ctx, &mut a, "Remove from Favorites", Primary);
         assert!(find(&ctx, &mut a, name).is_none(), "{name} off");
         assert!(find(&ctx, &mut a, other).is_some(), "{other} stays");
-        let kept: mailcraft_engine::Prefs = serde_json::from_value(serde_json::to_value(&a.session.prefs).unwrap()).unwrap();
+        let kept: sammail_engine::Prefs = serde_json::from_value(serde_json::to_value(&a.session.prefs).unwrap()).unwrap();
         assert_eq!((kept.all_inboxes, kept.all_sent), (name != "All Inboxes", name != "All Sent"), "kept for the next start");
         // Said by its name, with Undo, which puts it back.
         assert_eq!(a.session.notices.last().map(|n| n.text.clone()), Some(format!("“{name}” removed from Favorites")));
@@ -138,7 +138,7 @@ fn all_inboxes_and_all_sent_come_off_favorites() {
     // Off, it still opens by its command (Start in, a key of the user's own).
     a.run("view.allInboxes", json!({"on": false}));
     a.run("folder.unified", json!({"role": "inbox"}));
-    assert_eq!(a.session.view, mailcraft_engine::View::Unified { role: mailcraft_engine::model::FolderRole::Inbox });
+    assert_eq!(a.session.view, sammail_engine::View::Unified { role: sammail_engine::model::FolderRole::Inbox });
     frame(&ctx, &mut a, vec![]);
 }
 
