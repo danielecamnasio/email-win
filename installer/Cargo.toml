@@ -1,0 +1,9 @@
+[package]
+name = "sammail-installer"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts"] }
