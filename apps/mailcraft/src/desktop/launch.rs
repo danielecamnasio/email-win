@@ -31,7 +31,7 @@ impl Launch {
     /// The launch for `args` (the options, and the files to send after `--attach`; `opened`: what
     /// follows `--open`, `args.rs`).
     pub(crate) fn resolve(args: Vec<String>, opened: Option<Vec<String>>) -> Launch {
-        let env_data = std::env::var_os("MAILCRAFT_DATA").is_some_and(|d| !d.is_empty());
+        let env_data = std::env::var_os("SAMMAIL_DATA").is_some_and(|d| !d.is_empty());
         Launch::resolve_with(args, opened, env_data, portable::current)
     }
 
