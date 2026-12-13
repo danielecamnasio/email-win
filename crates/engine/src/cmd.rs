@@ -115,7 +115,6 @@ mod printing;
 mod security;
 mod signatures;
 pub(crate) use signatures::signature_param;
-mod tasks;
 mod templates;
 mod view;
 
