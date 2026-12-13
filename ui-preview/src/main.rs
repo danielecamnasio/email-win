@@ -21,9 +21,11 @@ const MAIL: [(&str,&str,&str);5] = [
  ("Marco","Documenti","Ti invio i documenti richiesti."),
  ("Calendario","Promemoria","Ricorda il prossimo appuntamento.")
 ];
-struct App { dark:bool, folder:usize, selected:usize, search:String, compose:bool, to:String, subject:String, body:String, read:[bool;5], settings:bool, starred:[bool;5], deleted:[bool;5], spam:[bool;5] }
-impl Default for App { fn default()->Self { Self {dark:false,folder:0,selected:0,search:String::new(),compose:false,to:String::new(),subject:String::new(),body:String::new(),read:[false;5],settings:false,starred:[false;5],deleted:[false;5],spam:[false;5]} } }
+fn logo_image()->Option<egui::ColorImage>{ let img=image::load_from_memory(include_bytes!("../../assets/app-icon/email.png")).ok()?.into_rgba8(); Some(egui::ColorImage::from_rgba_unmultiplied([img.width() as usize,img.height() as usize],img.as_raw())) }
+struct App { logo:Option<egui::TextureHandle>, sent:Vec<(String,String,String)>, draft:Option<(String,String,String)>, notice:String, dark:bool, folder:usize, selected:usize, search:String, compose:bool, to:String, subject:String, body:String, read:[bool;5], settings:bool, starred:[bool;5], deleted:[bool;5], spam:[bool;5] }
+impl Default for App { fn default()->Self { Self {logo:None,sent:Vec::new(),draft:None,notice:String::new(),dark:false,folder:0,selected:0,search:String::new(),compose:false,to:String::new(),subject:String::new(),body:String::new(),read:[false;5],settings:false,starred:[false;5],deleted:[false;5],spam:[false;5]} } }
 impl eframe::App for App {
+ fn save(&mut self, storage:&mut dyn eframe::Storage){storage.set_string("dark",self.dark.to_string());}
  fn update(&mut self,ctx:&egui::Context,_:&mut eframe::Frame) {
  let bg=if self.dark {Color32::from_rgb(20,20,23)} else {Color32::from_rgb(245,245,249)};
  let surface=if self.dark {Color32::from_rgb(34,34,39)} else {Color32::WHITE};
@@ -31,7 +33,7 @@ impl eframe::App for App {
  let mut v=if self.dark {egui::Visuals::dark()} else {egui::Visuals::light()};
  v.panel_fill=bg; v.selection.bg_fill=blue; v.widgets.inactive.corner_radius=12.into(); ctx.set_visuals(v);
  egui::SidePanel::left("folders").default_width(225.0).width_range(160.0..=360.0).resizable(true).frame(egui::Frame::new().fill(bg).inner_margin(16)).show(ctx,|ui|{
- ui.add_space(16.0); ui.heading(RichText::new("E-mail").size(34.0).strong()); ui.label("SamMail"); ui.add_space(24.0);
+ ui.add_space(16.0); ui.horizontal(|ui|{if self.logo.is_none(){self.logo=logo_image().map(|img|ctx.load_texture("email-logo",img,Default::default()));} if let Some(t)=&self.logo{ui.image((t.id(),Vec2::splat(42.0)));} ui.heading(RichText::new("E-mail").size(34.0).strong());}); ui.label("SamMail"); ui.add_space(24.0);
  if ui.add(egui::Button::new(RichText::new("+  Scrivi").color(Color32::WHITE)).fill(blue).corner_radius(22).min_size(Vec2::new(ui.available_width(),46.0))).clicked(){self.compose=true;}
  ui.add_space(22.0); ui.label(RichText::new("Account").weak());
  ui.label("Account dimostrativo"); ui.add_space(14.0);
@@ -44,7 +46,7 @@ impl eframe::App for App {
  ui.add_space(20.0); ui.heading(RichText::new(["Posta in arrivo","Preferiti","Inviati","Bozze","Spam","Cestino"][self.folder]).size(25.0));
  ui.add_space(12.0); ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Cerca e-mail").desired_width(ui.available_width())); ui.add_space(16.0);
  egui::ScrollArea::vertical().show(ui,|ui|{
- if matches!(self.folder,2|3) {ui.label("Nessun messaggio dimostrativo");return;}
+ if self.folder==2 {for (to,subject,body) in &self.sent {ui.group(|ui|{ui.label(to);ui.strong(subject);ui.label(body);});} if self.sent.is_empty(){ui.label("Nessun messaggio inviato");} return;} if self.folder==3 {if let Some((to,subject,body))=self.draft.clone(){if ui.button(format!("{to} — {subject}")).clicked(){self.to=to;self.subject=subject;self.body=body;self.compose=true;}}else{ui.label("Nessuna bozza");}return;}
  for (i,(sender,subject,body)) in MAIL.iter().enumerate(){
  if !match self.folder {0=>!self.deleted[i]&&!self.spam[i],1=>self.starred[i]&&!self.deleted[i]&&!self.spam[i],4=>self.spam[i]&&!self.deleted[i],5=>self.deleted[i],_=>false}{continue;}
  if !format!("{sender} {subject} {body}").to_lowercase().contains(&self.search.to_lowercase()){continue;}
@@ -61,7 +63,7 @@ impl eframe::App for App {
  });
  });
  egui::CentralPanel::default().frame(egui::Frame::new().fill(bg).inner_margin(18)).show(ctx,|ui|{
- ui.add_space(20.0);
+ ui.add_space(20.0); if !self.notice.is_empty(){ui.label(&self.notice);}
  egui::Frame::new().fill(surface).corner_radius(24).inner_margin(24).show(ui,|ui|{
  ui.set_min_height((ui.available_height()-25.0).max(100.0));
  if !match self.folder {0=>!self.deleted[self.selected]&&!self.spam[self.selected],1=>self.starred[self.selected]&&!self.deleted[self.selected]&&!self.spam[self.selected],4=>self.spam[self.selected]&&!self.deleted[self.selected],5=>self.deleted[self.selected],_=>false} {ui.heading("Nessun messaggio selezionato");return;}
@@ -73,8 +75,8 @@ impl eframe::App for App {
  });
  if self.settings {let mut open=true;egui::Window::new("Impostazioni").open(&mut open).show(ctx,|ui|{ui.heading("Aspetto");ui.toggle_value(&mut self.dark,"Tema scuro");ui.label("Le colonne si ridimensionano trascinando i separatori.");});self.settings=open;}
  if self.compose {let mut open=true;egui::Window::new("Nuovo messaggio").open(&mut open).default_width(500.0).show(ctx,|ui|{
- ui.label("A");ui.text_edit_singleline(&mut self.to);ui.label("Oggetto");ui.text_edit_singleline(&mut self.subject);ui.add(egui::TextEdit::multiline(&mut self.body).desired_rows(12).desired_width(f32::INFINITY));ui.label("Anteprima grafica: invio non disponibile.");
- });self.compose=open;}
+ ui.label("A");ui.text_edit_singleline(&mut self.to);ui.label("Oggetto");ui.text_edit_singleline(&mut self.subject);ui.add(egui::TextEdit::multiline(&mut self.body).desired_rows(12).desired_width(f32::INFINITY));ui.horizontal(|ui|{if ui.add_enabled(!self.to.trim().is_empty(),egui::Button::new("Invia (simulazione)")).clicked(){self.sent.push((std::mem::take(&mut self.to),std::mem::take(&mut self.subject),std::mem::take(&mut self.body)));self.draft=None;self.notice="Messaggio simulato salvato in Inviati".into();self.compose=false;} if ui.button("Salva bozza").clicked(){self.draft=Some((self.to.clone(),self.subject.clone(),self.body.clone()));self.compose=false;} }); ui.label("Nessuna email reale viene inviata.");
+ });self.compose=self.compose && open;}
  }
 }
-fn main()->eframe::Result<()> {eframe::run_native("E-mail — Anteprima One UI",eframe::NativeOptions{viewport:egui::ViewportBuilder::default().with_inner_size([1180.0,760.0]).with_min_inner_size([900.0,540.0]),..Default::default()},Box::new(|_|Ok(Box::new(App::default()))))}
+fn main()->eframe::Result<()> {eframe::run_native("E-mail — Anteprima One UI",eframe::NativeOptions{viewport:egui::ViewportBuilder::default().with_inner_size([1180.0,760.0]).with_min_inner_size([900.0,540.0]).with_icon(logo_image().map(|i|egui::IconData{rgba:i.pixels.iter().flat_map(|p|p.to_array()).collect(),width:i.size[0] as u32,height:i.size[1] as u32}).unwrap_or_default()),..Default::default()},Box::new(|cc|{let mut app=App::default();app.dark=cc.storage.and_then(|s|s.get_string("dark")).as_deref()==Some("true");Ok(Box::new(app))}))}
