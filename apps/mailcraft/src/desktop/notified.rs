@@ -40,7 +40,7 @@ pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &
     let link = reaches.then(|| mailcraft_engine::model::app_link::show_link(opens.as_ref()));
     log::info!(
         "notification shown as {}, {}",
-        if ours { "MailCraft" } else { "PowerShell" },
+        if ours { "E-mail" } else { "PowerShell" },
         if reaches { "a click starting its link" } else { "its click waited for" }
     );
     let sound = toast::for_toast(chime);
@@ -66,7 +66,7 @@ pub(crate) fn send(title: &str, body: &str, opens: Option<MessageKey>, clicks: &
     use std::sync::atomic::{AtomicUsize, Ordering};
     static WAITING: AtomicUsize = AtomicUsize::new(0);
     let mut n = notify_rust::Notification::new();
-    n.summary(title).body(body).appname("MailCraft");
+    n.summary(title).body(body).appname("E-mail");
     // A click on the notification is its default action (the freedesktop spec); on a Mac it's
     // reported by itself, and an action would be a button.
     #[cfg(not(target_os = "macos"))]
