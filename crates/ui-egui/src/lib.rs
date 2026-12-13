@@ -64,7 +64,7 @@ pub use dialogs::{AccountKind, Dialog};
 
 /// MailCraft's id: the Linux app id (its `.desktop` file and icon are named so), the macOS bundle
 /// id and the Windows notifications' app id.
-pub const APP_ID: &str = "io.github.zidan44.MailCraft";
+pub const APP_ID: &str = "io.github.danielecamnasio.SamMail";
 
 /// A window of MailCraft's own beyond the main one (a message being written, one popped out, a
 /// message's source), carrying [`APP_ID`]: without it a Wayland dock shows no icon for it and a
