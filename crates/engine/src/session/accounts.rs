@@ -737,10 +737,7 @@ impl Session {
                 p.leave_server();
             }
             self.save_pim(account);
-            // A new password alone doesn't reconnect: the next sync of calendars takes it.
-            if password_only {
-                self.jobs.push(Job::SyncDav { account: account.to_string() });
-            }
+            // Mail-only: do not schedule DAV synchronization.
         }
         Ok(serde_json::json!({ "account": account, "dav": config.dav }))
     }
