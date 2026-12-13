@@ -212,11 +212,11 @@ impl Keychain {
     pub const PORTABLE: Keychain = Keychain { service: PORTABLE_SERVICE };
 }
 
-pub const SERVICE: &str = "MailCraft";
+pub const SERVICE: &str = "SamMail";
 
 /// The service a portable copy's entries are kept under (Windows names an entry
 /// `<account>|<user>|<server>.MailCraft (portable)`).
-pub const PORTABLE_SERVICE: &str = "MailCraft (portable)";
+pub const PORTABLE_SERVICE: &str = "SamMail (portable)";
 
 /// The keychain entry an account's password or sign-in is kept under.
 fn entry(a: &AccountConfig) -> String {
