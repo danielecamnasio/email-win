@@ -1,0 +1,113 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/mailcraft", "xtask"]
+# `fuzz` is its own workspace (nightly, libFuzzer).
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "0.46.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.98"
+repository = "https://github.com/ZIDAN44/mailcraft"
+
+[workspace.dependencies]
+# internal
+mailcraft-model = { path = "crates/model" }
+mailcraft-mime = { path = "crates/mime" }
+mailcraft-store = { path = "crates/store" }
+mailcraft-pst = { path = "crates/pst" }
+mailcraft-jmap = { path = "crates/jmap" }
+mailcraft-print = { path = "crates/print" }
+mailcraft-smime = { path = "crates/smime" }
+mailcraft-pgp = { path = "crates/pgp" }
+mailcraft-keys = { path = "crates/keys" }
+mailcraft-net = { path = "crates/net" }
+mailcraft-engine = { path = "crates/engine" }
+mailcraft-ui-egui = { path = "crates/ui-egui" }
+
+# The Craft apps' shared crates (storytold/craft-libs), all at one revision: kept up by the suite,
+# so their fixes reach MailCraft with a bump of this pin.
+craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+# The control channel AI agents reach the open window by, and the MCP server (issue #255).
+craft-control = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+craft-docpath = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+# Quitting a Mac the platform's way (`terminate:`), a close of the window routed through it.
+craft-quit = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b", features = ["egui"] }
+craft-mcp-server = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b", default-features = false }
+# HEIF photos (an iPhone's or a Mac's .heic): heic-rs, pure Rust, behind a guard against its panics.
+craft-heif = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+# OpenDocument packages (.odt, .ods, .odp attachments' previews): their zip, manifest and encryption.
+craft-odf = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+# Excel attachments' previews: the workbook, its strings and a sheet's rows as a stream; craft-opc
+# and craft-xml for the limits a preview reads them within.
+craft-xlsx = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+craft-proof = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+# macOS configuration profiles, read for an organisation's profile (issue #245).
+craft-plist = { git = "https://github.com/storytold/craft-libs", rev = "b24eba64758f1b9135e7a3afab1af88260f9323b" }
+
+# foundation
+thiserror = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+log = "0.4"
+unicode-segmentation = "1"
+# time zones: the IANA database built in (pure data, wasm-safe; MIT OR Apache-2.0)
+chrono = { version = "0.4", default-features = false }
+chrono-tz = { version = "0.10", default-features = false }
+
+# mail (all MIT and/or Apache-2.0)
+# `full_encoding`: mail in Shift_JIS, GBK, Big5 and EUC-KR (without it those came out as U+FFFD).
+mail-parser = { version = "1.0.1", features = ["full_encoding"] }
+mail-builder = { version = "2", default-features = false }
+html2text = { version = "0.17", features = ["css"] }
+imap-proto = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1"
+
+# ui
+egui = "0.37"
+eframe = { version = "0.37", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+# A test left out of the run says why (`#[ignore = "a measurement"]`).
+ignore_without_reason = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"
+
+# Line tables only for MailCraft's own crates (a panic still says file:line) and no debug
+# information for the others: links, the target folder and Windows' PDBs shrink a lot (as the
+# other Craft apps build; the shared CI gate already sets it).
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+# egui 0.37 and winit 0.30.13 as the Craft apps build them: storytold's forks, egui's `next`
+# branch and winit's `craft/0.30.13`, as VectorCraft pins them. Each fix in them is
+# listed in the fork's PATCHES.md; bump these as the other apps do.
+[patch.crates-io]
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+egui = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+egui-winit = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+egui_glow = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+eframe = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
+winit = { git = "https://github.com/storytold/winit.git", rev = "3fd7ae64762f82a73b78bd24f453f82c4291067d" }
