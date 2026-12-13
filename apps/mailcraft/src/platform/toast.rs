@@ -24,7 +24,7 @@ pub const APP_ID: &str = mailcraft_ui_egui::APP_ID;
 /// known from the registry alone unreliably (often not at all, or under the bare id).
 pub fn installed() -> bool {
     let start = |base: Option<std::ffi::OsString>| {
-        base.is_some_and(|b| std::path::Path::new(&b).join(r"Microsoft\Windows\Start Menu\Programs\MailCraft.lnk").is_file())
+        base.is_some_and(|b| std::path::Path::new(&b).join(r"Microsoft\Windows\Start Menu\Programs\E-mail.lnk").is_file())
     };
     start(std::env::var_os("ProgramData")) || start(std::env::var_os("APPDATA"))
 }
