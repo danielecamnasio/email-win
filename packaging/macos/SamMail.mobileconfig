@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- A sample configuration profile for MailCraft (issue #245): an MDM installs it, and macOS keeps
-     its settings in /Library/Managed Preferences/io.github.zidan44.MailCraft.plist, where MailCraft
+<!-- A sample configuration profile for SamMail (issue #245): an MDM installs it, and macOS keeps
+     its settings in /Library/Managed Preferences/io.github.zidan44.SamMail.plist, where SamMail
      reads them as it starts. Change the organisation's name, its mail domain and servers, and the
      UUIDs (each profile its own); keep or remove what you need. docs/organisations.md has every key. -->
 <plist version="1.0">
 <dict>
   <key>PayloadDisplayName</key>
-  <string>MailCraft for Contoso</string>
+  <string>SamMail for Contoso</string>
   <key>PayloadIdentifier</key>
-  <string>example.contoso.mailcraft</string>
+  <string>example.contoso.sammail</string>
   <key>PayloadType</key>
   <string>Configuration</string>
   <key>PayloadUUID</key>
@@ -22,11 +22,11 @@
   <array>
     <dict>
       <key>PayloadDisplayName</key>
-      <string>MailCraft</string>
+      <string>SamMail</string>
       <key>PayloadIdentifier</key>
-      <string>example.contoso.mailcraft.settings</string>
+      <string>example.contoso.sammail.settings</string>
       <key>PayloadType</key>
-      <string>io.github.zidan44.MailCraft</string>
+      <string>io.github.zidan44.SamMail</string>
       <key>PayloadUUID</key>
       <string>1C9D7B52-8E3F-4A60-B5D2-7E4F0A6C3D22</string>
       <key>PayloadVersion</key>
