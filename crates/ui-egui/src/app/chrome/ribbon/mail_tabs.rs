@@ -34,22 +34,7 @@ fn mail_item(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: &mut V
             if widgets::accent_button(ui, Icon::NewMail, "New mail", &t, enabled(s, "mail.new")).on_hover_text(tl!("New mail (Ctrl+N)")).clicked() {
                 acts.push(Action::Run("mail.new", json!({})));
             }
-            // New items of other kinds, as Outlook's New Email drop-down.
-            let r = widgets::split_arrow(ui, "New items", &t);
-            crate::menus::drop_down(&r).show(|ui| {
-                if ui.button(tl!("Email message")).clicked() {
-                    acts.push(Action::Run("mail.new", json!({})));
-                    ui.close();
-                }
-                if ui.button(tl!("Event")).clicked() {
-                    acts.push(Action::Dialog(Dialog::new_event(s, None)));
-                    ui.close();
-                }
-                if ui.button(tl!("Contact")).clicked() {
-                    acts.push(Action::Dialog(Dialog::new_contact()));
-                    ui.close();
-                }
-            });
+
         }
         "mail.delete" => {
             if widgets::tool_button(ui, Icon::Delete, "Delete", &t, enabled(s, "mail.delete")).on_hover_text(tl!("Delete (Del)")).clicked() {
