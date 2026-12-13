@@ -21,8 +21,8 @@ const MAIL: [(&str,&str,&str);5] = [
  ("Marco","Documenti","Ti invio i documenti richiesti."),
  ("Calendario","Promemoria","Ricorda il prossimo appuntamento.")
 ];
-struct App { dark:bool, folder:usize, selected:usize, search:String, compose:bool, to:String, subject:String, body:String, read:[bool;5] }
-impl Default for App { fn default()->Self { Self {dark:false,folder:0,selected:0,search:String::new(),compose:false,to:String::new(),subject:String::new(),body:String::new(),read:[false;5]} } }
+struct App { dark:bool, folder:usize, selected:usize, search:String, compose:bool, to:String, subject:String, body:String, read:[bool;5], settings:bool, starred:[bool;5], deleted:[bool;5], spam:[bool;5] }
+impl Default for App { fn default()->Self { Self {dark:false,folder:0,selected:0,search:String::new(),compose:false,to:String::new(),subject:String::new(),body:String::new(),read:[false;5],settings:false,starred:[false;5],deleted:[false;5],spam:[false;5]} } }
 impl eframe::App for App {
  fn update(&mut self,ctx:&egui::Context,_:&mut eframe::Frame) {
  let bg=if self.dark {Color32::from_rgb(20,20,23)} else {Color32::from_rgb(245,245,249)};
@@ -38,14 +38,15 @@ impl eframe::App for App {
  for (i,f) in ["Posta in arrivo","Preferiti","Inviati","Bozze","Spam","Cestino"].iter().enumerate(){
  ui.horizontal(|ui| { icon(ui,i); if ui.add(egui::Button::new(*f).selected(self.folder==i).min_size(Vec2::new(ui.available_width(),38.0))).clicked(){self.folder=i;} });
  }
- ui.separator(); ui.toggle_value(&mut self.dark,"Tema scuro");
+ ui.separator(); if ui.button("⚙  Impostazioni").clicked(){self.settings=true;} ui.toggle_value(&mut self.dark,"Tema scuro");
  });
  egui::SidePanel::left("messages").default_width(340.0).width_range(220.0..=550.0).resizable(true).frame(egui::Frame::new().fill(bg).inner_margin(12)).show(ctx,|ui|{
  ui.add_space(20.0); ui.heading(RichText::new(["Posta in arrivo","Preferiti","Inviati","Bozze","Spam","Cestino"][self.folder]).size(25.0));
  ui.add_space(12.0); ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Cerca e-mail").desired_width(ui.available_width())); ui.add_space(16.0);
  egui::ScrollArea::vertical().show(ui,|ui|{
- if self.folder!=0 {ui.label("Nessun messaggio dimostrativo");return;}
+ if matches!(self.folder,2|3) {ui.label("Nessun messaggio dimostrativo");return;}
  for (i,(sender,subject,body)) in MAIL.iter().enumerate(){
+ if !match self.folder {0=>!self.deleted[i]&&!self.spam[i],1=>self.starred[i]&&!self.deleted[i]&&!self.spam[i],4=>self.spam[i]&&!self.deleted[i],5=>self.deleted[i],_=>false}{continue;}
  if !format!("{sender} {subject} {body}").to_lowercase().contains(&self.search.to_lowercase()){continue;}
  let fill=if self.selected==i {if self.dark {Color32::from_rgb(39,55,80)} else {Color32::from_rgb(224,235,255)}} else {surface};
  let response=egui::Frame::new().fill(fill).corner_radius(18).inner_margin(14).show(ui,|ui|{
@@ -63,13 +64,14 @@ impl eframe::App for App {
  ui.add_space(20.0);
  egui::Frame::new().fill(surface).corner_radius(24).inner_margin(24).show(ui,|ui|{
  ui.set_min_height((ui.available_height()-25.0).max(100.0));
- if self.folder!=0 {ui.heading("Nessun messaggio selezionato");return;}
+ if !match self.folder {0=>!self.deleted[self.selected]&&!self.spam[self.selected],1=>self.starred[self.selected]&&!self.deleted[self.selected]&&!self.spam[self.selected],4=>self.spam[self.selected]&&!self.deleted[self.selected],5=>self.deleted[self.selected],_=>false} {ui.heading("Nessun messaggio selezionato");return;}
  let (sender,subject,body)=MAIL[self.selected];
- ui.heading(RichText::new(subject).size(28.0));ui.add_space(20.0);
+ ui.horizontal_wrapped(|ui| { if ui.button(if self.starred[self.selected] {"★"} else {"☆"}).on_hover_text("Preferiti").clicked(){self.starred[self.selected]=!self.starred[self.selected];} if ui.button(if self.deleted[self.selected] {"Ripristina"} else {"Cestino"}).clicked(){self.deleted[self.selected]=!self.deleted[self.selected];} if ui.button(if self.spam[self.selected] {"Non spam"} else {"Spam"}).clicked(){self.spam[self.selected]=!self.spam[self.selected];} }); ui.heading(RichText::new(subject).size(28.0));ui.add_space(20.0);
  ui.label(RichText::new(sender).strong().size(17.0));ui.label("A: me · Oggi");ui.separator();ui.add_space(22.0);ui.label(RichText::new(body).size(17.0));
  ui.add_space(30.0);if ui.button("Rispondi").clicked(){self.to=sender.into();self.subject=format!("Re: {subject}");self.compose=true;}
  });
  });
+ if self.settings {let mut open=true;egui::Window::new("Impostazioni").open(&mut open).show(ctx,|ui|{ui.heading("Aspetto");ui.toggle_value(&mut self.dark,"Tema scuro");ui.label("Le colonne si ridimensionano trascinando i separatori.");});self.settings=open;}
  if self.compose {let mut open=true;egui::Window::new("Nuovo messaggio").open(&mut open).default_width(500.0).show(ctx,|ui|{
  ui.label("A");ui.text_edit_singleline(&mut self.to);ui.label("Oggetto");ui.text_edit_singleline(&mut self.subject);ui.add(egui::TextEdit::multiline(&mut self.body).desired_rows(12).desired_width(f32::INFINITY));ui.label("Anteprima grafica: invio non disponibile.");
  });self.compose=open;}
