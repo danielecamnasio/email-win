@@ -18,7 +18,7 @@
 //! does an account with calendars and contacts only (issue #61), which has no mail to send them
 //! with: on a server that schedules, the server sends them and the answers.
 
-use mailcraft_model::pim::{EWS_CALENDAR, MAX_NOTICES, Notice, is_server_calendar};
+use sammail_model::pim::{EWS_CALENDAR, MAX_NOTICES, Notice, is_server_calendar};
 
 use super::*;
 
