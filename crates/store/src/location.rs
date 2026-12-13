@@ -17,7 +17,7 @@ const LOCATION: &str = "location.json";
 /// In the app folder: a move asked for, carried out at the next start.
 const PENDING: &str = "move-pending.json";
 /// The data files' folder, in Documents (or wherever it's moved to inside a folder in use).
-pub const FILES_FOLDER: &str = "MailCraft Files";
+pub const FILES_FOLDER: &str = "SamMail Files";
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Pointer {
@@ -42,23 +42,23 @@ pub fn base_root() -> Option<PathBuf> {
     // started from; the XDG spec says to ignore one (craft-libs' app folders found this).
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     if cfg!(target_os = "windows") {
-        return var("APPDATA").map(|d| d.join("MailCraft"));
+        return var("APPDATA").map(|d| d.join("SamMail"));
     }
     let home = var("HOME")?;
     if cfg!(target_os = "macos") {
-        return Some(home.join("Library").join("Application Support").join("MailCraft"));
+        return Some(home.join("Library").join("Application Support").join("SamMail"));
     }
     match var("XDG_DATA_HOME") {
-        Some(x) => Some(x.join("mailcraft")),
-        None => Some(home.join(".local").join("share").join("mailcraft")),
+        Some(x) => Some(x.join("sammail")),
+        None => Some(home.join(".local").join("share").join("sammail")),
     }
 }
 
 /// Files beside the executable that make a copy portable (issue #4): either one, whatever it
 /// holds.
-pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "MailCraft.portable"];
+pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "SamMail.portable"];
 /// The folder a portable copy keeps everything in, beside its executable.
-pub const PORTABLE_DATA: &str = "MailCraftData";
+pub const PORTABLE_DATA: &str = "SamMailData";
 
 /// The folder a copy's markers go in: the executable's, or on macOS the folder its `.app`
 /// bundle is in (writing inside a signed bundle breaks its signature).
@@ -82,7 +82,7 @@ pub fn portable_data(exe_dir: &Path) -> Option<PathBuf> {
     PORTABLE_MARKERS.iter().any(|m| base.join(m).is_file()).then(|| base.join(PORTABLE_DATA))
 }
 
-/// Where the data files go unless moved: "MailCraft Files" in Documents (wherever the system
+/// Where the data files go unless moved: "SamMail Files" in Documents (wherever the system
 /// keeps Documents), or in the app folder when there's no Documents folder.
 pub fn default_files_dir(base: &Path) -> PathBuf {
     #[cfg(not(target_arch = "wasm32"))]
@@ -107,7 +107,7 @@ fn has_files(p: &Path) -> bool {
 }
 
 /// Ask for the data files to move into `to` when MailCraft next starts; returns the folder
-/// they'll be in. A folder that already has other files gets a "MailCraft Files" folder inside
+/// they'll be in. A folder that already has other files gets a "SamMail Files" folder inside
 /// it; moving into, or above, the folder in use is refused.
 pub fn schedule_move(base: &Path, to: &Path) -> Result<PathBuf, String> {
     if !to.is_absolute() {
@@ -247,7 +247,7 @@ mod tests {
         assert_eq!(portable_data(&exe), None);
         fs::create_dir_all(exe.join("portable.txt")).unwrap();
         assert_eq!(portable_data(&exe), None, "a folder isn't a marker");
-        fs::write(exe.join("MailCraft.portable"), b"").unwrap();
+        fs::write(exe.join("SamMail.portable"), b"").unwrap();
         assert_eq!(portable_data(&exe), Some(exe.join(PORTABLE_DATA)));
         assert_eq!(portable_base(&exe), exe.as_path());
     }
@@ -287,7 +287,7 @@ mod tests {
         seed(&base, &files);
         assert!(schedule_move(&base, Path::new("relative")).is_err());
         assert!(schedule_move(&base, &files.join("inner")).is_err(), "not into itself");
-        // A folder with other files in it gets a "MailCraft Files" folder inside.
+        // A folder with other files in it gets a "SamMail Files" folder inside.
         let docs = t.join("Documents");
         fs::create_dir_all(&docs).unwrap();
         fs::write(docs.join("cv.pdf"), b"%PDF").unwrap();
