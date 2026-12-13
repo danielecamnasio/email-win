@@ -81,7 +81,7 @@ fn the_organisations_servers_and_domains() {
     let id = s.run("account.add", &json!({"email": "riley@contoso.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let c = &s.account(&id).unwrap().config;
     assert_eq!((c.imap.host.as_str(), c.smtp.port, c.smtp.security), ("mail.contoso.example", 587, Security::StartTls));
-    assert_eq!(c.dav.as_ref().map(|d| d.caldav.as_str()), Some("https://dav.contoso.example/cal/"));
+    assert!(c.dav.is_none());
     // Servers given by hand win.
     let id2 =
         s.run("account.add", &json!({"email": "ops@contoso.example", "password": "pw", "imapHost": "other.contoso.example"})).unwrap()["account"]

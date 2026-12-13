@@ -1,12 +1,4 @@
-//! Invitations as they arrive: into the calendar as tentative before they're answered (issue
-//! #20), in the account's calendar on its server once that's known (issue #30).
-//!
-//! An account's calendars are found after its mail (the first sync, or again when the user gives
-//! the calendar server's address), so an invitation can arrive before there's anywhere on the
-//! server to put it. It's held until the account's calendars are found, then put there; one
-//! that waited too long (the server is slow, refuses, or is never reached) goes to the calendar
-//! on this computer, and moves to the server's calendar once there is one. Nothing is lost
-//! either way: held invitations are kept with the calendar (`pim.json`), not just in memory.
+//! Handle invitations in mail without waiting for calendar discovery.
 
 use sammail_model::pim::{HeldInvite, LOCAL, is_server_calendar};
 
@@ -14,12 +6,6 @@ use super::*;
 
 /// Most arrived messages waiting for their bodies to be looked at for an invitation.
 const MAX_ARRIVED_INVITES: usize = 200;
-/// Most invitations held per account; more are put in the calendar on this computer at once.
-const MAX_HELD: usize = 200;
-/// The largest invitation held (its calendar is kept as text until it's put in the calendar).
-const MAX_HELD_ICS: usize = 256 << 10;
-/// Most bytes of invitations held per account (they are kept in the calendar's file).
-const MAX_HELD_BYTES: usize = 2 << 20;
 /// How long an invitation waits for the account's calendars to be found before it goes to the
 /// calendar on this computer (it moves to the server's once that's found).
 pub(crate) const HOLD_SECS: i64 = 180;
@@ -50,21 +36,7 @@ impl Session {
         }
     }
 
-    /// Whether an account's calendars are still to be found (issue #30): it has a server that
-    /// is asked for them (CalDAV, Exchange), and hasn't answered yet. An OAuth account without
-    /// a calendar sign-in of its own is never asked, so never waits.
-    pub fn calendars_pending(&self, account: &str) -> bool {
-        let Some(a) = self.account(account) else { return false };
-        let c = &a.config;
-        let asked = c.graph.is_some() || c.ews.is_some() || c.oauth.is_none() || c.dav.as_ref().is_some_and(|d| d.username.is_some());
-        c.has_server() && asked && self.pim.get(account).is_none_or(|p| p.dav_checked.is_none())
-    }
-
-    /// An arrived invitation into the calendar; held while the account's calendars are still to
-    /// be found (issue #30). Only an invitation or a cancellation is held (a calendar sent for
-    /// reading, or a guest's answer, has nothing to put in the calendar), and only so much of
-    /// them: past that, one goes to the calendar on this computer at once (it moves to the
-    /// server's later), so the calendar's file stays small. Whether anything changed.
+    /// Process the message locally. Legacy held invitations can still be recovered.
     pub(crate) fn take_invitation(&mut self, key: &MessageKey) -> bool {
         let Some((ics, sender)) = self.message_ics(key, None) else { return false };
         // A guest's answer to the user's meeting: recorded as it comes (issue #236).
@@ -75,22 +47,7 @@ impl Session {
         if !self.prefs.tentative_invites {
             return false;
         }
-        let account = key.account.clone();
-        let invitation = || matches!(ical::parse_in(&ics, self.clock.local_zone()).method.as_deref(), Some("REQUEST" | "CANCEL"));
-        if self.calendars_pending(&account) && ics.len() <= MAX_HELD_ICS && invitation() {
-            let now = self.clock.now;
-            let p = self.pim_mut(&account);
-            if p.held.iter().any(|h| &h.key == key) {
-                return false;
-            }
-            let bytes = p.held.iter().map(|h| h.ics.len()).fold(ics.len(), usize::saturating_add);
-            if p.held.len() < MAX_HELD && bytes <= MAX_HELD_BYTES {
-                p.held.push(HeldInvite { key: key.clone(), since: now, ics, from: sender });
-                self.save_pim(&account);
-                return false;
-            }
-        }
-        self.take_calendar(&account, &ics, &sender)
+        self.take_calendar(&key.account, &ics, &sender)
     }
 
     /// Put an account's held invitations in its calendar, in the order they came: all of them
