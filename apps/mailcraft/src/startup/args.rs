@@ -63,7 +63,7 @@ impl Handed {
 }
 
 /// What `--help` prints.
-pub const USAGE: &str = "MailCraft: mail, calendar, contacts and notes.
+pub const USAGE: &str = "E-mail: email client.
 
 Usage: mailcraft [options] [mailto:LINK | FILE]…
        mailcraft [options] --attach [mailto:LINK] FILE…
@@ -90,7 +90,7 @@ The command-line client is mailcraft-cli (mailcraft-cli --help).";
 
 /// `--version`: the version, plus the commit and date of release builds (packaging/common.sh).
 pub fn version_line() -> String {
-    mailcraft_engine::version_line("mailcraft")
+    mailcraft_engine::version_line("SamMail")
 }
 
 /// Started by the system for a link or a file: `--open` first, as the Windows installer
