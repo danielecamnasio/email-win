@@ -28,10 +28,10 @@ impl Session {
         let (mut resolved, mut several, mut none, mut pending) = (0usize, Vec::new(), Vec::new(), Vec::new());
         let mut after: Vec<Option<String>> = Vec::new();
         for (field, text) in FIELDS.iter().zip(texts.iter()) {
-            let checked = check_names::check_names_waiting(text, |t| found.get(t).cloned().unwrap_or_default(), |t| self.directory_pending(t));
+            let checked = check_names::check_names_waiting(text, |t| found.get(t).cloned().unwrap_or_default(), |t| false);
             resolved = resolved.saturating_add(checked.resolved);
             for u in checked.unresolved {
-                if self.directory_pending(&u.typed) {
+                if false {
                     pending.push(json!({"field": field, "typed": u.typed}));
                 } else if !u.people.is_empty() {
                     let people: Vec<Value> = u.people.iter().map(|p| json!({"name": p.name, "email": p.email})).collect();
@@ -57,10 +57,10 @@ impl Session {
     /// found put in, and the names with several people, none, or a directory still asked.
     pub fn check_names_in(&mut self, text: &str) -> CmdResult {
         let found = self.look_up_names(&[text.to_string()]);
-        let checked = check_names::check_names_waiting(text, |t| found.get(t).cloned().unwrap_or_default(), |t| self.directory_pending(t));
+        let checked = check_names::check_names_waiting(text, |t| found.get(t).cloned().unwrap_or_default(), |t| false);
         let (mut several, mut none, mut pending) = (Vec::new(), Vec::new(), Vec::new());
         for u in checked.unresolved {
-            if self.directory_pending(&u.typed) {
+            if false {
                 pending.push(json!({"typed": u.typed}));
             } else if !u.people.is_empty() {
                 let people: Vec<Value> = u.people.iter().map(|p| json!({"name": p.name, "email": p.email})).collect();
@@ -89,10 +89,8 @@ impl Session {
         let now = self.clock.now;
         let mut found: HashMap<String, Vec<EmailAddress>> = HashMap::new();
         for t in &typed {
-            self.ask_directory(t, true, false);
-            let mut people: Vec<EmailAddress> =
+            let people: Vec<EmailAddress> =
                 self.contacts.as_ref().map(|b| b.suggest(t, MAX_PEOPLE, now)).unwrap_or_default().into_iter().map(|c| c.address).collect();
-            people.extend(self.directory_people(t));
             found.insert(t.clone(), people);
         }
         found
