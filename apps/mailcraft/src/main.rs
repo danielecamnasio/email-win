@@ -328,11 +328,11 @@ fn main() -> eframe::Result {
     let instance = match launch.root.as_deref().map(|r| single_instance::claim(r, &launch.handed)) {
         Some(single_instance::Claim::Shown) => {
             say(if !launch.handed.is_empty() {
-                "MailCraft is already running: what it was started with opens there"
+                "SamMail is already running: what it was started with opens there"
             } else if launch.has("--cmd") {
-                "MailCraft is already running: its window is brought forward (--cmd is run only by the first)"
+                "SamMail is already running: its window is brought forward (--cmd is run only by the first)"
             } else {
-                "MailCraft is already running: its window is brought forward"
+                "SamMail is already running: its window is brought forward"
             });
             return Ok(());
         }
@@ -477,9 +477,9 @@ fn say_out(what: &str) {
 
 /// What the message box says when the window can't open.
 fn cant_open(why: &str, build: Option<u32>) -> String {
-    let log = if cfg!(windows) { "%APPDATA%\\MailCraft\\mailcraft.log" } else { "mailcraft.log, in MailCraft's data folder" };
+    let log = if cfg!(windows) { "%APPDATA%\\SamMail\\mailcraft.log" } else { "mailcraft.log, in MailCraft's data folder" };
     let help = graphics::advice(why, cfg!(windows), build);
-    format!("MailCraft's window couldn't open:\n{why}\n\n{help}\n\nThe details are in {log}.")
+    format!("E-mail's window couldn't open:\n{why}\n\n{help}\n\nThe details are in {log}.")
 }
 
 /// The data files opening (`desktop/boot.rs`), what the window shows meanwhile, and what the
@@ -755,7 +755,7 @@ mod tests {
     #[test]
     fn a_window_that_cant_open_says_why() {
         let m = cant_open("no graphics adapter", None);
-        assert!(m.starts_with("MailCraft's window couldn't open:\nno graphics adapter\n"), "{m}");
+        assert!(m.starts_with("E-mail's window couldn't open:\nno graphics adapter\n"), "{m}");
         assert!(m.contains("mailcraft.log") && !m.contains("  "), "{m}");
     }
 
