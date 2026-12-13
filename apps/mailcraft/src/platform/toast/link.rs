@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 
 /// The program the link starts, as Windows reads it.
-const COMMAND: &str = r"mailcraft\shell\open\command";
+const COMMAND: &str = r"sammail\shell\open\command";
 
 /// Whether a `mailcraft:` link reaches the MailCraft running on the data folder `root`: the
 /// program registered for it is there, and the folder it starts on (none named: the usual one) is
@@ -32,7 +32,7 @@ pub fn link_reaches(root: &Path) -> bool {
 /// instead, while the toast shows. Asked of the launcher itself.
 pub fn launcher_takes_links() -> bool {
     use windows::System::{LaunchQuerySupportStatus, LaunchQuerySupportType, Launcher};
-    let Ok(uri) = windows::Foundation::Uri::CreateUri(&windows::core::HSTRING::from("mailcraft:show")) else { return false };
+    let Ok(uri) = windows::Foundation::Uri::CreateUri(&windows::core::HSTRING::from("sammail:show")) else { return false };
     Launcher::QueryUriSupportAsync(&uri, LaunchQuerySupportType::Uri)
         .and_then(|asked| asked.join())
         .is_ok_and(|s| s == LaunchQuerySupportStatus::Available)
