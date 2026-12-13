@@ -1,0 +1,49 @@
+name: SamMail identity audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [beta]
+    paths: ['.github/workflows/identity-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit tracked source and filenames
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, re
+          pattern = re.compile('mail' + 'craft', re.I)
+          failures = []
+          legal = []
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name:
+                  continue
+              p = pathlib.Path(name)
+              if pattern.search(name):
+                  failures.append(name + ': legacy filename')
+              if not p.is_file():
+                  continue
+              raw = p.read_bytes()
+              if b'\x00' in raw:
+                  continue
+              try:
+                  content = raw.decode('utf-8')
+              except UnicodeDecodeError:
+                  continue
+              for n, line in enumerate(content.splitlines(), 1):
+                  if not pattern.search(line):
+                      continue
+                  location = f'{name}:{n}'
+                  if re.search(r'copyright|SPDX|attribution', line, re.I) or re.match(r'^(LICENSE|COPYRIGHT|ATTRIBUTION)([.-]|$)', p.name, re.I):
+                      legal.append(location)
+                  else:
+                      failures.append(location)
+          print('Legal attribution candidates:', *legal, sep='\n')
+          print('Residual references:', *failures, sep='\n')
+          print(f'Total residual references: {len(failures)}')
+          raise SystemExit(bool(failures))
+          PY
