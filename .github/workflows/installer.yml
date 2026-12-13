@@ -1,0 +1,26 @@
+name: SamMail Installer Prototype
+on:
+  workflow_dispatch:
+  push:
+    branches: [installer]
+    paths:
+      - 'installer/**'
+      - '.github/workflows/installer.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: installer
+      - name: Compile installer prototype
+        run: cargo build --release --manifest-path installer/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SamMail-Installer-UI-Prototype
+          path: installer/target/release/sammail-installer.exe
+          if-no-files-found: error
