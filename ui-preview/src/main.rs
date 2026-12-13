@@ -1,5 +1,19 @@
 #![cfg_attr(target_os="windows", windows_subsystem="windows")]
 use eframe::egui::{self, Color32, RichText, Vec2};
+// Original vector icons inspired by rounded One UI geometry.
+fn icon(ui: &mut egui::Ui, kind: usize) {
+ let (r,_) = ui.allocate_exact_size(Vec2::splat(22.0),egui::Sense::hover());
+ let p=ui.painter(); let s=egui::Stroke::new(1.7,ui.visuals().text_color());
+ let pt=|x:f32,y:f32| r.min+Vec2::new(x,y);
+ match kind {
+ 0 => {p.rect_stroke(egui::Rect::from_min_max(pt(2.,5.),pt(20.,18.)),4,s,egui::StrokeKind::Inside);p.line_segment([pt(3.,6.),pt(11.,12.)],s);p.line_segment([pt(11.,12.),pt(19.,6.)],s);}
+ 1 => {let pts=(0..10).map(|i|{let a=i as f32*std::f32::consts::PI/5.-std::f32::consts::FRAC_PI_2;let d=if i%2==0{9.}else{4.};pt(11.+a.cos()*d,11.+a.sin()*d)}).collect();p.add(egui::Shape::closed_line(pts,s));}
+ 2 => {p.add(egui::Shape::closed_line(vec![pt(2.,4.),pt(20.,2.),pt(15.,20.),pt(10.,12.)],s));p.line_segment([pt(10.,12.),pt(20.,2.)],s);}
+ 3 => {p.rect_stroke(egui::Rect::from_min_max(pt(4.,2.),pt(18.,20.)),3,s,egui::StrokeKind::Inside);for y in [8.,12.,16.]{p.line_segment([pt(7.,y),pt(15.,y)],s);}}
+ 4 => {p.circle_stroke(pt(11.,11.),9.,s);p.line_segment([pt(11.,5.),pt(11.,12.)],s);p.circle_filled(pt(11.,16.),1.,s.color);}
+ _ => {p.rect_stroke(egui::Rect::from_min_max(pt(5.,6.),pt(17.,20.)),3,s,egui::StrokeKind::Inside);p.line_segment([pt(2.,5.),pt(20.,5.)],s);p.line_segment([pt(8.,2.),pt(14.,2.)],s);}
+ }
+}
 const MAIL: [(&str,&str,&str);5] = [
  ("Samsung","Benvenuto in E-mail","Scopri la tua nuova casella di posta."),
  ("Andrea","Riunione di lunedì","Ti confermo la riunione di lunedì mattina."),
@@ -22,7 +36,7 @@ impl eframe::App for App {
  ui.add_space(22.0); ui.label(RichText::new("Account").weak());
  ui.label("Account dimostrativo"); ui.add_space(14.0);
  for (i,f) in ["Posta in arrivo","Preferiti","Inviati","Bozze","Spam","Cestino"].iter().enumerate(){
- if ui.add(egui::Button::new(*f).selected(self.folder==i).min_size(Vec2::new(ui.available_width(),38.0))).clicked(){self.folder=i;}
+ ui.horizontal(|ui| { icon(ui,i); if ui.add(egui::Button::new(*f).selected(self.folder==i).min_size(Vec2::new(ui.available_width(),38.0))).clicked(){self.folder=i;} });
  }
  ui.separator(); ui.toggle_value(&mut self.dark,"Tema scuro");
  });
