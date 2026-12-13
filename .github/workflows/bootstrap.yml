@@ -81,6 +81,34 @@ jobs:
           foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md') {
             if (Test-Path $f) { Copy-Item $f dist/portable/ }
           }
+      - name: Sign portable executable (self-signed test)
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path 'dist/portable/E-mail.exe').Path
+          $pfx = Join-Path $env:RUNNER_TEMP 'sammail-signing.pfx'
+          try {
+            if ($env:WINDOWS_CERTIFICATE) {
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+              $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+              $cert = Import-PfxCertificate -FilePath $pfx -Password $password -CertStoreLocation Cert:\CurrentUser\My
+            } else {
+              Write-Output '::notice::Using an ephemeral self-signed test certificate; publisher identity will change between builds.'
+              $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=SamMail' -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(3)
+            }
+            $signature = Set-AuthenticodeSignature -FilePath $exe -Certificate $cert -HashAlgorithm SHA256
+            if (-not $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw 'Signing failed' }
+            if ($signature.Status -notin @('Valid','NotTrusted','UnknownError')) { throw "Unexpected signature status: $($signature.Status)" }
+            Export-Certificate -Cert $cert -FilePath 'dist/portable/SamMail.cer' | Out-Null
+            Get-FileHash -Algorithm SHA256 $exe | Format-List | Out-String | Set-Content 'dist/portable/SHA256.txt'
+            Write-Output "Signature status: $($signature.Status); signer: $($cert.Thumbprint)"
+          } finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+            if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: SamMail-v0.1.1-Windows-x64-portable
