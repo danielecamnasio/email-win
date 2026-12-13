@@ -19,9 +19,20 @@ jobs:
           shared-key: sammail-windows-x64
       - name: Build
         shell: pwsh
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: ./BUILD-E-mail.ps1
+      - name: Stage portable distribution
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/portable | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/E-mail.exe dist/portable/
+          Copy-Item packaging/windows/portable.txt dist/portable/
+          foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md') {
+            if (Test-Path $f) { Copy-Item $f dist/portable/ }
+          }
       - uses: actions/upload-artifact@v4
         with:
-          name: SamMail-Windows-x64
-          path: target/x86_64-pc-windows-msvc/release/E-mail.exe
+          name: SamMail-v0.1.1-Windows-x64-portable
+          path: dist/portable/
           if-no-files-found: error
