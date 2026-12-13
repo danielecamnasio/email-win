@@ -1,0 +1,23 @@
+name: SamMail One UI Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [ui]
+    paths: ['ui-preview/**', '.github/workflows/ui-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ui-preview
+      - run: cargo build --release --manifest-path ui-preview/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SamMail-OneUI-Preview
+          path: ui-preview/target/release/sammail-ui-preview.exe
+          if-no-files-found: error
