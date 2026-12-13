@@ -317,12 +317,9 @@ impl Session {
     /// Save, and ask for a sync when the server has something to learn (once: a second sync
     /// asked for meanwhile would start before the first one's results are merged, and send its
     /// new items again).
-    pub(crate) fn after_pim_change(&mut self, account: &str, remote: bool) {
+    pub(crate) fn after_pim_change(&mut self, account: &str, _remote: bool) {
         self.save_pim(account);
-        let job = Job::SyncDav { account: account.to_string() };
-        if remote && self.account(account).is_some_and(|a| a.config.has_server()) && !self.jobs.contains(&job) {
-            self.jobs.push(job);
-        }
+        // SamMail is mail-only: do not schedule calendar or address-book synchronization here.
     }
 
     // ----- people -----
