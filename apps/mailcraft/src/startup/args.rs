@@ -312,9 +312,9 @@ mod tests {
         assert_eq!(opened(args(&["--open"])), (Vec::new(), Some(Vec::new())));
         // A notification's link, clicked in the notification centre (issue #273); one too long
         // to be a notification's, nothing.
-        let link = "mailcraft:show?key=sample%3A1%3A1%3AINBOX";
+        let link = "sammail:show?key=sample%3A1%3A1%3AINBOX";
         assert_eq!(opened(args(&["--open", link])).1.unwrap(), [link]);
-        let long = format!("mailcraft:show?key={}", "a".repeat(mailcraft_engine::model::app_link::MAX_LINK));
+        let long = format!("sammail:show?key={}", "a".repeat(mailcraft_engine::model::app_link::MAX_LINK));
         assert!(opened(args(&["--open", &long])).1.unwrap().is_empty());
         // Not first: an option like any other, and the rest are read as ever.
         let given = args(&["--sample", "--open", "mailto:a@x.example", "--cmd", "ui.about"]);
