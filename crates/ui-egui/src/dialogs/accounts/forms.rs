@@ -47,15 +47,6 @@ pub struct AccountForm {
     /// The address whose looked-up settings are filled in, and where they came from.
     pub found_for: Option<String>,
     pub found_source: Option<String>,
-    /// Calendars and contacts only, with no email (issue #61), at this CalDAV and CardDAV server.
-    /// Not a kind of its own: it's a dialog of its own, and unticked it gives back the kind
-    /// chosen before.
-    pub calendar_only: bool,
-    pub dav_url: String,
-    /// The calendar and contacts servers the provider's settings named (issue #176), sent with
-    /// an IMAP or POP account.
-    pub found_caldav: String,
-    pub found_carddav: String,
     /// Its settings checked before it's added (Connect).
     pub check: Check,
 }
@@ -345,10 +336,6 @@ impl AccountForm {
             p["smtpSecurity"] = json!(self.smtp_security.code());
             self.smtp_sign_in.params(&mut p);
             self.sign_in.params(&mut p);
-            if !self.found_caldav.is_empty() || !self.found_carddav.is_empty() {
-                p["caldav"] = json!(self.found_caldav);
-                p["carddav"] = json!(self.found_carddav);
-            }
         }
         p
     }

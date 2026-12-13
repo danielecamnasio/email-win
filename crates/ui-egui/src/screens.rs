@@ -219,15 +219,6 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             error: Some("that's the account's own address".into()),
             ..Default::default()
         })),
-        Some(Dialog::Dav(crate::dialogs::DavForm {
-            account: "sample".into(),
-            caldav: "https://dav.example.com/calendars/riley/default".into(),
-            own: true,
-            username: "riley@studio.example".into(),
-            kept: Some("riley@studio.example".into()),
-            error: Some("no calendars were found".into()),
-            ..Default::default()
-        })),
         Some(Dialog::RemoveAccount { account: "sample".into(), email: "x".into() }),
         Some(Dialog::MailboxClosed {
             account: "sample".into(),
@@ -271,10 +262,7 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             error: Some("Old mail is being archived already: wait until that's done.".into()),
             ..crate::dialogs::ArchiveForm::new(&a.session, "sample")
         }))),
-        Some(Dialog::AutoArchive(Box::new(crate::dialogs::AutoArchiveForm::new(
-            &a.session,
-            r"C:\Users\riley\Documents\SamMail Files\archive.pst",
-        )))),
+        Some(Dialog::AutoArchive(Box::new(crate::dialogs::AutoArchiveForm::new(&a.session, r"C:\Users\riley\Documents\SamMail Files\archive.pst")))),
         Some(Dialog::AutoArchiveDue),
         Some(Dialog::Restore(crate::dialogs::RestoreForm { name: "SamMail backup 2026-11-13.sammail-backup".into(), ..Default::default() })),
         Some(Dialog::PgpKey { account: "sample".into(), path: "ana-secret.asc".into(), passphrase: String::new() }),

@@ -57,7 +57,6 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
                     } else if flag("pop") {
                         f.kind = sammail_ui_egui::AccountKind::Pop;
                     }
-                    f.calendar_only = flag("calendarOnly");
                 }
                 app.ui.dialog = Some(d);
             }

@@ -61,7 +61,7 @@ fn an_answer_on_exchange_is_the_servers_to_send() {
         s.run("event.respond", &json!({"uid": series.uid, "answer": "accepted"})).unwrap();
         let jobs = s.take_jobs();
         assert!(!mailed(&jobs), "{graph}: {jobs:?}");
-        assert!(jobs.iter().any(|j| matches!(j, Job::SyncDav { .. })), "{jobs:?}");
+        assert!(jobs.is_empty(), "{jobs:?}");
         let parts = kept(&s, &id, &series.uid);
         let [master] = &parts[..] else { panic!("{parts:?}") };
         assert!(master.dirty);
@@ -163,7 +163,7 @@ fn an_invitation_on_exchange_is_the_servers_to_put_in_the_calendar() {
         s.invitations_arrived(&[arrived]);
         assert!(kept(&s, &id, &new.uid).is_empty(), "{graph}: no copy of SamMail's beside the server's");
         let jobs = s.take_jobs();
-        assert!(jobs.iter().any(|j| matches!(j, Job::SyncDav { .. })), "{graph}: the calendar read again: {jobs:?}");
+        assert!(jobs.is_empty(), "{graph}: {jobs:?}");
 
         // Answered before the server's copy is read: nothing made, nothing mailed.
         s.run("folder.open", &json!({"account": id, "folder": "INBOX"})).unwrap();

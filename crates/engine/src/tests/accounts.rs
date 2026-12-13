@@ -78,7 +78,7 @@ fn signing_in_again_looks_for_a_calendar_refused_before() {
     let p = s.pim_mut(&id);
     (p.caldav_home, p.carddav_home, p.dav_checked) = (Some(String::new()), Some("https://dav.example/card/".into()), Some(NOW));
     s.apply(Event::SignedIn { account: id.clone(), user: None });
-    assert!(matches!(s.take_jobs().as_slice(), [Job::Start { .. }, Job::SyncDav { account }] if *account == id));
+    assert!(matches!(s.take_jobs().as_slice(), [Job::Start { .. }]));
     assert_eq!(s.pim[&id].dav_checked, Some(0), "looked for again at the next sync");
 
     let p = s.pim_mut(&id);
@@ -325,7 +325,7 @@ fn shared_calendars_open_from_exchange_accounts_and_close() {
     s.run("calendar.openShared", &json!({"email": "Ana@Contoso.example"})).unwrap();
     s.run("calendar.openShared", &json!({"email": "ana@contoso.example"})).unwrap();
     assert_eq!(s.pim[&id].shared, vec!["ana@contoso.example".to_string()], "once, lower-case");
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     // The server shows it: read-only, with its events; closing takes it and them away.
     let cal = sammail_model::pim::shared_calendar_id("ana@contoso.example");
     let sync = sammail_model::pim::DavSync {

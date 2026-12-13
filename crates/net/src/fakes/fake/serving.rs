@@ -76,7 +76,6 @@ pub(crate) fn search_the_server_past_the_window(name: &str, account: sammail_mod
 
     use crate::waiting::{events_until, until};
     let store = store(name);
-    crate::fakes::fake_dav::looked_for_today(&store, &account.id);
     let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
     let online = |e: &Event| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. });
     let subjects = || {

@@ -377,10 +377,6 @@ impl Session {
         // On Exchange the answer is given on the server's copy of the meeting (issue #364): one
         // made here before that copy is read would be the meeting twice. It's read again first.
         if existing.is_empty() && self.exchange_places_invites(&account) {
-            let job = Job::SyncDav { account: account.clone() };
-            if !self.jobs.contains(&job) {
-                self.jobs.push(job);
-            }
             return Err(CmdError::Disabled("the meeting is still being read from the server's calendar: answer it in a moment".into()));
         }
         let mut events: Vec<CalEvent> = cal.events.into_iter().filter(|e| e.uid == uid).collect();

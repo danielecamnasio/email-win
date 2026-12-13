@@ -124,7 +124,6 @@ pub(super) fn with_drafts(name: &str) -> (Arc<Mutex<crate::fake::State>>, Store,
     let port = crate::fake::serve_tcp(&st);
     let account = imap_account("a1", port);
     let store = crate::fake::store(name);
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     (st, store, account)
 }
 

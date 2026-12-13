@@ -23,7 +23,6 @@ fn synced_mail_is_indexed_and_found() {
     }
     let port = crate::fake::serve_tcp(&st);
     let store = crate::fake::store("indexed");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     let account = imap_account("a1", port);
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
@@ -448,12 +447,7 @@ fn a_mark_read_waits_little_for_an_index_pass() {
     s.save_folder(
         "a1",
         "INBOX",
-        &sammail_store::FolderState {
-            validity: 7,
-            uid_next: n + 1,
-            messages: messages.into_iter().map(Into::into).collect(),
-            ..Default::default()
-        },
+        &sammail_store::FolderState { validity: 7, uid_next: n + 1, messages: messages.into_iter().map(Into::into).collect(), ..Default::default() },
     )
     .unwrap();
     let mut rng = crate::fakes::random::Rng::new(0x9E37_79B9_7F4A_7C15);

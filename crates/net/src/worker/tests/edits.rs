@@ -102,7 +102,6 @@ fn a_mark_made_as_its_folder_syncs_is_kept() {
     st.lock().unwrap().add("INBOX", "hello", &[]);
     let id = "marked-mid-sync";
     let store = crate::fake::store(id);
-    crate::fakes::fake_dav::looked_for_today(&store, id);
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     let account = AccountConfig { smtp: no_smtp(), ..imap_account(id, crate::fake::serve_tcp(&st)) };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });

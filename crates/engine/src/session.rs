@@ -41,7 +41,6 @@ mod writing;
 pub(crate) use accounts::REMOVE_BACKSTOP;
 pub(crate) use accounts::RuleChange;
 pub(crate) use accounts::data_file_path;
-pub(crate) use accounts::dav_address;
 pub use accounts::{AccountCheck, Changes, ImportState, Imports, ProviderServers, TrustedCertificate};
 pub use accounts::{AgeUnit, ArchiveRule, AutoArchive, Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime};
 use changing::Batch;
@@ -682,8 +681,10 @@ impl Session {
     /// Jobs for the network layer, oldest first.
     pub fn take_jobs(&mut self) -> Vec<Job> {
         let mut jobs = std::mem::take(&mut self.jobs);
-        // Mail-only desktop: never dispatch calendar/address-book sync jobs.
-        jobs.retain(|job| !matches!(job, Job::SyncDav { .. } | Job::DavPassword { .. }));
+        // Calendar data must not trigger network traffic from the mail client.
+        jobs.retain(|job| {
+            !matches!(job, Job::ReadShared { .. } | Job::FetchCalendar { .. } | Job::FreeBusy { .. } | Job::WorkTime { .. } | Job::FindRooms { .. })
+        });
         // As the organisation allows them (issue #245); without its rules, as they are.
         if !self.org.require_encryption && !self.org.no_certificate_exceptions {
             return jobs;

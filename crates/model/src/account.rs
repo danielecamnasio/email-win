@@ -491,25 +491,6 @@ const GMX_NET: [&str; 4] = ["gmx.net", "gmx.de", "gmx.at", "gmx.ch"];
 /// `imaps.tin.it` and `smtps.tin.it`. TIM lets a mail app in only for a box tied to a TIM line.
 const TIM: [&str; 3] = ["tim.it", "alice.it", "tin.it"];
 
-/// The calendar (CalDAV) and contacts (CardDAV) servers of a mail service known here, signed
-/// in to as its mail is (the address and the same app password): iCloud's and Yahoo's own,
-/// and Google's for an account signed in with a password (one signed in with Google uses
-/// Google's API addresses with its token). `None` for any other domain, whose servers are
-/// found from the address as the account connects.
-fn known_dav(domain: &str, email: &str) -> Option<DavSettings> {
-    let (caldav, carddav) = if ICLOUD.contains(&domain) {
-        ("https://caldav.icloud.com/".to_string(), "https://contacts.icloud.com/".to_string())
-    } else if YAHOO.contains(&domain) {
-        ("https://caldav.calendar.yahoo.com/".to_string(), "https://carddav.address.yahoo.com/".to_string())
-    } else if GMAIL.contains(&domain) {
-        let who = email.to_ascii_lowercase();
-        (format!("https://www.google.com/calendar/dav/{who}/user/"), format!("https://www.google.com/carddav/v1/principals/{who}/lists/default/"))
-    } else {
-        return None;
-    };
-    Some(DavSettings { caldav, carddav, username: None })
-}
-
 impl AccountConfig {
     /// The settings of a mail service known here, for an address at one of its domains: found at
     /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail, iCloud Mail, Infomaniak, Tiscali, Virgilio, TIM, GMX). `None` for any
@@ -537,9 +518,7 @@ impl AccountConfig {
         } else {
             return None;
         };
-        let mut config = AccountConfig::guess(email);
-        config.dav = known_dav(&domain, email.trim());
-        Some((config, service))
+        Some((AccountConfig::guess(email), service))
     }
 
     /// Server settings guessed from an address, the way most hosts are laid out (`mail.<domain>`,
@@ -745,19 +724,10 @@ mod tests {
     }
 
     #[test]
-    fn known_services_bring_their_calendars_and_contacts() {
-        let dav = |e: &str| AccountConfig::known(e).and_then(|(c, _)| c.dav);
-        let icloud = dav("anna@icloud.com").unwrap_or_default();
-        assert_eq!((icloud.caldav.as_str(), icloud.carddav.as_str()), ("https://caldav.icloud.com/", "https://contacts.icloud.com/"));
-        let yahoo = dav("x@yahoo.it").unwrap_or_default();
-        assert_eq!(yahoo.caldav, "https://caldav.calendar.yahoo.com/");
-        assert_eq!(yahoo.carddav, "https://carddav.address.yahoo.com/");
-        let gmail = dav("Luca@Gmail.com").unwrap_or_default();
-        assert!(gmail.caldav.starts_with("https://www.google.com/calendar/dav/luca@gmail.com/"), "{}", gmail.caldav);
-        assert!(gmail.carddav.contains("luca@gmail.com"));
-        assert!(gmail.username.is_none(), "signed in as the mail is");
-        // Libero has no calendar or contacts server: none is made up.
-        assert!(dav("mario@libero.it").is_none());
+    fn known_mail_services_do_not_add_calendar_endpoints() {
+        for email in ["anna@icloud.com", "anna@yahoo.com", "anna@gmail.com"] {
+            assert!(AccountConfig::known(email).unwrap().0.dav.is_none());
+        }
     }
 
     #[test]

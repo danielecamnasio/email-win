@@ -47,7 +47,6 @@ fn act_text(a: &Action) -> String {
 
 fn params(d: &Dialog) -> serde_json::Value {
     match d {
-        Dialog::AddAccount(f) if f.calendar_only => f.calendar_params(),
         Dialog::AddAccount(f) => f.params(),
         Dialog::EditAccount(f) => f.params(),
         _ => serde_json::Value::Null,
@@ -293,27 +292,6 @@ fn cases() -> Vec<Case> {
         ("outlook.com over ews", with_oauth(), add("ana@outlook.com", false, |f| f.kind = AccountKind::Ews), None),
         ("in the browser", browser(), add("zoe@fastmail.example", false, |_| {}), None),
         ("portable", portable(), add("zoe@example.org", false, |_| {}), Some("Connect")),
-        ("to calendars only", plain(), add("zoe@example.org", false, |_| {}), Some("Add a CalDAV and CardDAV account")),
-        (
-            "calendars and contacts only",
-            plain(),
-            add("zoe@example.org", false, |f| {
-                f.kind = AccountKind::Pop;
-                f.calendar_only = true;
-                f.dav_url = " https://cloud.example.org/remote.php/dav ".into();
-                f.username = " zoe ".into();
-            }),
-            Some("Connect"),
-        ),
-        (
-            "back from calendars only",
-            plain(),
-            add("zoe@example.org", true, |f| {
-                f.kind = AccountKind::Pop;
-                f.calendar_only = true;
-            }),
-            Some("Add an email account instead"),
-        ),
         (
             "edit imap",
             plain(),
@@ -431,15 +409,12 @@ fn every_kind_of_account_draws_its_rows_and_gives_its_params() {
         &["Add calendars and contacts", "Calendar and contacts server", "Add an email account instead"],
         &["Server settings"],
     );
-    rows("to calendars only", &["Add calendars and contacts", "Calendar and contacts server"], &["Add an email account", "Server settings"]);
-    // The way to calendars alone is offered under the email account's form, not before it.
-    rows("imap, settings closed", &["Only calendars and contacts, with no email?", "Add a CalDAV and CardDAV account"], &[]);
+    rows("imap, settings closed", &[], &["Add a CalDAV and CardDAV account"]);
     // Each kind says what it is; Microsoft 365 has no servers to look up, so nothing is said of that.
     rows("imap", &["Mail stays on the server and looks the same on every device."], &[]);
     rows("pop", &["Mail is downloaded to this computer. The server can keep a copy for a while."], &[]);
     rows("jmap", &["A newer way to reach your mail, offered by some providers such as Fastmail."], &[]);
     rows("graph", &[], &["Connect", "No published settings: the usual server names are filled in. Check them under Server settings."]);
-    rows("back from calendars only", &["Incoming mail (POP)"], &["Calendar and contacts server"]);
     rows("outlook.com", &["Sign in with Microsoft"], &["Password"]);
     rows("outlook.com over ews", &["Password", "Sign in with Microsoft"], &[]);
     rows("in the browser", &["JMAP session address"], &["Server settings", "IMAP and SMTP"]);
@@ -573,14 +548,6 @@ fn every_kind_of_account_draws_its_rows_and_gives_its_params() {
     );
     assert_eq!(get("in the browser").params["jmap"], json!(""));
     assert_eq!(
-        submitted("calendars and contacts only"),
-        (
-            "account.add".into(),
-            json!({"email": "zoe@example.org", "name": "Zoe Park", "username": "zoe", "password": "pw", "dav": "https://cloud.example.org/remote.php/dav"})
-        )
-    );
-    assert_eq!(get("back from calendars only").params["pop"], json!(true));
-    assert_eq!(
         submitted("edit imap"),
         (
             "account.update".into(),
@@ -643,34 +610,6 @@ fn a_google_address_is_told_of_app_passwords() {
     let mut d = add("zoe@gmail.com", false, |_| {});
     let l = look(&s, &mut d, Some("Make an app password"));
     assert!(l.acts.iter().any(|a| a == "open https://myaccount.google.com/apppasswords"), "{}", l.dump());
-}
-
-/// Issue #176: the calendar and contacts servers a provider's settings name go with the account
-/// added; the Calendar server dialog shows a server SamMail found itself under its empty field.
-#[test]
-fn found_calendar_servers_go_with_the_account_and_show_in_its_dialog() {
-    let mut s = session();
-    let mut provider = AccountConfig::guess("zoe@example.org");
-    provider.dav = Some(sammail_engine::model::DavSettings {
-        caldav: "https://cloud.example.org/remote.php/dav".into(),
-        carddav: "https://cloud.example.org/remote.php/dav".into(),
-        username: None,
-    });
-    s.discovered.insert("zoe@example.org".into(), Some((Some(provider), "example.org".into())));
-    let mut d = add("zoe@example.org", false, |_| {});
-    let seen = look(&s, &mut d, None);
-    assert_eq!(seen.params["caldav"], "https://cloud.example.org/remote.php/dav", "{}", seen.params);
-    assert_eq!(seen.params["carddav"], "https://cloud.example.org/remote.php/dav");
-    // None named: none sent, found as the account connects.
-    let mut d = add("kim@example.net", false, |_| {});
-    assert!(look(&session(), &mut d, None).params.get("caldav").is_none());
-
-    let mut c = AccountConfig::guess("zoe@example.org");
-    c.id = "zoe".into();
-    let mut d = Dialog::Dav(crate::dialogs::DavForm::of(&c, (Some("https://dav.example.org/calendars/zoe/".into()), None)));
-    let seen = look(&session(), &mut d, None);
-    assert!(seen.texts.iter().any(|(t, _)| t == "Found: https://dav.example.org/calendars/zoe/"), "{}", seen.dump());
-    assert_eq!(seen.texts.iter().filter(|(t, _)| t.starts_with("Found:")).count(), 1, "none found for contacts");
 }
 
 /// Audit D13 and D14: adding an account and changing one are laid out alike: each label over its

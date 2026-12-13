@@ -153,7 +153,7 @@ fn the_directory_is_asked_again_once_its_answer_is_old() {
     // Refresh: everything forgotten, the address books read again, the next search asked.
     let rev = s.directory.rev;
     s.run("contact.refreshDirectory", &json!({})).unwrap();
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { account } if *account == id)));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     assert!(s.directory.rev != rev && s.directory.answers.is_empty());
     // An answer to a search asked before the refresh isn't kept.
     answer(&mut s, &id, "zed", &[("Zed", "zed@contoso.example")]);
@@ -185,8 +185,7 @@ fn the_directory_names_people_known_only_by_their_address() {
     s.address_book("all", "contoso");
     s.take_jobs();
     answer(&mut s, &id, "contoso", &[("John Doe", "John.Doe@contoso.example"), ("Joanna Smith", "jo@contoso.example")]);
-    let name =
-        |list: &[sammail_model::EmailAddress], email: &str| list.iter().find(|a| a.email.eq_ignore_ascii_case(email)).map(|a| a.name.clone());
+    let name = |list: &[sammail_model::EmailAddress], email: &str| list.iter().find(|a| a.email.eq_ignore_ascii_case(email)).map(|a| a.name.clone());
     let all = s.address_book("all", "contoso");
     assert_eq!(name(&all, "john.doe@contoso.example").as_deref(), Some("John Doe"), "{all:?}");
     assert_eq!(name(&all, "jo@contoso.example").as_deref(), Some("Jo (from the gym)"), "a name of one's own is kept");

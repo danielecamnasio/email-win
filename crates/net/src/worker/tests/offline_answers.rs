@@ -60,12 +60,6 @@ fn an_account_offline_is_answered_by_the_pool() {
         said(&mut pool, Job::SmtpPassword { account: account.clone(), password: Secret("pw".into()) }),
         [notice("the outgoing server's password could not be saved in the keychain: locked")]
     );
-    assert_eq!(
-        said(&mut pool, Job::DavPassword { account: account.clone(), password: Secret("pw".into()) }),
-        [notice("the calendar server's password could not be saved in the keychain: there's no keychain to keep it in")]
-    );
-    assert_eq!(said(&mut pool, Job::DavPassword { account: account.clone(), password: Secret(String::new()) }), []);
-
     let key = MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 7 };
     assert_eq!(
         said(&mut pool, Job::FetchBody { key: key.clone() }),
@@ -105,7 +99,6 @@ fn an_account_offline_is_answered_by_the_pool() {
         Job::SyncAll { account: "a1".into() },
         Job::SyncFolder { account: "a1".into(), folder: "INBOX".into() },
         Job::FlushOutbox { account: "a1".into() },
-        Job::SyncDav { account: "a1".into() },
     ] {
         assert_eq!(said(&mut pool, job.clone()), [], "{job:?}");
     }

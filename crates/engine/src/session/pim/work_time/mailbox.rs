@@ -41,10 +41,9 @@ use crate::session::AgreedWork;
 const READ_EVERY: i64 = 3600;
 
 impl Session {
-    /// Whether an account's mailbox keeps a work time (Exchange through EWS, or Microsoft 365
-    /// through Graph), or its CalDAV server does (one that schedules: its inbox's).
+    /// Whether Exchange keeps work hours for this account.
     fn keeps_work_time(&self, account: &str) -> bool {
-        self.is_exchange(account) || self.caldav_schedules(account)
+        self.is_exchange(account)
     }
 
     /// Whether an account's mail is Exchange's (EWS or Graph), whose mailbox keeps one set of

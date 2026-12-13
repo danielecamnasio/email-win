@@ -189,35 +189,6 @@ impl Session {
         Ok(id)
     }
 
-    /// A calendar-only account (issue #61): no mail server, its calendars and contacts on the
-    /// CalDAV and CardDAV server at `server` (its own address, the user's home, or one calendar,
-    /// as [`Session::set_dav`] takes them), signed in to as `username` with the account's password.
-    pub fn add_calendar_account(
-        &mut self,
-        email: &str,
-        name: &str,
-        username: &str,
-        server: &str,
-        password: Option<String>,
-    ) -> Result<String, CmdError> {
-        let server = dav_address(server)?;
-        if server.is_empty() {
-            return Err(CmdError::Params("the calendar server's address is required".into()));
-        }
-        let dav = sammail_model::DavSettings { caldav: server.clone(), carddav: server, username: None };
-        let config = AccountConfig {
-            name: name.to_string(),
-            email: email.to_string(),
-            username: username.to_string(),
-            dav: Some(dav),
-            ..AccountConfig::default()
-        };
-        let id = self.add_account(config, password)?;
-        // What it brings is calendars and contacts: those are shown.
-        self.module = crate::Module::Calendar;
-        Ok(id)
-    }
-
     pub(super) fn new_account_id(&self) -> String {
         let mut n = self.accounts.len() + 1;
         // Nor one a data file's record still names (an account whose removal didn't finish).
@@ -684,64 +655,6 @@ impl Session {
         Ok(serde_json::json!({ "updated": id }))
     }
 
-    /// Where an account's calendars and contacts are, given by hand (issue #7): CalDAV and CardDAV
-    /// addresses (empty: found from the account's address), and a user name of their own with its
-    /// password (an app password), or `None` to sign in as the mail server does. A new user name
-    /// needs its password; one already kept keeps it when none is given. They're looked for again
-    /// at once.
-    pub fn set_dav(&mut self, account: &str, caldav: &str, carddav: &str, username: Option<&str>, password: Option<&str>) -> CmdResult {
-        let mut config = self.config_of(account)?;
-        if (config.is_local() && !config.is_calendar_only()) || config.graph.is_some() || config.ews.is_some() {
-            return Err(CmdError::Params("this account's calendars and contacts come with it: there's no address to give".into()));
-        }
-        let caldav = dav_address(caldav)?;
-        let carddav = dav_address(carddav)?;
-        // Without one, a calendar-only account would be left with nothing but mail kept here.
-        if config.is_calendar_only() && caldav.is_empty() && carddav.is_empty() {
-            return Err(CmdError::Params("a calendar-only account needs its server's address".into()));
-        }
-        let username = username.map(str::trim).filter(|u| !u.is_empty()).map(|u| u.chars().take(320).collect::<String>());
-        let password = password.filter(|p| !p.is_empty());
-        // A password kept is the user name's it was kept for: another user name needs its own.
-        let before = config.dav.clone().unwrap_or_default();
-        if username.is_some() && password.is_none() && before.username != username {
-            return Err(CmdError::Params("the calendar server's password is required".into()));
-        }
-        let dav = sammail_model::DavSettings { caldav, carddav, username };
-        let changed = config.dav.clone().unwrap_or_default() != dav || password.is_some();
-        config.dav = (dav != sammail_model::DavSettings::default()).then_some(dav);
-        // Refused before its password is queued: else the account, unchanged, would be marked
-        // as needing encryption when the job is held back.
-        if let Some(why) = self.org_refuses_servers(&config) {
-            return Err(CmdError::Params(why.into()));
-        }
-        let own = config.dav.as_ref().and_then(|d| d.username.as_ref()).is_some();
-        if let (Some(pw), true) = (password, own) {
-            self.jobs.push(Job::DavPassword { account: config.clone(), password: Secret(pw.to_string()) });
-        } else if before.username.is_some() && !own {
-            // Back to the mail server's sign-in: the calendar server's own password goes.
-            self.jobs.push(Job::DavPassword { account: config.clone(), password: Secret(String::new()) });
-        }
-        let password_only = self.account(account).is_some_and(|a| a.config.dav == config.dav) && changed;
-        self.update_account(config.clone(), None)?;
-        if changed {
-            let p = self.pim_mut(account);
-            if password_only {
-                // The same server: looked for again with the new password.
-                p.caldav_home = None;
-                p.carddav_home = None;
-                p.dav_checked = None;
-            } else {
-                // Another server, or another user on it: the old one's items move out of the way
-                // (those changed here kept on this computer), and the homes are looked for again.
-                p.leave_server();
-            }
-            self.save_pim(account);
-            // Mail-only: do not schedule DAV synchronization.
-        }
-        Ok(serde_json::json!({ "account": account, "dav": config.dav }))
-    }
-
     pub(super) fn save_accounts(&mut self) {
         let configs: Vec<AccountConfig> = self.accounts.iter().map(|a| a.config.clone()).collect();
         if let Some(store) = &self.store
@@ -792,37 +705,4 @@ impl Session {
         self.transfers_asked(&ids);
         ids.len()
     }
-}
-
-/// A calendar or contacts address as typed: empty, or https (`posteo.de:8443` reads as
-/// `https://posteo.de:8443`); plain http only to this computer, so no password crosses the network
-/// in the clear.
-pub(crate) fn dav_address(given: &str) -> Result<String, CmdError> {
-    let g = given.trim();
-    if g.is_empty() {
-        return Ok(String::new());
-    }
-    let bad = || CmdError::Params(format!("`{g}` isn't an https:// address"));
-    if g.len() > 2048 || g.contains(char::is_whitespace) {
-        return Err(bad());
-    }
-    let lower = g.to_ascii_lowercase();
-    let rest = if let Some(r) = lower.strip_prefix("https://") {
-        r
-    } else if let Some(r) = lower.strip_prefix("http://") {
-        let host = r.split(['/', '?', '#']).next().unwrap_or_default();
-        let host = host.rsplit_once(':').filter(|(_, port)| port.chars().all(|c| c.is_ascii_digit())).map_or(host, |(h, _)| h);
-        if !matches!(host, "localhost" | "127.0.0.1" | "[::1]") {
-            return Err(CmdError::Params(format!("`{g}` isn't https: the password would cross the network unprotected")));
-        }
-        r
-    } else if lower.contains("://") {
-        return Err(bad());
-    } else {
-        return Ok(format!("https://{g}"));
-    };
-    if rest.split(['/', '?', '#']).next().is_none_or(str::is_empty) {
-        return Err(bad());
-    }
-    Ok(g.to_string())
 }

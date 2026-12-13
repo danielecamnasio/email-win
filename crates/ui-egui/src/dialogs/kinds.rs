@@ -325,12 +325,7 @@ impl Dialog {
 
     /// Automatic replies; `exchange`: the server keeps a reply for outside the organisation too.
     /// Their moments are shown as days and times on `clock` (issue #330).
-    pub fn vacation(
-        account: &str,
-        v: &sammail_engine::model::job::Vacation,
-        exchange: bool,
-        clock: &sammail_engine::model::dates::Clock,
-    ) -> Dialog {
+    pub fn vacation(account: &str, v: &sammail_engine::model::job::Vacation, exchange: bool, clock: &sammail_engine::model::dates::Clock) -> Dialog {
         let (from, from_time) = mailbox::shown_end(v.starts.as_deref(), v.from.as_deref(), false, clock);
         let (until, until_time) = mailbox::shown_end(v.ends.as_deref(), v.until.as_deref(), true, clock);
         Dialog::Vacation(Box::new(VacationForm {
@@ -395,7 +390,6 @@ impl Dialog {
             Dialog::Vacation(f) => f.error = Some(e),
             Dialog::Archive(f) => f.error = Some(e),
             Dialog::AutoArchive(f) => f.error = Some(e),
-            Dialog::Dav(f) => f.error = Some(e),
             Dialog::Address(f) => f.error = Some(e),
             Dialog::SelectNames(f) if f.purpose != NamesFor::Message => f.error = Some(e),
             Dialog::OpenSharedCalendar { error, .. }

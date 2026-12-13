@@ -35,11 +35,10 @@ pub(crate) use writing::has_web_pictures;
 mod writing;
 
 pub use accounts::*;
-use accounts::{addresses, dav, trust};
+use accounts::{addresses, trust};
 pub use addresses::AddressForm;
 pub use archiving::{ArchiveForm, AutoArchiveForm, FolderArchiveForm, FolderMode};
 pub use backup::RestoreForm;
-pub use dav::DavForm;
 pub(crate) use importing::skip_line;
 pub use mailbox::*;
 pub use organize::*;
@@ -207,8 +206,6 @@ pub enum Dialog {
         address: String,
         error: Option<String>,
     },
-    /// Where an account's calendars and contacts are, given by hand (issue #7).
-    Dav(dav::DavForm),
     /// Another address an account's mail is sent from (issue #81), added or changed.
     Address(addresses::AddressForm),
     /// A backup of what the browser keeps (issue #83): about to be saved, and one picked to
@@ -367,9 +364,7 @@ pub(crate) fn folder_goes_for_good(s: &Session, f: &Folder) -> bool {
         Some(mb) => a
             .folders
             .iter()
-            .find(|t| {
-                t.mailbox_role == sammail_engine::model::FolderRole::Trash && t.mailbox.as_deref().is_some_and(|m| m.eq_ignore_ascii_case(mb))
-            })
+            .find(|t| t.mailbox_role == sammail_engine::model::FolderRole::Trash && t.mailbox.as_deref().is_some_and(|m| m.eq_ignore_ascii_case(mb)))
             .map(|t| t.path.clone()),
         None => a.folder(sammail_engine::model::FolderRole::Trash).map(|t| t.path.clone()),
     });
@@ -397,7 +392,6 @@ fn body(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::reading::Pic
         | Dialog::AddSharedMailbox { .. } => accounts::draw(ui, d, s, t, acts),
         Dialog::TrustCertificate { .. } => trust::draw(ui, d, s, t, acts),
         Dialog::Signature(..) | Dialog::Vacation(..) => mailbox::draw(ui, d, s, t, acts),
-        Dialog::Dav(f) => dav::draw(ui, f, t, acts),
         Dialog::Address(f) => addresses::draw(ui, f, s, t, acts),
         Dialog::Backup(..) | Dialog::Restore(..) => backup::draw(ui, d, t, acts),
         Dialog::Archive(..) | Dialog::AutoArchive(..) | Dialog::AutoArchiveDue => archiving::draw(ui, d, s, t, acts),

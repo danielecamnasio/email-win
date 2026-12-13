@@ -21,7 +21,6 @@ fn online(e: &Event) -> bool {
 fn start(name: &str, minutes: Option<u32>) -> (std::sync::Arc<std::sync::Mutex<State>>, Pool, sammail_store::Store) {
     let st = State::new();
     let store = crate::fake::store(name);
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), check_every: minutes, ..imap_account("a1", serve_tcp(&st)) };
@@ -71,7 +70,6 @@ fn using_the_account_does_not_put_the_time_off() {
     let mut came = false;
     while !came {
         assert!(began.elapsed() < Duration::from_secs(60), "the mail never came");
-        pool.submit(Job::SyncDav { account: "a1".into() });
         std::thread::sleep(Duration::from_millis(40));
         came = pool.poll().iter().any(inbox_changed);
     }
@@ -128,7 +126,6 @@ fn a_connection_the_server_dropped_meanwhile_is_no_error() {
 fn a_pop_account_downloads_at_its_set_time() {
     let server = crate::pop::fake::serve(Vec::new());
     let store = crate::fake::store("check-every-pop");
-    crate::fakes::fake_dav::looked_for_today(&store, "p1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), check_every: Some(2), ..pop_account(server.port) };
@@ -152,7 +149,6 @@ fn pool_done(mut pool: Pool) {
 fn an_account_looking_only_when_asked() {
     let st = State::new();
     let store = crate::fake::store("check-by-hand");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), check_by_hand: true, ..imap_account("a1", serve_tcp(&st)) };

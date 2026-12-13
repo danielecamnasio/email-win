@@ -262,10 +262,6 @@ impl Session {
         // here beside the server's had the meeting in the calendar twice. Its calendar is read
         // again instead, so the server's copy shows soon.
         if self.exchange_places_invites(account) {
-            let job = Job::SyncDav { account: account.to_string() };
-            if !self.jobs.contains(&job) {
-                self.jobs.push(job);
-            }
             return false;
         }
         let Some(uid) = cal.events.first().map(|e| e.uid.clone()).filter(|u| !u.trim().is_empty()) else { return false };

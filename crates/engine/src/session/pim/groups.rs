@@ -14,21 +14,12 @@ const MEMBERS_MAX: usize = 50;
 const NO_OTHERS: &str = "other people's calendars open from an Exchange account, or one whose calendar server schedules meetings";
 
 impl Session {
-    /// Whether other people's calendars open from `account`: an Exchange one's (theirs read, or
-    /// their free/busy time), or one whose CalDAV server schedules (their free/busy time asked
-    /// of it, issue #242).
+    /// Shared calendars are restricted to Exchange accounts.
     pub fn opens_others(&self, account: &str) -> bool {
-        self.account(account).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some()) || self.caldav_schedules(account)
+        self.account(account).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some())
     }
 
-    /// Whether `account`'s calendars are on a CalDAV server that schedules meetings (RFC 6638),
-    /// found already.
-    pub(super) fn caldav_schedules(&self, account: &str) -> bool {
-        self.pim.get(account).is_some_and(|p| p.auto_schedule && p.caldav_home.as_deref().is_some_and(|h| !h.is_empty()))
-    }
-
-    /// The account a calendar group or shared calendar is opened from: the one named, else the
-    /// first Exchange one, else the first whose calendar server schedules.
+    /// Select the named account or the first Exchange account.
     pub(super) fn people_account(&self, account: Option<&str>) -> Result<String, CmdError> {
         let account = match account {
             Some(a) => self.account_or_shown(Some(a))?,
@@ -36,7 +27,6 @@ impl Session {
                 let ids = || self.accounts.iter().map(|a| a.config.id.clone());
                 ids()
                     .find(|id| self.account(id).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some()))
-                    .or_else(|| ids().find(|id| self.caldav_schedules(id)))
                     .ok_or_else(|| CmdError::Disabled(NO_OTHERS.into()))?
             }
         };

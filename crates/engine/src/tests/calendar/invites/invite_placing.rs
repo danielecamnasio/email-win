@@ -84,12 +84,6 @@ pub(super) fn account_parts<'a>(s: &'a Session, id: &str, uid: &str) -> Vec<&'a 
     s.pim[id].events.iter().filter(|e| e.event.uid == uid).collect()
 }
 
-/// A calendar sync is asked for, once (a second would start before the first one's results are
-/// merged, and send its new items again).
-fn asks_sync(s: &mut Session) -> bool {
-    s.take_jobs().iter().filter(|j| matches!(j, Job::SyncDav { .. })).count() == 1
-}
-
 /// Held until the calendars are found (across a restart), then put in the account's own
 /// calendar on the server, not someone else's listed first, to be stored there.
 #[test]
@@ -110,7 +104,7 @@ fn held_until_the_calendars_are_found() {
     assert_eq!(e.len(), 1);
     assert!(e[0].calendar == OWN && e[0].dirty && e[0].href.is_empty(), "{:?}", e[0]);
     assert!(s.pim[&id].held.is_empty() && s.pim[&id].placed.is_empty());
-    assert!(asks_sync(&mut s), "stored on the server next");
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     assert!(!s.calendars_pending(&id));
     // Found: what arrives now goes in at once (after the first look since the restart).
     folders(&mut s, &id);
@@ -156,7 +150,7 @@ fn too_long_to_wait_goes_here_then_moves() {
     assert!(dup[0].event.attendees.iter().any(|a| a.email == "riley@studio.example" && a.partstat == "ACCEPTED"), "the answer kept");
     let p = &s.pim[&id];
     assert!(p.placed.is_empty() && !p.calendars.iter().any(|c| c.id == LOCAL), "the calendar here is empty, so gone");
-    assert!(asks_sync(&mut s));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
 }
 
 /// An account whose server has no calendars: invitations go here, as they should; given a
@@ -176,7 +170,7 @@ fn no_calendars_then_a_server_given_by_hand() {
     assert!(account_parts(&s, &id, "y@studio.example").is_empty(), "held");
     s.take_jobs();
     found(&mut s, &id, Vec::new());
-    assert!(asks_sync(&mut s), "one sync for the one moved and the one held");
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     assert_eq!(account_parts(&s, &id, "x@studio.example")[0].calendar, OWN);
     assert_eq!(account_parts(&s, &id, "y@studio.example")[0].calendar, OWN);
     let dentist = s.pim[&id].events.iter().find(|e| e.event.summary == "Dentist").unwrap();
@@ -333,7 +327,7 @@ fn an_event_moves_to_another_calendar_of_its_account() {
         (e.calendar.as_str(), e.href.as_str(), e.dirty, e.event.summary.as_str()),
         (WORK, format!("{OWN}plan.ics").as_str(), true, "Planning, moved")
     );
-    assert!(asks_sync(&mut s));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     assert!(s.pim[&id].deleted.is_empty(), "moved there, not deleted here");
     // Where it is already: nothing.
     assert_eq!(s.move_event_to("plan", WORK).unwrap()["moved"], false);

@@ -116,7 +116,6 @@ fn a_message_that_cant_be_destroyed_keeps_one_copy() {
 fn replayed_by_the_worker() {
     let (server, _c, _st, _store, _key, _id) = invoice("jmap-subject-unused");
     let store = Store::open(crate::data_files::scratch::scratch("jmap-subject-worker")).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: account("a1", &server.base), password: Some(Secret(PASSWORD.into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));

@@ -33,7 +33,7 @@ impl Session {
     pub fn calendar_way(&self, account: &str) -> Option<CalendarWay> {
         let a = self.account(account).filter(|a| !a.is_local() && !a.config.is_calendar_only())?;
         let c = &a.config;
-        if c.dav.is_some() || self.pim.get(account).is_some_and(|p| p.keep_here || p.calendars.iter().any(|x| is_server_calendar(&x.id))) {
+        if self.pim.get(account).is_some_and(|p| p.keep_here || p.calendars.iter().any(|x| is_server_calendar(&x.id))) {
             return None;
         }
         if self.can_use_graph(account) {
@@ -134,8 +134,7 @@ impl Session {
         if !usable(&from) || read_only(&from) {
             return Err(CmdError::Params("this event's calendar can't be changed".into()));
         }
-        let caldav = p.caldav_home.as_deref().is_some_and(|h| !h.is_empty());
-        if !caldav && (is_server_calendar(&to.id) || is_server_calendar(&from)) {
+        if is_server_calendar(&to.id) || is_server_calendar(&from) {
             return Err(CmdError::Disabled("moving an event to another calendar isn't done on this account's server yet".into()));
         }
         let parts: Vec<StoredEvent> = p.events.iter().filter(|e| e.event.uid == uid && e.calendar == from).cloned().collect();

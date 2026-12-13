@@ -311,7 +311,7 @@ fn a_calendar_server_that_schedules_gives_colleagues_times() {
     assert_eq!((r["account"].as_str(), r["calendar"].as_str()), (Some(account.as_str()), Some(id.as_str())));
     let cal = s.pim[&account].calendars.iter().find(|c| c.id == id).cloned().unwrap();
     assert!(cal.free_busy && cal.read_only && cal.foreign && cal.name == ANA, "{cal:?}");
-    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::ReadShared { .. } | Job::SyncDav { .. })));
+    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::ReadShared { .. })));
 
     // On screen: asked of this account's server.
     s.cal_day = Some(day("2026-11-04"));

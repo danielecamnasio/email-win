@@ -515,15 +515,6 @@ pub(crate) fn tour() {
                 error: Some("that's the account's own address".into()),
                 ..Default::default()
             }),
-            Dialog::Dav(crate::dialogs::DavForm {
-                account: "sample".into(),
-                caldav: "https://dav.example.com/calendars/riley/default".into(),
-                own: true,
-                username: "riley@studio.example".into(),
-                kept: Some("riley@studio.example".into()),
-                error: Some("no calendars were found".into()),
-                ..Default::default()
-            }),
             Dialog::RemoveAccount { account: "sample".into(), email: "x".into() },
             Dialog::MailboxClosed {
                 account: "sample".into(),
@@ -594,7 +585,6 @@ pub(crate) fn tour() {
             accounts::jmap_form(),
             accounts::graph_form(),
             accounts::pop_form(),
-            accounts::calendar_form(),
             Dialog::person(&mut a.session, "zoe@studio.example"),
             Dialog::person(&mut a.session, "nobody@nowhere.example"),
             Dialog::Preview {

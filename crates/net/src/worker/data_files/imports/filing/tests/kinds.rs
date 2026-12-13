@@ -99,7 +99,6 @@ fn every_kind_of_server_takes_message_files_and_copies() {
     // POP: its folders are on this computer, said to have changed.
     let server = crate::pop::fake::serve(Vec::new());
     let store = crate::fake::store("filing-kinds-pop");
-    crate::fakes::fake_dav::looked_for_today(&store, "p1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     let account = AccountConfig { smtp: no_smtp(), ..pop_account(server.port) };
     let (added, copied, said) = file_both(&mut pool, &store, account, "pw", "Archive", "kinds-pop", &String::new);
@@ -119,7 +118,6 @@ fn every_kind_of_server_takes_message_files_and_copies() {
 fn a_copy_imap_wont_keep_as_marked_goes_in_without_what_it_wont_keep() {
     let st = State::new();
     let store = crate::fake::store("filing-refused");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), ..imap_account("a1", serve_tcp(&st)) };
