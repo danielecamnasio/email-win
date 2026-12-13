@@ -16,26 +16,26 @@ impl eframe::App for App {
  let blue=Color32::from_rgb(45,105,235);
  let mut v=if self.dark {egui::Visuals::dark()} else {egui::Visuals::light()};
  v.panel_fill=bg; v.selection.bg_fill=blue; v.widgets.inactive.corner_radius=12.into(); ctx.set_visuals(v);
- egui::SidePanel::left("folders").exact_width(225.0).frame(egui::Frame::new().fill(bg).inner_margin(16)).show(ctx,|ui|{
+ egui::SidePanel::left("folders").default_width(225.0).width_range(160.0..=360.0).resizable(true).frame(egui::Frame::new().fill(bg).inner_margin(16)).show(ctx,|ui|{
  ui.add_space(16.0); ui.heading(RichText::new("E-mail").size(34.0).strong()); ui.label("SamMail"); ui.add_space(24.0);
- if ui.add(egui::Button::new(RichText::new("+  Scrivi").color(Color32::WHITE)).fill(blue).corner_radius(22).min_size(Vec2::new(190.0,46.0))).clicked(){self.compose=true;}
+ if ui.add(egui::Button::new(RichText::new("+  Scrivi").color(Color32::WHITE)).fill(blue).corner_radius(22).min_size(Vec2::new(ui.available_width(),46.0))).clicked(){self.compose=true;}
  ui.add_space(22.0); ui.label(RichText::new("Account").weak());
  ui.label("Account dimostrativo"); ui.add_space(14.0);
  for (i,f) in ["Posta in arrivo","Preferiti","Inviati","Bozze","Spam","Cestino"].iter().enumerate(){
- if ui.add(egui::Button::new(*f).selected(self.folder==i).min_size(Vec2::new(190.0,38.0))).clicked(){self.folder=i;}
+ if ui.add(egui::Button::new(*f).selected(self.folder==i).min_size(Vec2::new(ui.available_width(),38.0))).clicked(){self.folder=i;}
  }
  ui.separator(); ui.toggle_value(&mut self.dark,"Tema scuro");
  });
- egui::SidePanel::left("messages").exact_width(340.0).frame(egui::Frame::new().fill(bg).inner_margin(12)).show(ctx,|ui|{
+ egui::SidePanel::left("messages").default_width(340.0).width_range(220.0..=550.0).resizable(true).frame(egui::Frame::new().fill(bg).inner_margin(12)).show(ctx,|ui|{
  ui.add_space(20.0); ui.heading(RichText::new(["Posta in arrivo","Preferiti","Inviati","Bozze","Spam","Cestino"][self.folder]).size(25.0));
- ui.add_space(12.0); ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Cerca e-mail").desired_width(310.0)); ui.add_space(16.0);
+ ui.add_space(12.0); ui.add(egui::TextEdit::singleline(&mut self.search).hint_text("Cerca e-mail").desired_width(ui.available_width())); ui.add_space(16.0);
  egui::ScrollArea::vertical().show(ui,|ui|{
  if self.folder!=0 {ui.label("Nessun messaggio dimostrativo");return;}
  for (i,(sender,subject,body)) in MAIL.iter().enumerate(){
  if !format!("{sender} {subject} {body}").to_lowercase().contains(&self.search.to_lowercase()){continue;}
  let fill=if self.selected==i {if self.dark {Color32::from_rgb(39,55,80)} else {Color32::from_rgb(224,235,255)}} else {surface};
  let response=egui::Frame::new().fill(fill).corner_radius(18).inner_margin(14).show(ui,|ui|{
- ui.set_min_width(280.0);
+ ui.set_min_width(ui.available_width());
  ui.label(RichText::new(*sender).size(16.0).strong());
  ui.label(RichText::new(*subject).size(15.0).strong());
  ui.label(RichText::new(*body).weak());
@@ -48,7 +48,7 @@ impl eframe::App for App {
  egui::CentralPanel::default().frame(egui::Frame::new().fill(bg).inner_margin(18)).show(ctx,|ui|{
  ui.add_space(20.0);
  egui::Frame::new().fill(surface).corner_radius(24).inner_margin(24).show(ui,|ui|{
- ui.set_min_size(Vec2::new(ui.available_width(),(ui.available_height()-25.0).max(100.0)));
+ ui.set_min_height((ui.available_height()-25.0).max(100.0));
  if self.folder!=0 {ui.heading("Nessun messaggio selezionato");return;}
  let (sender,subject,body)=MAIL[self.selected];
  ui.heading(RichText::new(subject).size(28.0));ui.add_space(20.0);
