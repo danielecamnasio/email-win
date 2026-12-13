@@ -375,7 +375,7 @@ pub fn no_waiting() {
 /// ([`location::base_root`]); `MAILCRAFT_DATA` overrides it. The accounts' data files are in
 /// [`location::files_dir`].
 pub fn default_root() -> Option<PathBuf> {
-    if let Some(d) = std::env::var_os("MAILCRAFT_DATA").filter(|d| !d.is_empty()) {
+    if let Some(d) = std::env::var_os("SAMMAIL_DATA").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(d));
     }
     location::base_root()
@@ -395,7 +395,7 @@ pub fn scratch_dir(name: &str) -> Option<PathBuf> {
     let dir = if cfg!(all(unix, not(target_os = "macos"))) {
         let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|p| p.is_absolute());
         let own = [runtime, dirs::cache_dir()].into_iter().flatten().find_map(|base| {
-            let own = base.join("mailcraft");
+            let own = base.join("sammail");
             fs::create_dir_all(&own).ok()?;
             #[cfg(unix)]
             {
@@ -406,7 +406,7 @@ pub fn scratch_dir(name: &str) -> Option<PathBuf> {
         })?;
         own.join(name)
     } else {
-        std::env::temp_dir().join(format!("mailcraft-{name}"))
+        std::env::temp_dir().join(format!("sammail-{name}"))
     };
     fs::create_dir_all(&dir).ok()?;
     Some(dir)
