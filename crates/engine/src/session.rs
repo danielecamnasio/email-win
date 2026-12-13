@@ -681,7 +681,9 @@ impl Session {
 
     /// Jobs for the network layer, oldest first.
     pub fn take_jobs(&mut self) -> Vec<Job> {
-        let jobs = std::mem::take(&mut self.jobs);
+        let mut jobs = std::mem::take(&mut self.jobs);
+        // Mail-only desktop: never dispatch calendar/address-book sync jobs.
+        jobs.retain(|job| !matches!(job, Job::SyncDav { .. } | Job::DavPassword { .. }));
         // As the organisation allows them (issue #245); without its rules, as they are.
         if !self.org.require_encryption && !self.org.no_certificate_exceptions {
             return jobs;
