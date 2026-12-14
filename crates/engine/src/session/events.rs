@@ -12,9 +12,7 @@ impl Session {
         let Some(e) = self.defer_for_compaction(e) else { return };
         // The To-Do Bar's flagged mail of a folder that changed is read again.
         if let Event::FolderChanged { account, folder } = &e {
-            if self.personal_data_enabled {
-                self.todo_folder_changed(account, folder);
-            }
+            self.todo_folder_changed(account, folder);
             self.subject_copies_settled(account, folder);
             // A snoozed message not found in it yet may be there now.
             if self.snoozes.iter().any(|s| s.account == *account && s.folder == *folder) {

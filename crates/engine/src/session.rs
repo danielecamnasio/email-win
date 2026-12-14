@@ -23,6 +23,7 @@ use crate::{CmdError, CmdResult, Registry};
 mod accounts;
 mod changing;
 mod events;
+mod flagged;
 mod mailboxes;
 mod opening;
 mod organisation;
@@ -433,6 +434,7 @@ define_session! {
     pub photos: photos::Photos,
     /// Address books counted so far (each count starts the sender check again).
     pub(crate) contacts_built: u64,
+    pub(crate) todo: flagged::TodoMail,
     /// The sender check ([`Session::keep_senders`]): kept a while, since the address book is
     /// counted again after every sync.
     senders: Option<opening::Senders>,

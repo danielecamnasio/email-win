@@ -37,7 +37,8 @@ mod sync;
 mod tasks;
 pub use tasks::{ListedTask, SUBTASK_DEPTH_MAX, TASKS_CALENDAR, TaskHeading, TaskLine, TaskRef, TasksOrder, TasksView};
 mod todo;
-pub use todo::{TODO_BAR_SPLIT, TODO_BAR_WIDTH, TodoBar, TodoGroup, TodoItem, TodoMail, TodoWhat};
+pub use super::flagged::TodoMail;
+pub use todo::{TODO_BAR_SPLIT, TODO_BAR_WIDTH, TodoBar, TodoGroup, TodoItem, TodoWhat};
 pub mod web;
 mod work_time;
 

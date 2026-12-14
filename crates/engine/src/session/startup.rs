@@ -16,6 +16,7 @@ impl Session {
     fn open_with_extensions(store: Option<Store>, clock: Clock, enabled: bool) -> Session {
         let mut s = new_session! {
             enabled;
+            todo: flagged::TodoMail::default(),
             store,
             accounts: Vec::new(),
             view: View::Empty,
@@ -239,6 +240,11 @@ mod tests {
         let mut mail = Session::open_mail(None, Clock::default());
         assert!(!mail.personal_data_enabled);
         assert!(mail.pim.is_empty());
+        assert!(mail.free_busy.is_none());
+        mail.want_guest_times("mail", &["guest@example.org".to_string()], 0);
+        assert!(mail.free_busy.is_none());
+        assert!(!mail.jobs.iter().any(|j| matches!(j, Job::FreeBusy { .. })));
+        assert!(Session::blank().free_busy.is_some());
         let revision = mail.pim_revision;
         mail.save_pim("unloaded");
         assert_eq!(mail.pim_revision, revision);

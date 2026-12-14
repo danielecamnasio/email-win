@@ -30,10 +30,8 @@ macro_rules! define_session {
             pub pim: HashMap<String, sammail_model::pim::Pim>,
             /// The accounts whose calendars and contacts couldn't be read: never saved over.
             pub(crate) pim_unread: HashSet<String>,
-            /// The flagged mail of every folder, for the To-Do Bar's task list.
-            pub(crate) todo: pim::TodoMail,
             /// Colleagues' free/busy times, asked for while the calendar shows them (issue #140).
-            pub(crate) free_busy: pim::FreeBusyKept,
+            pub(crate) free_busy: Option<Box<pim::FreeBusyKept>>,
             /// Mail, Calendar, People, Tasks or Notes.
             pub module: pim::Module,
             pub cal_mode: pim::CalMode,
@@ -60,8 +58,7 @@ macro_rules! new_session {
             tidy_waiting: Vec::new(),
             pim: HashMap::new(),
             pim_unread: HashSet::new(),
-            todo: pim::TodoMail::default(),
-            free_busy: Default::default(),
+            free_busy: ($enabled).then(Box::default),
             module: pim::Module::Mail,
             cal_mode: pim::CalMode::Week,
             cal_day: None,
