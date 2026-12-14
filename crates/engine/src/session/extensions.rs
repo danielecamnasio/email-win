@@ -44,9 +44,9 @@ macro_rules! define_session {
 }
 
 macro_rules! new_session {
-    ($enabled:expr; $($mail:tt)*) => {
+    ($($mail:tt)*) => {
         Session {
-            personal_data_enabled: $enabled,
+            personal_data_enabled: false,
             $($mail)*
             mail_words: pim::invite::MailWords::default(),
             pim_revision: 0,
@@ -58,21 +58,11 @@ macro_rules! new_session {
             tidy_waiting: Vec::new(),
             pim: HashMap::new(),
             pim_unread: HashSet::new(),
-            free_busy: ($enabled).then(Box::default),
+            free_busy: None,
             module: pim::Module::Mail,
             cal_mode: pim::CalMode::Week,
             cal_day: None,
             free_slot: None,
         }
     };
-}
-
-use super::Session;
-
-impl Session {
-    pub(super) fn load_extensions(&mut self) {
-        if self.personal_data_enabled {
-            self.load_pim();
-        }
-    }
 }

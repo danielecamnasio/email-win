@@ -8,6 +8,19 @@ on:
 permissions:
   contents: read
 jobs:
+  startup:
+    name: Mail startup tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-startup-tests
+      - name: Test constructors, preferences and offline archives
+        run: cargo +stable test -p sammail-engine --test mail_startup
   build:
     runs-on: windows-latest
     steps:

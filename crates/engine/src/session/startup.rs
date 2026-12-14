@@ -5,17 +5,12 @@ use super::*;
 impl Session {
     /// A session over a cache. Remote accounts get a `Start` job (password from the keychain).
     pub fn open(store: Option<Store>, clock: Clock) -> Session {
-        Self::open_with_extensions(store, clock, true)
+        Self::open_mail(store, clock)
     }
 
     /// Open mail without loading or saving personal documents or applying their network replies.
     pub fn open_mail(store: Option<Store>, clock: Clock) -> Session {
-        Self::open_with_extensions(store, clock, false)
-    }
-
-    fn open_with_extensions(store: Option<Store>, clock: Clock, enabled: bool) -> Session {
         let mut s = new_session! {
-            enabled;
             todo: flagged::TodoMail::default(),
             store,
             accounts: Vec::new(),
@@ -218,7 +213,6 @@ impl Session {
         }
         s.refresh_outbox();
         s.restore_unsent();
-        s.load_extensions();
         s.load_smime();
         s.view = s.default_view();
         s.refresh_list();
@@ -244,11 +238,11 @@ mod tests {
         mail.want_guest_times("mail", &["guest@example.org".to_string()], 0);
         assert!(mail.free_busy.is_none());
         assert!(!mail.jobs.iter().any(|j| matches!(j, Job::FreeBusy { .. })));
-        assert!(Session::blank().free_busy.is_some());
+        assert!(Session::blank().free_busy.is_none());
         let revision = mail.pim_revision;
         mail.save_pim("unloaded");
         assert_eq!(mail.pim_revision, revision);
-        assert!(Session::blank().personal_data_enabled);
+        assert!(!Session::blank().personal_data_enabled);
     }
 
     #[test]

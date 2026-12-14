@@ -100,8 +100,8 @@ impl Session {
         }
         let mut local = Vec::new();
         for a in &self.accounts {
-            // A calendar-only account's mail is local, and its calendars have a server.
-            if a.config.has_server() {
+            // Keep existing local folders visible without connecting to a DAV-only server.
+            if !a.config.is_local() {
                 self.jobs.push(Job::Start { account: a.config.clone(), password: None });
             }
             if a.is_local() {
@@ -179,7 +179,7 @@ impl Session {
         self.refresh_organisation();
         if config.oauth.is_some() {
             self.jobs.push(Job::SignIn { account: config });
-        } else if config.has_server() {
+        } else if !config.is_local() {
             self.jobs.push(Job::Start { account: config, password: password.map(Secret) });
         }
         if self.accounts.len() == 1 || self.view == View::Empty {
@@ -634,7 +634,7 @@ impl Session {
         a.config = config.clone();
         // Its root folder changed (issue #353): its folders where they now go, at once.
         sammail_model::arrange_folders(&mut a.folders, config.root_folder.as_deref(), config.is_imap());
-        let server = config.has_server();
+        let server = !config.is_local();
         self.save_accounts();
         if other_user {
             self.disconnect_personal_data(&id);
@@ -677,7 +677,7 @@ impl Session {
         self.jobs.retain(|j| !matches!(j, Job::WorkOffline { .. }));
         self.jobs.insert(0, Job::WorkOffline { on });
         if on {
-            for a in self.accounts.iter_mut().filter(|a| a.config.has_server()) {
+            for a in self.accounts.iter_mut().filter(|a| !a.config.is_local()) {
                 a.status = SyncStatus::Offline;
             }
         }
@@ -690,7 +690,7 @@ impl Session {
         let ids: Vec<String> = self
             .accounts
             .iter()
-            .filter(|a| a.config.has_server() && only.map_or(!a.config.check_by_hand, |id| a.config.id == id))
+            .filter(|a| !a.config.is_local() && only.map_or(!a.config.check_by_hand, |id| a.config.id == id))
             .map(|a| a.config.id.clone())
             .collect();
         for id in &ids {

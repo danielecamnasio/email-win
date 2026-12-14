@@ -128,27 +128,6 @@ impl Session {
         }
     }
 
-    pub(crate) fn load_pim(&mut self) {
-        let Some(store) = self.store.clone() else { return };
-        let mut unread = Vec::new();
-        for a in &self.accounts {
-            let mut p: Pim = match store.load_account_doc(&a.config.id, PIM_DOC) {
-                Ok(p) => p,
-                Err(e) => {
-                    log::warn!("{}: calendar and contacts couldn't be read: {e}", a.config.id);
-                    unread.push(a.config.id.clone());
-                    Pim::default()
-                }
-            };
-            p.ensure_defaults();
-            self.pim.insert(a.config.id.clone(), p);
-        }
-        if !unread.is_empty() {
-            self.notice("Calendar and contacts couldn't be read: changes to them won't be saved", true);
-        }
-        self.pim_unread.extend(unread);
-    }
-
     pub(crate) fn save_pim(&mut self, account: &str) {
         if !self.personal_data_enabled {
             return;

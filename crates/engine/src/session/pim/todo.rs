@@ -107,25 +107,11 @@ pub struct TodoItem {
 }
 
 impl Session {
-    /// The To-Do Bar's task list: tasks not done and flagged mail, the soonest due first (those
+    /// Flagged mail across folders, the soonest due first (those
     /// with no day last), each with the group it goes under.
     pub fn todo_items(&self) -> Vec<TodoItem> {
         let today = sammail_model::dates::today(&self.clock);
         let mut out: Vec<TodoItem> = Vec::new();
-        for (account, p) in &self.pim {
-            if self.account(account).is_none() {
-                continue;
-            }
-            for t in p.tasks.iter().map(|t| &t.task).filter(|t| !t.is_done()) {
-                let due = t.due.map(|d| d.div_euclid(86_400));
-                out.push(TodoItem {
-                    what: TodoWhat::Task { uid: t.uid.clone() },
-                    title: t.title.clone(),
-                    due,
-                    group: TodoGroup::of(due, today, self.clock.first_day),
-                });
-            }
-        }
         for ((account, _), list) in &self.todo.read {
             if self.account(account).is_none() {
                 continue;
@@ -177,13 +163,12 @@ impl Session {
     pub fn todo_bar_part(&mut self, part: Option<&str>, on: Option<bool>) -> Result<(), CmdError> {
         let bar = &mut self.prefs.todo_bar;
         match part {
-            Some("calendar") => bar.calendar = on.unwrap_or(!bar.calendar),
-            Some("appointments") => bar.appointments = on.unwrap_or(!bar.appointments),
+            Some("calendar" | "appointments") => return Err(CmdError::Disabled("Calendar is unavailable".into())),
             Some("tasks") => bar.tasks = on.unwrap_or(!bar.tasks),
             Some(other) => return Err(CmdError::Params(format!("unknown part `{other}`"))),
             None => {
                 let on = on.unwrap_or(!bar.shown());
-                (bar.calendar, bar.appointments, bar.tasks) = (on, on, on);
+                (bar.calendar, bar.appointments, bar.tasks) = (false, false, on);
             }
         }
         Ok(())
