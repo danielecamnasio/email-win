@@ -42,6 +42,15 @@ impl Session {
     /// haven't ended a day ago, weren't dismissed, and aren't snoozed past `now`; tasks'; and
     /// flagged mail's.
     pub fn due_reminders(&self, now: i64) -> Vec<DueReminder> {
+        let mut out = if self.personal_data_enabled { self.personal_reminders(now) } else { Vec::new() };
+        out.extend(self.mail_reminders(now));
+        out.sort_by(|a, b| (a.start, &a.summary, &a.key).cmp(&(b.start, &b.summary, &b.key)));
+        out.dedup_by(|a, b| a.key == b.key);
+        out.truncate(REMINDERS_MAX);
+        out
+    }
+
+    fn personal_reminders(&self, now: i64) -> Vec<DueReminder> {
         let ahead = ical::REMINDER_MAX_MINUTES * 60;
         let mine = self.my_addresses();
         let mut out = Vec::new();
@@ -111,10 +120,6 @@ impl Session {
             }
         }
         out.extend(self.task_reminders(now));
-        out.extend(self.mail_reminders(now));
-        out.sort_by(|a, b| (a.start, &a.summary, &a.key).cmp(&(b.start, &b.summary, &b.key)));
-        out.dedup_by(|a, b| a.key == b.key);
-        out.truncate(REMINDERS_MAX);
         out
     }
 
@@ -124,6 +129,13 @@ impl Session {
             Some(k) => vec![k.to_string()],
             None => self.due_reminders(now).into_iter().map(|r| r.key).collect(),
         };
+        if !self.personal_data_enabled {
+            let count = keys.iter().filter(|key| self.answer_mail_reminder(key, None)).count();
+            if count > 0 {
+                self.pim_revision = self.pim_revision.wrapping_add(1);
+            }
+            return count;
+        }
         for k in &keys {
             if self.answer_mail_reminder(k, None) {
                 continue;
@@ -143,6 +155,9 @@ impl Session {
         let now = self.clock.now;
         if self.answer_mail_reminder(key, Some(until.max(1))) {
             self.pim_revision = self.pim_revision.wrapping_add(1);
+            return;
+        }
+        if !self.personal_data_enabled {
             return;
         }
         self.prefs.reminders.insert(key.to_string(), until.max(1));

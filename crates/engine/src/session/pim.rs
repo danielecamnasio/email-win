@@ -120,6 +120,14 @@ pub struct Person<'a> {
 }
 
 impl Session {
+    fn require_calendar(&self) -> Result<(), crate::CmdError> {
+        if self.personal_data_enabled {
+            Ok(())
+        } else {
+            Err(crate::CmdError::Disabled("Calendar is unavailable in mail sessions".into()))
+        }
+    }
+
     pub(crate) fn load_pim(&mut self) {
         let Some(store) = self.store.clone() else { return };
         let mut unread = Vec::new();
@@ -187,6 +195,9 @@ impl Session {
     /// in the accounts' order: a meeting one of the user's accounts organizes and another is
     /// invited to is in both, each copy its own (issue #429).
     pub fn find_event_in(&self, account: Option<&str>, uid: &str) -> Option<(&str, &StoredEvent)> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         self.pim_in_order(account)
             .into_iter()
             .find_map(|(a, p)| p.events.iter().find(|e| e.event.uid == uid && e.event.recurrence_id.is_none()).map(|e| (a, e)))
@@ -217,6 +228,7 @@ impl Session {
 
     /// Add an event; returns its uid. Events in a server calendar are sent there.
     pub fn create_event(&mut self, account: Option<&str>, calendar: Option<&str>, mut e: CalEvent) -> CmdResult {
+        self.require_calendar()?;
         let account = self.account_or_shown(account)?;
         check_event(&e)?;
         if e.uid.trim().is_empty() {
@@ -240,6 +252,7 @@ impl Session {
 
     /// Change an event (all of its occurrences).
     pub fn update_event(&mut self, uid: &str, change: impl FnOnce(&mut CalEvent)) -> CmdResult {
+        self.require_calendar()?;
         let (account, guest) = self
             .find_event(uid)
             .map(|(a, e)| (a.to_string(), self.guest_in(a, &e.event)))
@@ -284,6 +297,7 @@ impl Session {
 
     /// Delete an event, or one occurrence of a recurring one (`occurrence`: its start).
     pub fn delete_event(&mut self, uid: &str, occurrence: Option<i64>) -> CmdResult {
+        self.require_calendar()?;
         let (account, calendar) =
             self.find_event(uid).map(|(a, e)| (a.to_string(), e.calendar.clone())).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
         let p = self.pim_mut(&account);
@@ -467,6 +481,7 @@ impl Session {
     /// Address Book): read with the account's own, read-only, once the server shows it. From an
     /// account whose CalDAV server schedules, their free/busy time (issue #242).
     pub fn open_shared_calendar(&mut self, account: Option<&str>, email: &str) -> CmdResult {
+        self.require_calendar()?;
         let account = self.people_account(account)?;
         let email = email.trim().to_ascii_lowercase();
         let ok =
@@ -492,6 +507,7 @@ impl Session {
 
     /// Close someone else's calendar: it and its events go from this computer.
     pub fn close_shared_calendar(&mut self, email: &str) -> CmdResult {
+        self.require_calendar()?;
         let email = email.trim().to_ascii_lowercase();
         let id = sammail_model::pim::shared_calendar_id(&email);
         let account = self.pim.iter().find(|(_, p)| p.shared.contains(&email) || p.calendars.iter().any(|c| c.id == id)).map(|(a, _)| a.clone());

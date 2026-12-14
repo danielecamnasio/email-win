@@ -30,6 +30,9 @@ pub const UNKNOWN_FREE: &str = "Some people's free/busy times can't be had: they
 impl Session {
     /// The time found free for everyone shown, marked in the calendar.
     pub fn free_slot(&self) -> Option<(i64, i64)> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         self.free_slot
     }
 
@@ -49,6 +52,7 @@ impl Session {
     /// free for `minutes` (the length kept when none is given): after the time found last, else
     /// from the days shown on, not before now. The calendar goes to it; nothing found says so.
     pub fn find_free_time(&mut self, minutes: Option<u64>, back: bool) -> CmdResult {
+        self.require_calendar()?;
         if let Some(m) = minutes {
             if !(15..=1440).contains(&m) {
                 return Err(CmdError::Params(format!("`minutes` is 15 to 1440, not {m}")));
@@ -155,6 +159,9 @@ impl Session {
         length: i64,
         except: Option<&str>,
     ) -> Result<Option<i64>, &'static str> {
+        if !self.personal_data_enabled {
+            return Ok(None);
+        }
         let lo = self.on_the_half_hour(from.max(self.clock.now), true);
         let mut hi = lo.saturating_add(LOOK);
         let mut work = self.work_spans(lo, hi);

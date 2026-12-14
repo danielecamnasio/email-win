@@ -250,4 +250,30 @@ mod tests {
         assert_eq!(mail.pim_revision, revision);
         assert!(Session::blank().personal_data_enabled);
     }
+
+    #[test]
+    fn mail_rejects_calendar_changes_before_touching_accounts() {
+        let mut mail = Session::open_mail(None, Clock::default());
+        let revision = mail.pim_revision;
+        assert!(matches!(mail.cal_goto(Some("today"), 0), Err(CmdError::Disabled(_))));
+        assert!(matches!(mail.delete_event("meeting", None), Err(CmdError::Disabled(_))));
+        assert!(matches!(mail.apply_invite(), Err(CmdError::Disabled(_))));
+        assert!(matches!(mail.refresh_web_calendars(None), Err(CmdError::Disabled(_))));
+        assert!(mail.agenda(0, 86400).is_empty());
+        assert!(mail.todo_appointments(0, 86400).is_empty());
+        assert!(mail.arrived_invites.is_empty());
+        assert!(mail.pim.is_empty());
+        assert_eq!(mail.pim_revision, revision);
+    }
+
+    #[test]
+    fn mail_ignores_calendar_reminder_actions() {
+        let mut mail = Session::open_mail(None, Clock::default());
+        let key = "test|meeting|42";
+        let revision = mail.pim_revision;
+        mail.snooze_reminder(key, 120);
+        assert_eq!(mail.dismiss_reminders(Some(key), 60), 0);
+        assert!(!mail.prefs.reminders.contains_key(key));
+        assert_eq!(mail.pim_revision, revision);
+    }
 }

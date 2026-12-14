@@ -59,6 +59,7 @@ impl Session {
     /// its route says. A cancellation waits for the server to delete `href` (empty: nothing
     /// stored there). Returns how many guests are told (or will be).
     pub fn tell_guests(&mut self, account: &str, event: &CalEvent, method: &str, route: Route, href: &str) -> Result<usize, CmdError> {
+        self.require_calendar()?;
         let me = self.account(account).map(|a| a.config.email.to_ascii_lowercase()).unwrap_or_default();
         let guests = event.attendees.iter().filter(|a| !a.email.eq_ignore_ascii_case(&me) && addr::is_valid_email(&a.email)).count();
         match route {
@@ -155,6 +156,9 @@ impl Session {
     /// After a sync of the account's calendars: the guest copies SamMail put there learnt, and
     /// the messages whose change the server now has, sent.
     pub(crate) fn after_dav_sync(&mut self, account: &str) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let Some(p) = self.pim.get_mut(account) else { return };
         let marked: Vec<String> = p.events.iter().filter(|e| ical::is_guest_copy(&e.event)).map(|e| e.event.uid.clone()).collect();
         for uid in marked {

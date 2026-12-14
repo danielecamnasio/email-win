@@ -9,6 +9,7 @@ impl Session {
     /// Answer the occurrence `at` of the meeting `uid` (when the series starts it) on its own.
     /// One that doesn't repeat is answered whole.
     pub fn respond_to_occurrence(&mut self, uid: &str, at: i64, answer: &str) -> CmdResult {
+        self.require_calendar()?;
         let stat = partstat(answer).ok_or_else(|| CmdError::Params(format!("`{answer}`: answer accepted, tentative or declined")))?;
         let (account, calendar, repeats) = self
             .find_event(uid)

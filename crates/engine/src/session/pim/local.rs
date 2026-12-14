@@ -31,6 +31,9 @@ impl Session {
     /// the calendar was empty, and nothing said why. `None` once it's shown, or the user hid this
     /// ([`Session::keep_local_events`]).
     pub fn calendar_way(&self, account: &str) -> Option<CalendarWay> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         let a = self.account(account).filter(|a| !a.is_local() && !a.config.is_calendar_only())?;
         let c = &a.config;
         if self.pim.get(account).is_some_and(|p| p.keep_here || p.calendars.iter().any(|x| is_server_calendar(&x.id))) {
@@ -53,6 +56,9 @@ impl Session {
     /// the server, offered as "Move N events to …" until they're moved or the user keeps them
     /// here.
     pub fn local_events(&self, account: &str) -> Option<LocalEvents> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         if self.account(account).is_none_or(AccountState::is_local) {
             return None;
         }
@@ -71,6 +77,7 @@ impl Session {
     /// server (the default one unless told), to be stored there at the next sync. One the server
     /// has already (the same uid) stays here, not to be doubled.
     pub fn move_local_events(&mut self, account: Option<&str>, calendar: Option<&str>) -> CmdResult {
+        self.require_calendar()?;
         let account = self.account_or_shown(account)?;
         if self.account(&account).is_some_and(AccountState::is_local) {
             return Err(CmdError::Disabled("this account's calendar is on this computer only".into()));
@@ -117,6 +124,7 @@ impl Session {
     /// meeting isn't, as its guests or organizer would hear of it. Exchange's calendars aren't
     /// moved between yet.
     pub fn move_event_to(&mut self, uid: &str, calendar: &str) -> CmdResult {
+        self.require_calendar()?;
         let (account, from) =
             self.find_event(uid).map(|(a, e)| (a.to_string(), e.calendar.clone())).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
         let p = self.pim_mut(&account);
@@ -163,6 +171,7 @@ impl Session {
     /// Keep an account's calendar on this computer as it is: moving its events isn't offered
     /// again.
     pub fn keep_local_events(&mut self, account: Option<&str>) -> CmdResult {
+        self.require_calendar()?;
         let account = self.account_or_shown(account)?;
         self.pim_mut(&account).keep_here = true;
         self.save_pim(&account);
@@ -172,6 +181,7 @@ impl Session {
     /// The calendar an account's new events and invitations go to (Default calendar); empty
     /// for the one SamMail picks (the account's own on its server).
     pub fn set_default_calendar(&mut self, account: Option<&str>, calendar: &str) -> CmdResult {
+        self.require_calendar()?;
         let account = self.account_or_shown(account)?;
         let calendar = calendar.trim();
         let p = self.pim_mut(&account);

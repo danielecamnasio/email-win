@@ -31,6 +31,9 @@ impl Session {
     /// Merge what a CalDAV / CardDAV sync found. Changes made here since stay (and go to the
     /// server next time); everything else follows the server.
     pub fn apply_dav(&mut self, account: &str, sync: &sammail_model::pim::DavSync) {
+        if !self.personal_data_enabled {
+            return;
+        }
         if sync.people_only {
             self.apply_people(account, sync);
             return;

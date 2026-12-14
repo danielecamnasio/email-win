@@ -189,6 +189,9 @@ impl Session {
 
     /// [`Session::message_invitation`], its source `raw` when it's been read already.
     pub(crate) fn invitation_in(&self, key: &MessageKey, raw: Option<Vec<u8>>) -> Option<(ICalendar, String)> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         let (ics, from) = self.message_ics(key, raw)?;
         let cal = ical::parse_in(&ics, self.clock.local_zone());
         (!cal.events.is_empty()).then_some((cal, from))
@@ -313,6 +316,9 @@ impl Session {
 
     /// The invitation in the open message.
     pub fn invite(&self) -> Option<Invite> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         // Its files still coming: asked again once they're here.
         let r = self.reading.as_ref().filter(|r| !r.text_first)?;
         let (cal, sender) = self.message_invitation(&r.key)?;
@@ -359,6 +365,7 @@ impl Session {
     /// it, when declined) and the organizer gets the answer. An invitation to some occurrences
     /// of a series changes those occurrences only.
     pub fn respond_to_invite(&mut self, answer: &str) -> CmdResult {
+        self.require_calendar()?;
         let stat = partstat(answer).ok_or_else(|| CmdError::Params(format!("`{answer}`: answer accepted, tentative or declined")))?;
         let key = self.reading.as_ref().map(|r| r.key.clone()).ok_or_else(|| CmdError::Disabled("open the invitation first".into()))?;
         let (cal, sender) = self.message_invitation(&key).ok_or_else(|| CmdError::Disabled("this message has no invitation".into()))?;
@@ -452,6 +459,7 @@ impl Session {
 
     /// Answer an invitation already in the calendar (from the event form).
     pub fn respond_to_event(&mut self, uid: &str, answer: &str) -> CmdResult {
+        self.require_calendar()?;
         let stat = partstat(answer).ok_or_else(|| CmdError::Params(format!("`{answer}`: answer accepted, tentative or declined")))?;
         let account = self.find_event(uid).map(|(a, _)| a.to_string()).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
         let me = self.account(&account).map(|a| a.config.email.clone()).unwrap_or_default();
@@ -493,6 +501,7 @@ impl Session {
 
     /// Take in an answer from a guest, or a cancellation from the organizer, in the open message.
     pub fn apply_invite(&mut self) -> CmdResult {
+        self.require_calendar()?;
         let key = self.reading.as_ref().map(|r| r.key.clone()).ok_or_else(|| CmdError::Disabled("open the invitation first".into()))?;
         let (cal, sender) = self.message_invitation(&key).ok_or_else(|| CmdError::Disabled("this message has no invitation".into()))?;
         let inv = self.invite().ok_or_else(|| CmdError::Disabled("this message has no invitation".into()))?;

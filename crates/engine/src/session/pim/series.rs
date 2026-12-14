@@ -107,6 +107,7 @@ impl Session {
     /// left as they are. An event that doesn't repeat is changed whole. Saved unchanged, nothing
     /// is kept for it.
     pub fn update_occurrence(&mut self, uid: &str, at: i64, change: impl FnOnce(&mut CalEvent)) -> CmdResult {
+        self.require_calendar()?;
         let (account, calendar, repeats, guest) = self
             .find_event(uid)
             .map(|(a, e)| (a.to_string(), e.calendar.clone(), e.event.rrule.is_some() || !e.event.rdates.is_empty(), self.guest_in(a, &e.event)))

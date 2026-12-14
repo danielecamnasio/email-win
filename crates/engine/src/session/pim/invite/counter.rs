@@ -18,6 +18,7 @@ impl Session {
     /// in the open message, or `uid`'s in the calendar), and, with `answer`, answer it so too
     /// (Outlook proposes with Tentative or Decline).
     pub fn propose_time(&mut self, uid: &str, proposal: &CalEvent, answer: Option<&str>) -> CmdResult {
+        self.require_calendar()?;
         let stat = answer.map(|a| partstat(a).ok_or_else(|| CmdError::Params(format!("`{a}`: answer tentative or declined")))).transpose()?;
         let (account, meeting, open) = self.newest_meeting(uid).ok_or_else(|| CmdError::Params(format!("no meeting `{uid}`")))?;
         let mine = self.my_addresses();
@@ -88,6 +89,7 @@ impl Session {
     /// Take the proposal in the open message: the meeting moves to its time, and every guest is
     /// sent the meeting as it is now. Its mail goes where an answered invitation's does (#31).
     pub fn accept_proposal(&mut self) -> CmdResult {
+        self.require_calendar()?;
         let (account, uid, proposal, _) = self.open_proposal()?;
         let key = self.reading.as_ref().map(|r| r.key.clone());
         let before = self.find_event(&uid).map(|(_, e)| e.event.sequence).unwrap_or_default();
@@ -109,6 +111,7 @@ impl Session {
     /// Turn down the proposal in the open message: its guest is told (`DECLINECOUNTER`), and the
     /// meeting stays as it is. Its mail goes where an answered invitation's does (#31).
     pub fn decline_proposal(&mut self) -> CmdResult {
+        self.require_calendar()?;
         let (account, uid, _, guest) = self.open_proposal()?;
         let key = self.reading.as_ref().map(|r| r.key.clone());
         let Some(meeting) = self.find_event(&uid).map(|(_, e)| e.event.clone()) else {

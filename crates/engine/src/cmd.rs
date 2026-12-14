@@ -129,11 +129,7 @@ pub fn registry() -> Registry {
     // Mail-only command surface: retain navigation and recipient lookup while
     // removing calendar, contact editing, notes, tasks and meeting commands.
     all.push(CommandSpec::new("view.mail", "Mail", "Navigation", |s, _| set_module(s, crate::Module::Mail)).key("Mod+1"));
-    all.extend(
-        pim::commands()
-            .into_iter()
-            .filter(|command| matches!(command.id, "contact.addressBook" | "reminders.list" | "reminders.dismiss" | "reminders.snooze")),
-    );
+    all.extend(pim::commands());
     all.extend(files::commands());
     all.extend(printing::commands());
     all.extend(security::commands());
