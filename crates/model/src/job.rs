@@ -382,6 +382,15 @@ pub enum PgpSignature {
 }
 
 impl Job {
+    /// Calendar requests excluded from the mail queue. Directory searches and
+    /// distribution list expansion are needed by the recipient picker.
+    pub fn requires_calendar(&self) -> bool {
+        matches!(
+            self,
+            Self::ReadShared { .. } | Self::FetchCalendar { .. } | Self::FreeBusy { .. } | Self::WorkTime { .. } | Self::FindRooms { .. }
+        )
+    }
+
     pub fn account(&self) -> &str {
         match self {
             Job::Start { account, .. } | Job::SmtpPassword { account, .. } | Job::Remember { account, .. } => {
@@ -469,4 +478,18 @@ pub struct DirectoryPerson {
     pub title: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub department: String,
+}
+
+#[cfg(test)]
+mod mail_queue_tests {
+    use super::Job;
+
+    #[test]
+    fn mail_keeps_recipient_lookup_but_excludes_scheduling() {
+        let account = String::from("a");
+        assert!(!Job::SyncAll { account: account.clone() }.requires_calendar());
+        assert!(!Job::SearchDirectory { account: account.clone(), query: "Ana".into() }.requires_calendar());
+        assert!(!Job::ExpandGroups { account: account.clone(), addresses: vec![] }.requires_calendar());
+        assert!(Job::FindRooms { account }.requires_calendar());
+    }
 }

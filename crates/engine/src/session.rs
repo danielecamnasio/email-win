@@ -652,9 +652,7 @@ impl Session {
     pub fn take_jobs(&mut self) -> Vec<Job> {
         let mut jobs = std::mem::take(&mut self.jobs);
         // Calendar data must not trigger network traffic from the mail client.
-        jobs.retain(|job| {
-            !matches!(job, Job::ReadShared { .. } | Job::FetchCalendar { .. } | Job::FreeBusy { .. } | Job::WorkTime { .. } | Job::FindRooms { .. })
-        });
+        jobs.retain(|job| !job.requires_calendar());
         // As the organisation allows them (issue #245); without its rules, as they are.
         if !self.org.require_encryption && !self.org.no_certificate_exceptions {
             return jobs;

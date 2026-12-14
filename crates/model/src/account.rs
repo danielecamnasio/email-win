@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use super::*;
 
+mod dav;
+pub use dav::DavSettings;
 pub mod signature;
 
 /// How an address's servers are looked for (issue #245: an organisation can turn each way off,
@@ -343,21 +345,6 @@ pub fn user_agent(s: &str) -> Option<String> {
     ok.then(|| s.to_string())
 }
 
-/// Where an account's calendars and contacts are, given by hand: CalDAV and CardDAV addresses
-/// (any of the server's, its own address, a home or one calendar: each is followed to the user's
-/// home), and their own user name, whose password is kept apart in the keychain.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct DavSettings {
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub caldav: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub carddav: String,
-    /// Signs in as this user with its own password (`None`: as the mail server does).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub username: Option<String>,
-}
-
 /// The EWS address of an account whose Exchange server Autodiscover finds when it connects.
 pub const EWS_AUTODISCOVER: &str = "autodiscover";
 
@@ -588,7 +575,7 @@ impl AccountConfig {
     /// signs in to with its own user name and password. Its mail side is a local account's
     /// (nothing to sync or send), so only what concerns calendars and contacts has a server.
     pub fn is_calendar_only(&self) -> bool {
-        self.is_local() && self.dav.as_ref().is_some_and(|d| !d.caldav.trim().is_empty() || !d.carddav.trim().is_empty())
+        self.is_local() && self.dav.as_ref().is_some_and(DavSettings::has_endpoint)
     }
 
     /// Whether `other` is this account added again: the same address, and both with mail, or
@@ -598,9 +585,7 @@ impl AccountConfig {
         if !self.email.trim().eq_ignore_ascii_case(other.email.trim()) {
             return false;
         }
-        let server = |c: &AccountConfig| {
-            c.dav.as_ref().map(|d| (d.caldav.trim().trim_end_matches('/').to_lowercase(), d.carddav.trim().trim_end_matches('/').to_lowercase()))
-        };
+        let server = |c: &AccountConfig| c.dav.as_ref().map(DavSettings::endpoints);
         match (self.is_calendar_only(), other.is_calendar_only()) {
             (false, false) => true,
             (true, true) => server(self) == server(other),
