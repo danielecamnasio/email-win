@@ -472,7 +472,7 @@ impl Session {
         let written: Vec<(u64, String)> = self.all_composes().filter(|w| w.account == id).map(|w| (w.id, w.from.clone())).collect();
         let waiting = self.outbox_of(id);
         // What's kept on this computer alone (events, contacts, tasks, notes, subscribed calendars).
-        let local_data = self.local_data_for_transfer(id);
+        let local_data = self.local_data_for_transfer(id)?;
         // Starting again from the server: its old file isn't kept beside the new one.
         self.drop_account(id, Leaves::Nothing)?;
         let config = AccountConfig {

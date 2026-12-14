@@ -12,7 +12,9 @@ impl Session {
         let Some(e) = self.defer_for_compaction(e) else { return };
         // The To-Do Bar's flagged mail of a folder that changed is read again.
         if let Event::FolderChanged { account, folder } = &e {
-            self.todo_folder_changed(account, folder);
+            if self.personal_data_enabled {
+                self.todo_folder_changed(account, folder);
+            }
             self.subject_copies_settled(account, folder);
             // A snoozed message not found in it yet may be there now.
             if self.snoozes.iter().any(|s| s.account == *account && s.folder == *folder) {
@@ -21,6 +23,13 @@ impl Session {
             self.drafts_listed(account, folder);
         }
         match e {
+            Event::Directory { account, query, people, error, consent } => self.apply_directory(&account, &query, &people, error, consent),
+            Event::DirectoryAllowed { account, error } => self.directory_allowed(&account, error),
+            event @ (Event::CalendarFetched { .. }
+            | Event::DavSynced { .. }
+            | Event::WorkTime { .. }
+            | Event::FreeBusy { .. }
+            | Event::Rooms { .. }) => self.apply_personal_event(event),
             e @ (Event::Identity { .. }
             | Event::Protected { .. }
             | Event::Decrypted { .. }
@@ -44,17 +53,6 @@ impl Session {
                     self.folder_changed(&account, &folder);
                 }
             },
-            Event::Directory { account, query, people, error, consent } => self.apply_directory(&account, &query, &people, error, consent),
-            Event::CalendarFetched { account, calendar, ics, etag, modified, unchanged, error } => {
-                let read = match (ics, error) {
-                    (_, Some(e)) => pim::web::WebRead::Failed(e),
-                    (Some(ics), None) => pim::web::WebRead::Read { ics, etag, modified },
-                    (None, None) if unchanged => pim::web::WebRead::Unchanged,
-                    (None, None) => pim::web::WebRead::Failed("nothing came back".into()),
-                };
-                self.apply_web_calendar(&account, &calendar, read);
-            }
-            Event::DirectoryAllowed { account, error } => self.directory_allowed(&account, error),
             Event::Photo { email, photo, error, .. } => self.photo_came(&email, photo, error),
             Event::GroupsExpanded { account, groups, error } => self.groups_expanded(&account, groups, error.as_deref()),
             Event::ServerSearched { account, query, keys, error, done } => {
@@ -73,11 +71,6 @@ impl Session {
                     }
                     self.refresh_list();
                 }
-            }
-            Event::DavSynced { account, sync } => {
-                self.apply_dav(&account, &sync);
-                // With its calendar, the work time its mailbox keeps (once an hour at most).
-                self.read_mailbox_work(&account, false);
             }
             Event::ImportProgress { account, progress } => self.import_progress(&account, &progress),
             Event::ImportPlanned { account, folders } => self.import_planned(&account, folders),
@@ -125,10 +118,7 @@ impl Session {
                 }
             }
             Event::Vacation { account, vacation, error } => self.vacation_read(&account, vacation, error),
-            Event::WorkTime { account, request, work, error, written } => self.mailbox_work_read(&account, request, work, error, written),
             Event::ServerRules { account, rules, error } => self.server_rules_read(&account, rules, error),
-            Event::FreeBusy { account, from, to, answers } => self.free_busy_answered(&account, from, to, answers),
-            Event::Rooms { account, rooms, error } => self.rooms_answered(&account, rooms, error),
             // Its text first (issue #24): shown, and nothing else until the whole message comes.
             Event::Body { key, raw } if mime::is_text_first(&raw) => self.show_body(&key, &raw),
             Event::Body { key, raw } => {

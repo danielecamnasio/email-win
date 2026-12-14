@@ -5,7 +5,17 @@ use super::*;
 impl Session {
     /// A session over a cache. Remote accounts get a `Start` job (password from the keychain).
     pub fn open(store: Option<Store>, clock: Clock) -> Session {
-        let mut s = Session {
+        Self::open_with_extensions(store, clock, true)
+    }
+
+    /// Open mail without loading or saving personal documents or applying their network replies.
+    pub fn open_mail(store: Option<Store>, clock: Clock) -> Session {
+        Self::open_with_extensions(store, clock, false)
+    }
+
+    fn open_with_extensions(store: Option<Store>, clock: Clock, enabled: bool) -> Session {
+        let mut s = new_session! {
+            enabled;
             store,
             accounts: Vec::new(),
             view: View::Empty,
@@ -46,7 +56,6 @@ impl Session {
             templates_shown: Arc::default(),
             drafted: writing::DraftedMemo::default(),
             prefs: Prefs::default(),
-            mail_words: pim::invite::MailWords::default(),
             clock,
             notices: Vec::new(),
             filed: Vec::new(),
@@ -55,7 +64,6 @@ impl Session {
             undo: Vec::new(),
             undo_given: 0,
             revision: 0,
-            pim_revision: 0,
             outbox: Vec::new(),
             flushed: BTreeSet::new(),
             sent_indexes: HashMap::new(),
@@ -72,7 +80,6 @@ impl Session {
             contacts: None,
             contacts_at: 0,
             contacts_kept: None,
-            directory: pim::Directory::default(),
             photos: photos::Photos::default(),
             contacts_built: 0,
             senders: None,
@@ -95,16 +102,11 @@ impl Session {
             reply_watches: Vec::new(),
             draft_follow_ups: Vec::new(),
             moved_at: 0,
-            work_read: HashMap::new(),
-            work_asked: HashMap::new(),
-            work_requests: 0,
             transfers: Vec::new(),
             archiving: None,
             exporting: None,
             auto_archiving: Default::default(),
-            arrived_invites: Vec::new(),
             replaced: Vec::new(),
-            tidy_waiting: Vec::new(),
             new_mail: Vec::new(),
             rules: Vec::new(),
             snoozes: Vec::new(),
@@ -127,16 +129,8 @@ impl Session {
             last_handed: 0,
             open_urls: Vec::new(),
             event_account: None,
-            pim: HashMap::new(),
-            pim_unread: HashSet::new(),
-            todo: pim::TodoMail::default(),
-            free_busy: Default::default(),
             recipient_groups: Default::default(),
             docs_unread: HashSet::new(),
-            module: pim::Module::Mail,
-            cal_mode: pim::CalMode::Week,
-            cal_day: None,
-            free_slot: None,
             search_state: Default::default(),
             shown: 0,
             body: Default::default(),
@@ -223,7 +217,7 @@ impl Session {
         }
         s.refresh_outbox();
         s.restore_unsent();
-        s.load_pim();
+        s.load_extensions();
         s.load_smime();
         s.view = s.default_view();
         s.refresh_list();
@@ -233,5 +227,21 @@ impl Session {
     /// A session with no cache (tests, previews).
     pub fn blank() -> Session {
         Session::open(None, Clock::default())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mail_startup_leaves_personal_data_untouched() {
+        let mut mail = Session::open_mail(None, Clock::default());
+        assert!(!mail.personal_data_enabled);
+        assert!(mail.pim.is_empty());
+        let revision = mail.pim_revision;
+        mail.save_pim("unloaded");
+        assert_eq!(mail.pim_revision, revision);
+        assert!(Session::blank().personal_data_enabled);
     }
 }

@@ -12,13 +12,29 @@ impl Session {
         self.pim_unread.remove(id);
     }
 
-    pub(in crate::session) fn local_data_for_transfer(&self, id: &str) -> LocalData {
-        let mut data = self.pim.get(id).cloned().unwrap_or_default();
+    pub(in crate::session) fn local_data_for_transfer(&self, id: &str) -> Result<LocalData, crate::CmdError> {
+        // Graph migration removes the old account. Read its document before that
+        // point, even when mail startup deliberately skipped personal data.
+        let mut data: Pim = match (self.pim.get(id), &self.store) {
+            (Some(p), _) if self.personal_data_enabled && !self.pim_unread.contains(id) => p.clone(),
+            (_, Some(store)) => store.load_account_doc(id, super::PIM_DOC).map_err(|e| {
+                crate::CmdError::Disabled(format!("Cannot preserve local account data: {e}"))
+            })?,
+            _ => Pim::default(),
+        };
         data.leave_server();
-        LocalData(data)
+        Ok(LocalData(data))
     }
 
     pub(in crate::session) fn restore_local_data(&mut self, id: &str, data: LocalData) {
+        if !self.personal_data_enabled {
+            if let Some(store) = &self.store {
+                if let Err(e) = store.save_account_doc(id, super::PIM_DOC, &data.0) {
+                    self.notice(format!("Could not restore local account data: {e}"), true);
+                }
+            }
+            return;
+        }
         *self.pim_mut(id) = data.0;
         self.after_pim_change(id, false);
     }

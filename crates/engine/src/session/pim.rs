@@ -27,6 +27,7 @@ pub use free_busy::{FreeBusyKept, FreeBusyState, GuestTimes};
 pub mod invite;
 mod local;
 mod mail_bridge;
+mod network_events;
 pub use local::{CalendarWay, LocalEvents};
 mod moving;
 pub use moving::Edge;
@@ -140,6 +141,9 @@ impl Session {
     }
 
     pub(crate) fn save_pim(&mut self, account: &str) {
+        if !self.personal_data_enabled {
+            return;
+        }
         self.drop_contacts();
         self.pim_revision = self.pim_revision.wrapping_add(1);
         // What couldn't be read isn't written over with what's shown in its place.
