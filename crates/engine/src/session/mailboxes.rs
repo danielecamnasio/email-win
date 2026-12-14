@@ -440,8 +440,7 @@ impl Session {
 
     /// The address book, as Outlook's Select Names dialog lists it: `people` for the people
     /// saved in Contacts, `directory` for the organisation's directory (Exchange's Global
-    /// Address List, asked of the server: issue #9), anything else for everyone known (Contacts,
-    /// everyone mail was exchanged with, and the directory's matches). Filtered by `query`
+    /// Address List, asked of the server: issue #9), anything else for mail correspondents and directory matches. Filtered by `query`
     /// (name or address), sorted by name.
     pub fn address_book(&mut self, source: &str, query: &str) -> Vec<EmailAddress> {
         const MAX: usize = 2000;
@@ -449,16 +448,8 @@ impl Session {
             self.look_up_directory(query, false);
             return self.directory_people(query);
         }
-        let book = source.strip_prefix("book:").and_then(|b| b.split_once(':'));
-        if source == "people" || book.is_some() {
-            let mut v: Vec<EmailAddress> = self
-                .people(query)
-                .into_iter()
-                .filter(|p| book.is_none_or(|(a, b)| p.account == a && p.book == b))
-                .flat_map(|p| p.card.emails.iter().map(|e| EmailAddress::new(p.card.display(), e.value.clone())).collect::<Vec<_>>())
-                .collect();
-            v.truncate(MAX);
-            return v;
+        if let Some(saved) = self.saved_recipients(source, query, MAX) {
+            return saved;
         }
         self.ensure_contacts();
         let mut list: Vec<EmailAddress> =
@@ -477,16 +468,6 @@ impl Session {
             list.truncate(MAX);
         }
         list
-    }
-
-    /// The address books Select Names can show besides everyone (`all`) and every contact
-    /// (`people`): each account's, as (source, name, the account's address).
-    pub fn address_books(&self) -> Vec<(String, String, String)> {
-        self.accounts
-            .iter()
-            .filter_map(|a| self.pim.get(&a.config.id).map(|p| (a, p)))
-            .flat_map(|(a, p)| p.books.iter().map(move |b| (format!("book:{}:{}", a.config.id, b.id), b.name.clone(), a.config.email.clone())))
-            .collect()
     }
 
     /// Build the address book from the cache if it isn't built.

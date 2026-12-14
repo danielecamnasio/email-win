@@ -382,10 +382,7 @@ impl Session {
         self.prefs.mailbox_work.remove(id);
         self.work_read.remove(id);
         self.work_asked.remove(id);
-        self.pim.remove(id);
-        self.pim_revision = self.pim_revision.wrapping_add(1);
-        // An account added later under the same id has its own calendar and contacts to save.
-        self.pim_unread.remove(id);
+        self.forget_personal_data(id);
         let mut kept = None;
         if let Some(store) = &self.store {
             let gone = match leaves {
@@ -475,8 +472,7 @@ impl Session {
         let written: Vec<(u64, String)> = self.all_composes().filter(|w| w.account == id).map(|w| (w.id, w.from.clone())).collect();
         let waiting = self.outbox_of(id);
         // What's kept on this computer alone (events, contacts, tasks, notes, subscribed calendars).
-        let mut here = self.pim.get(id).cloned().unwrap_or_default();
-        here.leave_server();
+        let local_data = self.local_data_for_transfer(id);
         // Starting again from the server: its old file isn't kept beside the new one.
         self.drop_account(id, Leaves::Nothing)?;
         let config = AccountConfig {
@@ -495,8 +491,7 @@ impl Session {
             ..Default::default()
         };
         let new = self.add_account(config, None)?;
-        *self.pim_mut(&new) = here;
-        self.after_pim_change(&new, false);
+        self.restore_local_data(&new, local_data);
         self.outbox_into(&new, waiting);
         for w in self.compose.iter_mut().chain(self.composes.iter_mut()) {
             if let Some((_, from)) = written.iter().find(|(wid, _)| *wid == w.id) {
@@ -642,8 +637,7 @@ impl Session {
         let server = config.has_server();
         self.save_accounts();
         if other_user {
-            self.pim_mut(&id).leave_server();
-            self.save_pim(&id);
+            self.disconnect_personal_data(&id);
         }
         if reconnect && server {
             self.jobs.push(Job::Start { account: config, password: password.map(Secret) });

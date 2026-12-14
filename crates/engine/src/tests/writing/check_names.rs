@@ -89,3 +89,11 @@ fn nothing_written_nothing_to_check() {
     let r = s.run("compose.checkNames", &json!({})).unwrap();
     assert_eq!((r["resolved"].as_u64(), r["several"].as_array().map(Vec::len)), (Some(0), Some(0)));
 }
+
+#[test]
+fn missing_saved_book_does_not_expose_mail_history() {
+    let mut s = sample_session("missing-book");
+    assert!(!s.address_book("all", "").is_empty());
+    assert!(s.address_book("book:missing:missing", "").is_empty());
+    assert!(!s.address_book("all", "").is_empty());
+}
