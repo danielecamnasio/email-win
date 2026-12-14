@@ -45,7 +45,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         ),
         toggle!("view.classicRibbon", "Classic ribbon", "View › Layout", classic_ribbon),
         CommandSpec::new("view.toolbar", "Customize toolbar", "Home › Toolbar", toolbar).params(
-            r#"{"module": "mail"|"calendar"|"people"|"tasks"|"notes", "items"?: [id, …] (its buttons, in this order; the answer's `available` lists the ids it can have), "reset"?: true (its own buttons again)} (with neither: the toolbar as it stands)"#,
+            r#"{"module": "mail", "items"?: [id, …] (its buttons, in this order; the answer's `available` lists the ids it can have), "reset"?: true (its own buttons again)} (with neither: the toolbar as it stands)"#,
         ),
         toggle!("view.hideRibbon", "Hide the ribbon", "View › Layout", ribbon_hidden).key("Mod+F1"),
         CommandSpec::new("view.accent", "Accent colour", "File › Options › Personalize", |s, v| {
@@ -319,7 +319,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"calendar": bar.calendar, "appointments": bar.appointments, "tasks": bar.tasks, "width": bar.width, "split": bar.split}))
         }).setting("todo_bar")
         .params(
-            r#"{"part"?: "tasks" (that part; none: all of them), "on"?: bool (shown or hidden; not given: the other way), "off"?: true (all hidden), "width"?: number, "split"?: 15…85 (the appointments' share of the height, in percent, when the tasks are under them)}"#,
+            r#"{"part"?: "calendar"|"appointments"|"tasks" (that part; none: all of them), "on"?: bool (shown or hidden; not given: the other way), "off"?: true (all hidden), "width"?: number, "split"?: 15…85 (the appointments' share of the height, in percent, when the tasks are under them)}"#,
         ),
         CommandSpec::new("todo.complete", "Mark complete", "To-Do Bar", |s, v| {
             let key = p::req_str(v, "key")?;

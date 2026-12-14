@@ -1,25 +1,13 @@
-//! Printing (issue #329): a PDF handed to the system's printing, a message's and what Calendar,
-//! People and Tasks print (an event, a contact, a task, the people and tasks listed, the
-//! calendar's days).
+//! Print messages, contact cards and lists of recipients.
 
 use crate::*;
 
-/// Something of Calendar, People or Tasks to print.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PrintWhat {
-    /// An event as its form has it, saved or not (the form's params, as event.update takes
-    /// them): Outlook prints what the open form shows.
-    Event(Value),
     /// A contact, as contact.update's params give it (a `uid` alone: as it's kept).
     Contact(Value),
     /// People as a list, in this order.
     People(Vec<String>),
-    /// A task as its form has it, saved or not (task.update's params).
-    Task(Value),
-    /// The task list as it's listed: its search.
-    Tasks(String),
-    /// The calendar's days on screen: as the view shows them, or as a list.
-    Calendar { shown: bool },
 }
 
 /// Where something printed goes.
@@ -43,30 +31,12 @@ impl MailApp {
     fn print_command(&self, what: &PrintWhat) -> (String, &'static str, Value) {
         let s = &self.session;
         match what {
-            PrintWhat::Event(form) => {
-                let uid = form.get("uid").and_then(Value::as_str).unwrap_or_default();
-                let saved = || s.find_event(uid).map(|(_, e)| e.event.summary.clone());
-                (text_of(form, "summary").or_else(saved).unwrap_or_default(), "event.exportPdf", form.clone())
-            }
             PrintWhat::Contact(card) => {
                 let uid = card.get("uid").and_then(Value::as_str).unwrap_or_default();
                 let saved = || s.find_person(uid).map(|p| p.card.display());
                 (text_of(card, "name").or_else(saved).unwrap_or_default(), "contact.exportPdf", card.clone())
             }
             PrintWhat::People(uids) => (tl!("Contacts").to_string(), "people.exportPdf", json!({"uids": uids})),
-            PrintWhat::Task(form) => {
-                let uid = form.get("uid").and_then(Value::as_str).unwrap_or_default();
-                let saved = || s.find_task(uid).map(|r| r.task.title);
-                (text_of(form, "title").or_else(saved).unwrap_or_default(), "task.exportPdf", form.clone())
-            }
-            PrintWhat::Tasks(query) => (tl!("Tasks").to_string(), "tasks.exportPdf", json!({"query": query})),
-            PrintWhat::Calendar { shown } => {
-                let (from, to) = s.cal_days();
-                let style = if *shown { "shown" } else { "list" };
-                let day = sammail_engine::model::dates::day_string;
-                let days = json!({"from": day(from), "to": day(to - 1), "style": style});
-                (tl!("Calendar").to_string(), "calendar.exportPdf", days)
-            }
         }
     }
 
@@ -91,15 +61,8 @@ impl MailApp {
         if self.services.downloads() {
             let s = &self.session;
             let doc = match what {
-                PrintWhat::Event(form) => s.event_doc(form),
                 PrintWhat::Contact(card) => s.contact_doc(card),
                 PrintWhat::People(uids) => Ok(s.people_doc(uids)),
-                PrintWhat::Task(form) => s.task_doc(form),
-                PrintWhat::Tasks(query) => Ok(s.tasks_doc(query)),
-                PrintWhat::Calendar { shown } => {
-                    let (from, to) = s.cal_days();
-                    Ok(s.calendar_doc(from, to, *shown))
-                }
             };
             match doc {
                 Ok(d) => {

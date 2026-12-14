@@ -77,12 +77,6 @@ impl MailApp {
                             acts.push(Action::Run("task.delete", json!({"uid": r.task.uid})));
                         }
                     }
-                    // The tasks as they're listed, on paper (issue #329); one alone from its form.
-                    "tasks.exportPdf" => {
-                        if widgets::tool_button(ui, Icon::Print, "Print", &t, true).clicked() {
-                            acts.push(Action::PrintItem(PrintWhat::Tasks(query.clone())));
-                        }
-                    }
                     "task.arrange" => tasks_arrangement(ui, s, t, acts),
                     id => {
                         super::toolbar::shared_item(ui, s, &t, id, acts);
@@ -243,18 +237,6 @@ fn calendar_item(ui: &mut Ui, s: &Session, t: Tokens, id: &'static str, acts: &m
             if widgets::tool_toggle(ui, Icon::Calendar, "Side by side", &t, s.prefs.calendars_side_by_side).clicked() {
                 acts.push(Action::Run("calendar.sideBySide", json!({})));
             }
-        }
-        // The days on screen on paper (issue #329), as the view shows them or as a list.
-        "calendar.exportPdf" => {
-            let r = widgets::menu_tool_button(ui, Icon::Print, "Print", &t, true);
-            crate::menus::drop_down(&r).show(|ui| {
-                for (label, shown) in [("As shown", true), ("As a list", false)] {
-                    if ui.button(tl!(label)).clicked() {
-                        acts.push(Action::PrintItem(PrintWhat::Calendar { shown }));
-                        ui.close();
-                    }
-                }
-            });
         }
         "calendar.view" => views(ui, s, t, acts),
         id => {

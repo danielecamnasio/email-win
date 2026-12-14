@@ -205,11 +205,6 @@ fn reply(ui: &mut Ui, s: &Session, t: &Tokens, f: &EventForm, acts: &mut Vec<Act
 fn more(ui: &mut Ui, t: &Tokens, f: &EventForm, uid: &str, acts: &mut Vec<Action>) {
     let r = widgets::more_pill(ui, "More actions", t);
     crate::menus::drop_down(&r).show(|ui| {
-        // As the form has it (issue #329).
-        if ui.button(tl!("Print")).clicked() {
-            acts.push(Action::PrintItem(crate::PrintWhat::Event(f.params())));
-            ui.close();
-        }
         if f.can_delegate && ui.button(tl!("Delegate…")).clicked() {
             let occurrence = f.occurrence.filter(|_| f.recurring || f.this_occurrence);
             acts.push(Action::Dialog(crate::Dialog::PassMeeting(PassForm::new(Passing::Delegate, uid, &f.summary, occurrence))));

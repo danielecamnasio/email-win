@@ -21,6 +21,56 @@ jobs:
           shared-key: sammail-startup-tests
       - name: Test constructors, preferences and offline archives
         run: cargo +stable test -p sammail-engine --test mail_startup
+      - name: Mail engine regression tests
+        shell: pwsh
+        run: |
+          $cases = @(
+            'sample_inbox_lists_newest_first_with_groups'
+            'open_marks_read_and_shows_text_and_attachments'
+            'delete_archive_move_and_permanent_delete'
+            'folders_create_rename_move_delete_and_favorites'
+            'search_finds_bodies_fields_and_attachment_names'
+            'a_flag_set_on_a_result_is_set_in_the_folder_and_the_results'
+            'compose_reply_and_send_locally'
+            'offline_sends_wait_in_the_outbox'
+            'messages_save_as_eml_and_pdf'
+            'attachments_preview_and_save_all'
+            'a_forward_keeps_a_text_files_charset'
+            'a_draft_opened_again_keeps_its_fonts'
+          )
+          $report = Join-Path $env:RUNNER_TEMP 'sammail-engine-results.log'
+          cargo +stable test -p sammail-engine --lib -- @cases --test-threads=2 | Tee-Object -FilePath $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($case in $cases) {
+            if (!(Select-String -Path $report -SimpleMatch "::$case ... ok" -Quiet)) { throw "Missing passing test $case" }
+          }
+  transport:
+    name: IMAP and SMTP on local test servers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-transport
+      - name: Test transport and offline delivery
+        shell: pwsh
+        run: |
+          $cases = @(
+            'working_offline_keeps_drafts_and_mail_until_back'
+            'full_sync_cycle'
+            'worker_pool_end_to_end_over_tcp'
+            'outbox_holds_mail_until_smtp_is_back'
+            'lists_folders_with_roles'
+          )
+          $report = Join-Path $env:RUNNER_TEMP 'sammail-net-results.log'
+          cargo +stable test -p sammail-net --lib -- @cases --test-threads=2 | Tee-Object -FilePath $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($case in $cases) {
+            if (!(Select-String -Path $report -SimpleMatch "::$case ... ok" -Quiet)) { throw "Missing passing test $case" }
+          }
   build:
     runs-on: windows-latest
     steps:

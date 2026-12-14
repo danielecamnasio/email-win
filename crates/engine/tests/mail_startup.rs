@@ -53,3 +53,21 @@ fn saved_accounts_start_mail_only_and_leave_existing_documents_intact() {
     drop(mail);
     assert_eq!(store.load_account_doc_bytes("local1", "pim.json").unwrap(), before);
 }
+
+#[test]
+fn sample_starts_with_an_inbox_and_no_personal_document() {
+    use sammail_engine::sample;
+    let store = Store::memory();
+    let now = 1_791_979_200;
+    assert!(sample::seed_if_empty(&store, now).unwrap());
+    assert!(!sample::seed_if_empty(&store, now).unwrap());
+    let mut mail = Session::open_mail(Some(store.clone()), Clock::new(now, 0));
+    assert_eq!(mail.module, Module::Mail);
+    assert_eq!(mail.view_title(), "Inbox");
+    assert!(!mail.list.is_empty());
+    assert!(mail.take_jobs().is_empty());
+    assert!(store.load_account_doc_bytes(sample::SAMPLE_ACCOUNT, "pim.json").unwrap().is_none());
+    for id in ["event.exportPdf", "calendar.exportPdf", "tasks.exportPdf", "task.exportPdf"] {
+        assert!(mail.registry().get(id).is_none());
+    }
+}

@@ -1,5 +1,5 @@
 //! Commands: what the system hands SamMail as its mail app (`mailto:` links, and `.eml`,
-//! `.ics` and `.vcf` files opened with it).
+//! `.msg` and `.vcf` files opened with it).
 
 use sammail_model::Job;
 
@@ -21,7 +21,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"url": "mailto:…" (RFC 6068: to, cc, bcc, subject and body; nothing is attached)}"#),
         CommandSpec::new("file.open", "Open a mail file", "Another app › Open with SamMail", open_mail_file)
-            .params(r#"{"path": string (.eml and .msg show the message; .ics adds its events to the calendar, .vcf its people to the contacts)}"#),
+            .params(r#"{"path": string (.eml and .msg show the message; .vcf opens contacts)}"#),
         CommandSpec::new("file.addToFolder", "Add message files to a folder", "Folder pane (files dropped on a folder)", add_to_folder)
             .params(r#"{"paths": [string] (.eml and Outlook .msg files), "folder"?: string (the folder open), "account"?: string}"#),
     ]
@@ -33,10 +33,10 @@ pub fn is_message_file(path: &str) -> bool {
     matches!(ext.as_str(), "eml" | "msg")
 }
 
-/// Whether SamMail opens a file itself, by its name: a message, calendar or contacts file
+/// Whether SamMail opens a file itself, by its name: a message or contacts file
 /// (`file.open`). Others the Finder sends it are attached to a new message (issue #96).
 pub fn is_mail_file(path: &str) -> bool {
-    Kind::by_name(path).is_some()
+    matches!(Kind::by_name(path), Some(Kind::Contacts | Kind::Message | Kind::Outlook))
 }
 
 /// Message files put into a folder (issue #38): the open one unless another is named. The files
@@ -138,8 +138,7 @@ impl Kind {
     }
 }
 
-/// Open `path`: a message is answered with what to show (as `attachment.preview` answers); a
-/// calendar's events and tasks and a contacts file's people are added to the account on screen.
+/// Open a message or import a contact card.
 fn open_mail_file(s: &mut Session, v: &Value) -> CmdResult {
     use std::io::Read;
     let given = p::req_str(v, "path")?;
@@ -166,35 +165,7 @@ fn open_mail_file(s: &mut Session, v: &Value) -> CmdResult {
     }
     let bytes = read_more(path, file, head, kind.max(), too_big)?;
     match kind {
-        Kind::Calendar => {
-            let cal = sammail_model::ical::parse(&String::from_utf8_lossy(&bytes), i64::from(s.clock.offset));
-            let (mut added, mut skipped, mut first) = (0usize, 0usize, None);
-            for e in cal.events {
-                let start = e.start;
-                match s.create_event(None, None, e) {
-                    Ok(_) => {
-                        added += 1;
-                        first = first.or(Some(start));
-                    }
-                    Err(e @ CmdError::Disabled(_)) => return Err(e),
-                    Err(_) => skipped += 1,
-                }
-            }
-            // Its to-dos go to the tasks (in place of those with their uids, as events do).
-            let mut tasks = 0usize;
-            for t in cal.tasks {
-                match s.open_task(None, t) {
-                    Ok(_) => tasks += 1,
-                    Err(e @ CmdError::Disabled(_)) => return Err(e),
-                    Err(_) => skipped += 1,
-                }
-            }
-            // The calendar goes to the first one's day, to show it.
-            if let Some(start) = first {
-                s.cal_day = Some(start.saturating_add(i64::from(s.clock.offset)).div_euclid(86_400));
-            }
-            Ok(json!({"kind": "calendar", "name": name, "added": added, "tasks": tasks, "skipped": skipped, "start": first}))
-        }
+        Kind::Calendar => Err(CmdError::Disabled("Calendar files can be attached to a message, not imported".into())),
         Kind::Contacts => {
             let (mut added, mut skipped) = (0usize, 0usize);
             for c in sammail_model::vcard::parse(&String::from_utf8_lossy(&bytes)) {

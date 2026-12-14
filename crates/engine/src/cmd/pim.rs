@@ -2,12 +2,8 @@
 
 use super::*;
 
-use crate::session::pim::MAX_SECONDS;
-
 mod card;
-mod event;
 pub(super) use card::card_from;
-pub(super) use event::event_from;
 
 pub(super) fn commands() -> Vec<CommandSpec> {
     vec![
@@ -61,9 +57,4 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .key("Mod+Shift+B")
         .params(r#"{"query"?: string, "source"?: "all" | "people" | "book:<account>:<book id>" (default: the one it opens with)}"#),
     ]
-}
-
-/// The user organizes this event and it has guests to tell.
-pub(super) fn organized_by_me(s: &Session, e: &sammail_model::ical::CalEvent) -> bool {
-    !e.attendees.is_empty() && s.organizes(e)
 }

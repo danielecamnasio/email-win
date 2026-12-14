@@ -11,7 +11,6 @@ use sammail_print as print;
 
 use super::*;
 
-mod hours;
 mod pim;
 
 pub(super) use pim::commands;

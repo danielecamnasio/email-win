@@ -531,63 +531,6 @@ impl Session {
         out
     }
 
-    fn note_account(&self, uid: &str) -> Result<String, CmdError> {
-        self.pim
-            .iter()
-            .find(|(_, p)| p.notes.iter().any(|n| n.note.uid == uid))
-            .map(|(a, _)| a.clone())
-            .ok_or_else(|| CmdError::Params(format!("no note `{uid}`")))
-    }
-
-    /// Notes go to the server only where it keeps them (Exchange's Notes folder).
-    fn notes_sync(&self, account: &str) -> bool {
-        self.account(account).is_some_and(|a| !a.is_local() && a.config.ews.is_some())
-    }
-
-    /// A new note; returns its uid.
-    pub fn create_note(&mut self, account: Option<&str>, text: &str, color: Option<u8>) -> CmdResult {
-        let account = self.account_or_shown(account)?;
-        let note = sammail_model::pim::Note {
-            uid: self.new_uid(),
-            text: cap_note(text),
-            color: color.unwrap_or(sammail_model::pim::NOTE_YELLOW).min(sammail_model::pim::NOTE_COLORS - 1),
-            modified: self.clock.now,
-            files: Vec::new(),
-        };
-        let uid = note.uid.clone();
-        let remote = self.notes_sync(&account);
-        let p = self.pim_mut(&account);
-        if p.notes.len() >= MAX_NOTES {
-            return Err(CmdError::Params(format!("an account keeps at most {MAX_NOTES} notes")));
-        }
-        p.notes.push(sammail_model::pim::StoredNote { note, dirty: remote, ..Default::default() });
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"uid": uid, "account": account}))
-    }
-
-    /// Change a note's text or colour.
-    pub fn update_note(&mut self, uid: &str, text: Option<&str>, color: Option<u8>) -> CmdResult {
-        let account = self.note_account(uid)?;
-        let remote = self.notes_sync(&account);
-        let now = self.clock.now;
-        let p = self.pim_mut(&account);
-        let Some(n) = p.notes.iter_mut().find(|n| n.note.uid == uid) else { return Err(CmdError::Params(format!("no note `{uid}`"))) };
-        let before = n.note.clone();
-        if let Some(t) = text {
-            n.note.text = cap_note(t);
-        }
-        if let Some(c) = color {
-            n.note.color = c.min(sammail_model::pim::NOTE_COLORS - 1);
-        }
-        if n.note == before {
-            return Ok(serde_json::json!({"uid": uid, "changed": false}));
-        }
-        n.note.modified = now;
-        n.dirty |= remote;
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"uid": uid}))
-    }
-
     /// A note's file `index` (in [`Note::kept_files`]'s order): its name and bytes.
     ///
     /// [`Note::kept_files`]: sammail_model::pim::Note::kept_files
@@ -599,27 +542,6 @@ impl Session {
         let data = sammail_mime::decode_base64(f.base64).ok_or_else(|| CmdError::Failed(format!("{} couldn't be read", f.file_name())))?;
         Ok((sammail_mime::sanitize_filename(f.file_name()), data))
     }
-
-    pub fn delete_note(&mut self, uid: &str) -> CmdResult {
-        let account = self.note_account(uid)?;
-        let p = self.pim_mut(&account);
-        let mut remote = false;
-        for n in p.notes.iter().filter(|n| n.note.uid == uid && !n.href.is_empty()) {
-            remote = true;
-            p.deleted.push(Tombstone { href: n.href.clone(), etag: n.etag.clone(), ..Default::default() });
-        }
-        p.notes.retain(|n| n.note.uid != uid);
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"deleted": uid}))
-    }
-}
-
-/// Most notes an account keeps, and most characters in one.
-const MAX_NOTES: usize = 5_000;
-const MAX_NOTE_CHARS: usize = 100_000;
-
-fn cap_note(text: &str) -> String {
-    text.chars().take(MAX_NOTE_CHARS).collect()
 }
 
 fn check_event(e: &CalEvent) -> Result<(), CmdError> {
