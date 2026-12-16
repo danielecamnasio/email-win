@@ -93,10 +93,26 @@ pub(super) fn row_with_sync(
         for group in items.chunk_by(|a, b| a.group == b.group) {
             if matches!(group[0].group, "New" | "Respond") {
                 continue;
-            } else if matches!(group[0].group, "Tags" | "Find" | "Send & Receive") {
-                // The old Find group contains filtering, not the top-bar text search.
+            } else if group[0].group == "Tags" {
+                // Mark/read, flag, categorize, pin and snooze remain accessible inside their own pill.
+                egui::Frame::new()
+                    .corner_radius(18)
+                    .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
+                    .inner_margin(egui::Margin::symmetric(8, 1))
+                    .show(ui, |ui| {
+                        widgets::with_full_toolbar_labels(ui, |ui| {
+                            let menu = widgets::menu_tool_button(ui, Icon::Flag, "Flag", t, true);
+                            crate::menus::drop_down(&menu).show(|ui| {
+                                for item in group {
+                                    ui.horizontal(|ui| draw(ui, item, acts));
+                                }
+                            });
+                        });
+                    });
+            } else if matches!(group[0].group, "Find" | "Send & Receive") {
+                // Keep filtering independent from the top-bar text search.
                 let label = if group[0].group == "Find" { "Filter" } else { group[0].group };
-                let icon = match label { "Tags" => Icon::Tag, "Filter" => Icon::Funnel, _ => Icon::Sync };
+                let icon = if label == "Filter" { Icon::Funnel } else { Icon::Sync };
                 let menu = widgets::menu_tool_button(ui, icon, label, t, true);
                 crate::menus::drop_down(&menu).show(|ui| {
                     for item in group {
