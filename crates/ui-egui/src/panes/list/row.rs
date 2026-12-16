@@ -186,12 +186,12 @@ impl MessageRow<'_> {
             None => egui::Color32::TRANSPARENT,
         };
         let fill = crate::motion::mix(crate::motion::mix(rest, t.hover_row, hover), t.accent_soft, sel);
-        p.rect_filled(r.shrink2(vec2(4.0, 1.0)), f32::from(crate::sizes::CONTROL_RADIUS), fill);
+        p.rect_filled(r.shrink2(vec2(6.0, 3.0)), f32::from(crate::sizes::CONTROL_RADIUS), fill);
         if self.unread {
             p.rect_filled(mr.rect(Rect::from_min_size(r.min + vec2(4.0, 8.0), vec2(3.0, r.height() - 16.0))), 2.0, t.accent);
         }
         let rule = [mr.pos(r.left_bottom() + vec2(14.0, 0.0)), mr.pos(r.right_bottom() - vec2(8.0, 0.0))];
-        p.line_segment(rule, egui::Stroke::new(1.0, t.border.gamma_multiply(0.6)));
+        p.line_segment(rule, egui::Stroke::new(1.0, t.border.gamma_multiply(0.3)));
     }
 
     /// A line between `from` and `to`, at its start: right-to-left text starts at the right, as

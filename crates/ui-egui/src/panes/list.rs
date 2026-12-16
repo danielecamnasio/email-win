@@ -70,15 +70,15 @@ fn row_height(s: &Session) -> f32 {
     }
     match (s.prefs.compact, s.prefs.show_preview) {
         (true, _) => 46.0,
-        (false, true) => 76.0,
-        (false, false) => 58.0,
+        (false, true) => 84.0,
+        (false, false) => 64.0,
     }
 }
 
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     // The single-line list's head is one line too, close to its rows.
-    let (top, bottom) = if s.prefs.single_line { (5, 4) } else { (10, 6) };
+    let (top, bottom) = if s.prefs.single_line { (5, 4) } else { (18, 12) };
     egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 10, top, bottom }).show(ui, |ui| {
         // Against the right in a right-to-left interface (egui runs its rows from there too).
         ui.with_layout(crate::bidi::column(), |ui| list_head(s, &t, ui, acts));
@@ -96,7 +96,7 @@ fn list_head(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>
     // Cut short where it's too long, the whole of it on hover (issue #200): a search's heading
     // holds its query, and a long one widened the list as far as it goes, then ran past it.
     ui.horizontal(|ui| {
-        ui.add(egui::Label::new(RichText::new(crate::view_title(s)).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text)).truncate());
+        ui.add(egui::Label::new(RichText::new(crate::view_title(s)).font(theme::semibold(crate::sizes::TITLE)).color(t.text)).truncate());
     });
     ui.add_space(4.0);
     if s.focus_split() {

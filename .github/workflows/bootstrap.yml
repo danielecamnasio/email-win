@@ -1,10 +1,10 @@
-name: SamMail Windows x64
+name: SamMail One UI Windows x64
 run-name: "SamMail portable · ${{ github.ref_name }} · #${{ github.run_number }}"
 on:
   workflow_dispatch:
   push:
-    branches: [beta]
-    paths: ['.github/workflows/bootstrap.yml']
+    branches: [ui]
+    paths: ['.github/workflows/bootstrap.yml', 'crates/ui-egui/**']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,8 @@ jobs:
           shared-key: sammail-startup-tests
       - name: Test constructors, preferences and offline archives
         run: cargo +stable test -p sammail-engine --test mail_startup
+      - name: Provider badge domain tests
+        run: cargo +stable test -p sammail-ui-egui --lib look::providers::tests::recognized_domains_only
       - name: Mail engine regression tests
         shell: pwsh
         run: |
@@ -136,8 +138,8 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: SamMail-v0.1.1-Windows-x64-portable-${{ github.run_number }}
+          name: E-mail-OneUI-Windows-x64-portable-${{ github.run_number }}
           path: dist/portable/
           if-no-files-found: error
 
-# Retry the Windows portable build for the current beta source.
+# Build the actual One UI client; package version remains 0.1.1 until v0.2 is approved.

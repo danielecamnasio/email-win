@@ -29,8 +29,8 @@ pub(super) fn set_density(ui: &Ui, density: FolderDensity) {
 /// fits about as many folders as Outlook for Mac in the same height.
 pub(super) fn sizes(ui: &Ui) -> Sizes {
     match ui.data(|d| d.get_temp::<FolderDensity>(density_id())).unwrap_or_default() {
-        FolderDensity::Spacious => Sizes { row: 30.0, text: 13.5, heading: 13.0, indent: 14.0 },
-        FolderDensity::Medium => Sizes { row: 25.0, text: 13.0, heading: 12.5, indent: 11.0 },
+        FolderDensity::Spacious => Sizes { row: 36.0, text: 14.0, heading: 13.0, indent: 14.0 },
+        FolderDensity::Medium => Sizes { row: 30.0, text: 13.5, heading: 12.5, indent: 11.0 },
         FolderDensity::Compact => Sizes { row: 21.0, text: 12.5, heading: 12.0, indent: 8.0 },
     }
 }
@@ -71,7 +71,7 @@ pub(super) fn section_header(ui: &mut Ui, t: &Tokens, label: &str, open: bool) -
     corner_inset(ui, rect);
     crate::widgets::named(ui, &resp, tl!(label), true, Some(open));
     if crate::menus::lit(&resp) {
-        ui.painter().rect_filled(rect, 4.0, t.hover_row);
+        ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), t.hover_row);
     }
     let m = crate::bidi::Mirror::new(rect);
     let chev = m.rect(egui::Rect::from_min_size(egui::pos2(rect.min.x + 2.0, rect.center().y - 6.0), vec2(12.0, 12.0)));

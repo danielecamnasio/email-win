@@ -133,7 +133,7 @@ fn big_button(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: bool, o
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     reached(ui, rect);
     if fill {
-        ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), accent_fill(t, enabled, resp.hovered()));
+        ui.painter().rect_filled(rect, (rect.height() / 2.0).min(24.0), accent_fill(t, enabled, resp.hovered()));
     } else if on {
         ui.painter().rect(
             rect,
@@ -492,7 +492,7 @@ fn accent_button_drawn(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled
     let size = vec2(galley.size().x + 40.0, 30.0);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     named(ui, &resp, label, enabled, None);
-    ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), accent_fill(t, enabled, resp.hovered()));
+    ui.painter().rect_filled(rect, (rect.height() / 2.0).min(24.0), accent_fill(t, enabled, resp.hovered()));
     let m = crate::bidi::Mirror::new(rect);
     let ir = m.rect(egui::Rect::from_min_size(rect.min + vec2(10.0, 7.0), vec2(16.0, 16.0)));
     icons::paint(ui.painter(), ir, icon, t.on_accent);
@@ -648,11 +648,8 @@ pub fn switch(ui: &mut Ui, t: &Tokens, on: &mut bool, label: &str) -> Response {
 }
 
 pub fn group_sep(ui: &mut Ui, t: &Tokens) {
-    ui.add_space(4.0);
-    let h = if classic(ui) { CLASSIC_BUTTON_H + CLASSIC_CAPTION_H } else { 26.0 };
-    let (r, _) = ui.allocate_exact_size(vec2(1.0, h), Sense::hover());
-    ui.painter().rect_filled(r, 0.0, t.border);
-    ui.add_space(4.0);
+    let _ = t;
+    ui.add_space(12.0);
     start_group(ui);
 }
 

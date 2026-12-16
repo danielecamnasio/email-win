@@ -2,7 +2,7 @@
 
 use crate::*;
 
-use super::ribbon::{RIBBON_H, RIBBON_H_CLASSIC, module_switch, module_switch_vertical};
+use super::ribbon::{RIBBON_H, module_switch, module_switch_vertical};
 
 mod guard;
 mod reminding;
@@ -12,7 +12,7 @@ pub(crate) use guard::{FrameGuard, guarded_window};
 /// The top bar's height: the ribbon's tabs and the search box, one row (issue #22).
 pub(crate) const TOP_BAR_H: f32 = 40.0;
 /// The top bar's margins, across and down.
-pub(crate) const TOP_BAR_MARGIN: (i8, i8) = (8, 5);
+pub(crate) const TOP_BAR_MARGIN: (i8, i8) = (12, 5);
 /// The narrowest the message list goes beside the reading pane, and the width the reading pane
 /// keeps while the folders and the list have any to give.
 /// The longest pause between the two clicks of a double-click, in seconds: the half second
@@ -266,6 +266,7 @@ impl MailApp {
         if let Some(key) = self.ui.page_message.clone() {
             self.message_page(ui, &key, &mut acts);
         } else {
+            ui.painter().rect_filled(ui.max_rect(), 0.0, self.ui.tokens.bg);
             self.chrome(ui, &mut acts);
             self.panes(ui, &mut acts);
             // The windows of their own the main window opens (a page shows its message alone).
@@ -371,7 +372,7 @@ impl MailApp {
             ctx.set_zoom_factor(zoom);
         }
         // The theme: light or dark, with the accent colour and top bar chosen (issue #8).
-        let want = Tokens::themed(dark, sammail_engine::accent_rgb(&self.session.prefs.accent), self.session.prefs.plain_top_bar);
+        let want = Tokens::themed(dark, None, true);
         if want != self.ui.tokens || ctx.global_style().visuals.panel_fill != self.ui.tokens.surface {
             self.ui.tokens = want;
             theme::apply(&ctx, &self.ui.tokens);
@@ -396,7 +397,7 @@ impl MailApp {
         // The File page has the window to itself, under the window's own title bar (as Outlook's).
         if self.ui.backstage.is_none() {
             let height = if self.ui.bar_two_rows { TOP_BAR_H + super::bars::BAR_ROW_H + 6.0 } else { TOP_BAR_H };
-            let bar = egui::Panel::top("topbar")
+            let bar = egui::Panel::top("topbar").show_separator_line(false)
                 .exact_size(height)
                 .frame(egui::Frame::new().fill(t.bar).inner_margin(Margin::symmetric(TOP_BAR_MARGIN.0, TOP_BAR_MARGIN.1)))
                 .show(ui, |ui| {
@@ -410,18 +411,18 @@ impl MailApp {
                 self.ui.ribbon_peek = false;
             }
             if self.ribbon_shown() {
-                egui::Panel::top("ribbon")
+                egui::Panel::top("ribbon").show_separator_line(false)
                     .frame(
                         // No frame of its own: the panel's line under it is its one edge (with
                         // the frame's, it had four within 47 points).
-                        egui::Frame::new().fill(t.chrome).inner_margin(Margin { left: 8, right: 8, top: 4, bottom: 6 }),
+                        egui::Frame::new().fill(t.chrome).inner_margin(Margin { left: 12, right: 12, top: 4, bottom: 6 }),
                     )
                     .show(ui, |ui| {
                         // Too wide for the window: its last buttons lose their labels, as few as it
                         // takes (worked out from this frame for the next).
                         // One height on every tab: switching tabs doesn't nudge the window below.
-                        let classic = self.session.prefs.classic_ribbon;
-                        ui.set_min_height(if classic { RIBBON_H_CLASSIC } else { RIBBON_H });
+                        let classic = false;
+                        ui.set_min_height(RIBBON_H);
                         let id = widgets::ribbon_fit_id();
                         let start = widgets::RibbonFit {
                             active: true,
@@ -551,7 +552,7 @@ impl MailApp {
                 .size_range(170.0..=most_nav)
                 // The folders close to the edge, as their rows are; the other modules' side panes
                 // (a month, the calendars, people) 12 points in (6, against the panes' 14).
-                .frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(if module == Module::Mail { 6 } else { 12 }, 8)));
+                .frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(if module == Module::Mail { 14 } else { 12 }, 12)));
             let nav = egui::Panel::show_switched(ui, &mut expanded, strip, full, |ui, wide| {
                 if !wide {
                     ui.vertical_centered(|ui| {
@@ -564,9 +565,11 @@ impl MailApp {
                     });
                     return;
                 }
-                egui::Panel::bottom("modules").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 4))).show(ui, |ui| {
-                    module_switch(ui, &t, module, acts);
-                });
+                if module != Module::Mail {
+                    egui::Panel::bottom("modules").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 4))).show(ui, |ui| {
+                        module_switch(ui, &t, module, acts);
+                    });
+                }
                 // Minimize, as Outlook's ‹ at the top of its folder pane: in Mail at the end of
                 // the folders' first row (issue #188: a row of its own left a strip above them),
                 // elsewhere above the pane, at its end (its left in Arabic and Hebrew, as Mail's).
@@ -579,7 +582,17 @@ impl MailApp {
                     });
                 }
                 match module {
-                    Module::Mail => nav::show(&self.session, &t, ui, true, acts),
+                    Module::Mail => {
+                        let can_compose = self.session.registry().get("mail.new").is_some_and(|c| (c.enabled)(&self.session).is_none());
+                        ui.add_space(8.0);
+                        ui.label(egui::RichText::new(tl!("Mail")).font(theme::semibold(crate::sizes::TITLE)).color(t.text));
+                        ui.add_space(12.0);
+                        if widgets::accent_button(ui, Icon::NewMail, "New mail", &t, can_compose).clicked() {
+                            acts.push(Action::Run("mail.new", json!({})));
+                        }
+                        ui.add_space(12.0);
+                        nav::show(&self.session, &t, ui, true, acts);
+                    }
                     Module::Calendar => calendar::nav(&self.session, &mut self.ui, ui, acts),
                     Module::People => people::nav(&self.session, &mut self.ui, ui, acts),
                     Module::Tasks => tasks::nav(&self.session, &mut self.ui, ui, acts),
@@ -603,7 +616,8 @@ impl MailApp {
             }
             // No line of its own round it: the panels' lines between the panes are one each (with
             // it, each was two, 2 points beside 1).
-            let list_frame = egui::Frame::new().fill(t.surface);
+            let mail_surface = || egui::Frame::new().fill(t.surface).corner_radius(crate::sizes::SURFACE_RADIUS).outer_margin(Margin::same(5));
+            let list_frame = mail_surface();
             // Calendar, People, Tasks and Notes: their pane fills the rest.
             let other: Option<fn(&Session, &mut UiState, &mut Ui, &mut Vec<Action>)> = match module {
                 Module::Calendar => Some(calendar::show),
@@ -624,14 +638,14 @@ impl MailApp {
                         let most = (ui.available_width() - READING_LEAST).clamp(LIST_LEAST, 720.0);
                         let list = start("list")
                             .resizable(true)
-                            .default_size(self.ui.pane_sizes.list.unwrap_or(390.0))
+                            .default_size(self.ui.pane_sizes.list.unwrap_or(350.0))
                             .size_range(LIST_LEAST..=most)
                             .frame(list_frame)
                             .show(ui, |ui| {
                                 list::show(&self.session, &mut self.ui, ui, acts);
                             });
                         self.ui.pane_sizes.list = PaneSizes::kept(list.response.rect.width()).or(self.ui.pane_sizes.list);
-                        let reading = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
+                        let reading = egui::CentralPanel::default().frame(mail_surface()).show(ui, |ui| {
                             reading::show(&mut self.session, &mut self.ui, ui, acts);
                         });
                         self.ui.panes.extend([(Pane::List, list.response.rect), (Pane::Reading, reading.response.rect)]);
@@ -650,7 +664,7 @@ impl MailApp {
                                 list::show(&self.session, &mut self.ui, ui, acts);
                             });
                         self.ui.pane_sizes.list_above = PaneSizes::kept(above.response.rect.height()).or(self.ui.pane_sizes.list_above);
-                        let reading = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
+                        let reading = egui::CentralPanel::default().frame(mail_surface()).show(ui, |ui| {
                             reading::show(&mut self.session, &mut self.ui, ui, acts);
                         });
                         self.ui.panes.extend([(Pane::List, above.response.rect), (Pane::Reading, reading.response.rect)]);

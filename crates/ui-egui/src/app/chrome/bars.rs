@@ -45,6 +45,9 @@ impl MailApp {
                 let t = self.ui.tokens;
                 super::caption::mark(ui, &t);
             }
+            let t = self.ui.tokens;
+            ui.label(egui::RichText::new("E-mail").font(theme::semibold(crate::sizes::SUBTITLE)).color(t.on_bar));
+            ui.add_space(6.0);
             self.ribbon_tabs(ui, acts);
             controls.push(ui.min_rect());
             ui.spacing_mut().item_spacing.x = 4.0;
@@ -81,12 +84,12 @@ impl MailApp {
     fn top_search(&mut self, ui: &mut Ui, search_w: f32, acts: &mut Vec<Action>) -> egui::Rect {
         let t = self.ui.tokens;
         // On a plain bar the box needs its own edge to stand out.
-        let edge = if t.bar == t.chrome { egui::Stroke::new(1.0, t.border) } else { egui::Stroke::NONE };
+        let edge = egui::Stroke::NONE;
         let frame = egui::Frame::new()
-            .fill(if t.dark { t.surface } else { Color32::WHITE })
+            .fill(if t.dark { Color32::from_gray(0x27) } else { Color32::from_gray(0xEF) })
             .stroke(edge)
-            .corner_radius(crate::sizes::SURFACE_RADIUS)
-            .inner_margin(Margin::symmetric(8, 3));
+            .corner_radius(100)
+            .inner_margin(Margin::symmetric(12, 3));
         frame
             .show(ui, |ui| {
                 // Keep the search icon and field on the language's reading edge.

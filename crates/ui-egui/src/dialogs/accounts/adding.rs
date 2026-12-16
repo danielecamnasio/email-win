@@ -42,6 +42,13 @@ pub(super) fn add_account(ui: &mut Ui, f: &mut AccountForm, s: &Session, t: &Tok
     }
     let said = f.check.said(s, f.smtp_sign_in.own);
     basics(ui, f, s, &said, acts);
+    if let Some(provider) = crate::look::providers::Provider::from_email(&f.email) {
+        ui.horizontal(|ui| {
+            let (badge, _) = ui.allocate_exact_size(egui::vec2(32.0,32.0), egui::Sense::hover());
+            crate::look::providers::paint(ui.painter(), badge, provider);
+            ui.label(egui::RichText::new(provider.name()).color(t.text));
+        });
+    }
     // What looking the servers up found: only IMAP and POP have servers to look up.
     if f.kind.imap_or_pop() {
         found_note(ui, f, s, t);

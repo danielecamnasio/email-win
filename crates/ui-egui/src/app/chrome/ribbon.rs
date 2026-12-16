@@ -68,9 +68,7 @@ impl MailApp {
                 self.ui.tab = tab;
                 self.ui.ribbon_peek = hidden && !on;
             }
-            if r.double_clicked() {
-                acts.push(Action::Run("view.hideRibbon", json!({})));
-            }
+
         }
         // The Search tab's room kept while it isn't shown (in Mail, where it comes and goes): the
         // search box after the tabs moved under the pointer as it came.
@@ -81,7 +79,7 @@ impl MailApp {
 
     /// Whether the ribbon's buttons are drawn: always, unless it's hidden and no tab was clicked.
     pub(crate) fn ribbon_shown(&self) -> bool {
-        !self.session.prefs.ribbon_hidden || self.ui.ribbon_peek
+        true
     }
 
     /// The hidden ribbon, shown by a click on a tab, goes again with a press anywhere but on it,
@@ -194,7 +192,7 @@ pub(crate) fn card_under_ribbon(ui: &Ui, t: &Tokens, room: egui::Rect) {
         return;
     }
     let rect = egui::Rect::from_min_max(egui::pos2(room.left() - 5.0, top), egui::pos2(room.right() + 5.0, bottom));
-    let fill = if t.dark { t.surface } else { egui::Color32::WHITE };
+    let fill = t.chrome;
     // Its fill alone, no outline: the line under the ribbon is its one edge (the card's outline
     // and the panel's made four edges within 47 points).
     ui.painter()
