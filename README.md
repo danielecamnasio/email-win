@@ -9,7 +9,7 @@ Interfaccia desktop ispirata a Samsung One UI, in fase di sviluppo.</p>
 
 <p align="center">
   <a href="https://github.com/danielecamnasio/sammail/actions">Build Windows</a> ·
-  <a href="https://github.com/danielecamnasio/sammail/tree/ui">Sviluppo One UI</a> ·
+  <a href="https://github.com/danielecamnasio/sammail/tree/beta">Sviluppo One UI</a> ·
   <a href="https://github.com/danielecamnasio/sammail/issues">Segnalazioni</a>
 </p>
 
@@ -38,7 +38,7 @@ Alcuni provider richiedono password specifiche per le applicazioni o autenticazi
 
 ## Download
 
-La versione di riferimento per i test è **v0.1.1**, branch `beta`. Il restyling v0.2 è in corso sul branch `ui`.
+La versione di riferimento per i test è **v0.1.1**, branch `beta`. Il restyling v0.2 è stato integrato nel branch `beta`, dove prosegue lo sviluppo.
 
 1. Aprire [GitHub Actions](https://github.com/danielecamnasio/sammail/actions).
 2. Selezionare una build Windows x64 riuscita del branch desiderato.
@@ -63,9 +63,9 @@ In modalità portatile, mantenere `portable.txt` accanto all'eseguibile. Dati e 
 | v0.3 | Rifiniture e correzioni dell'interfaccia | Pianificata |
 | v0.4 | Integrazione dell'installer Windows | Pianificata |
 
-[Roadmap dettagliata One UI](https://github.com/danielecamnasio/sammail/blob/ui/docs/ONE-UI-ROADMAP.md)
+[Roadmap dettagliata One UI](https://github.com/danielecamnasio/sammail/blob/beta/docs/ONE-UI-ROADMAP.md)
 
-Il branch `main` è il riferimento del repository, `beta` contiene la base di test, `ui` contiene il lavoro grafico sperimentale. Le build del branch `ui` non rappresentano ancora una release v0.2 definitiva.
+Il branch `main` è il riferimento del repository. `beta` è il branch di sviluppo e test attivo, con la nuova grafica integrata. `ui` conserva la cronologia del restyling. Le build di beta non rappresentano ancora una release v0.2 definitiva.
 
 ## Compilazione
 

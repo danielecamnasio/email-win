@@ -1,9 +1,9 @@
-name: SamMail One UI Windows x64
+name: E-mail One UI Windows x64
 run-name: "SamMail portable · ${{ github.ref_name }} · #${{ github.run_number }}"
 on:
   workflow_dispatch:
   push:
-    branches: [ui]
+    branches: [beta]
     paths: ['.github/workflows/bootstrap.yml', 'crates/ui-egui/**']
 permissions:
   contents: read
