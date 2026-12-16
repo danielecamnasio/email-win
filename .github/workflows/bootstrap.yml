@@ -139,3 +139,5 @@ jobs:
           name: SamMail-v0.1.1-Windows-x64-portable-${{ github.run_number }}
           path: dist/portable/
           if-no-files-found: error
+
+# Retry the Windows portable build for the current beta source.
