@@ -11,7 +11,7 @@ pub(super) fn enabled(s: &Session, id: &str) -> bool {
 /// Home: the toolbar as the user made it (issue #380), Outlook's Home unless changed: new items,
 /// deleting, moving, responding, tags and finding, each group named on the classic ribbon.
 pub(super) fn ribbon_home(ui: &mut Ui, s: &Session, t: Tokens, has_files: bool, progress: &mut bool, acts: &mut Vec<Action>) {
-    super::toolbar::row(
+    super::toolbar::row_with_sync(
         ui,
         s,
         &t,

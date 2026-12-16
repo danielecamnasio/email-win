@@ -16,6 +16,21 @@ pub(super) fn row(
     t: &Tokens,
     module: Module,
     captions: bool,
+    shows: impl Fn(&ToolbarItem) -> bool,
+    draw: impl FnMut(&mut Ui, &ToolbarItem, &mut Vec<Action>),
+    acts: &mut Vec<Action>,
+) {
+    // Non-mail modules do not open the mail synchronization menu.
+    let mut progress = false;
+    row_with_sync(ui, s, t, module, captions, false, &mut progress, shows, draw, acts);
+}
+
+pub(super) fn row_with_sync(
+    ui: &mut Ui,
+    s: &Session,
+    t: &Tokens,
+    module: Module,
+    captions: bool,
     has_files: bool,
     progress: &mut bool,
     shows: impl Fn(&ToolbarItem) -> bool,
