@@ -136,7 +136,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
     // The keyboard on the folder shown, last frame.
     let was = current_row(&ctx).filter(|id| ctx.memory(|m| m.focused()) == Some(*id));
     ctx.data_mut(|d| d.remove::<egui::Id>(egui::Id::unique(CURRENT_ROW)));
-    egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+    egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         rows::set_density(ui, s.prefs.folder_density);
         let top = ui.cursor().min.y;

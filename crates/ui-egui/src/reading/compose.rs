@@ -286,7 +286,7 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                 }
                 ui.add_space(8.0);
                 paste_picture(ui, c, acts);
-                egui::ScrollArea::vertical().auto_shrink(false).id_salt("compose-body").show(ui, |ui| {
+                egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("compose-body").show(ui, |ui| {
                     if light_page {
                         let light = theme::Tokens::light();
                         st.tokens = light;

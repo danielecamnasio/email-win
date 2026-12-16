@@ -523,13 +523,13 @@ impl MailApp {
             // alike, Notes too, so the modules' buttons stay where they are (issue #387).
             let mut expanded = !self.session.prefs.folder_pane_minimized;
             let strip =
-                start("nav-min").resizable(false).exact_size(52.0).frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(4, 8)));
+                start("nav-min").show_separator_line(false).resizable(false).exact_size(52.0).frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(4, 8)));
             // In a small window the folders and the list give way, so what's read or written
             // keeps a width it can be read in (it was a strip a word wide).
             let mail_beside = module == Module::Mail && self.session.prefs.reading_pane == ReadingPane::Right;
             let most_nav = if mail_beside { (ui.available_width() - LIST_LEAST - READING_LEAST).clamp(170.0, 380.0) } else { 380.0 };
             // At the size it was last dragged to (issue #171), else as it starts for everyone.
-            let full = start("nav")
+            let full = start("nav").show_separator_line(false)
                 .resizable(true)
                 .default_size(self.ui.pane_sizes.folders.unwrap_or(if module == Module::Mail { 230.0 } else { 260.0 }))
                 .size_range(170.0..=most_nav)
@@ -633,7 +633,7 @@ impl MailApp {
                         // pane had saved, the whole height, and the pane had no room (issue #17).
                         // The pane always keeps some.
                         let most = (ui.available_height() - 160.0).max(140.0);
-                        let above = egui::Panel::top("list-above")
+                        let above = egui::Panel::top("list-above").show_separator_line(false)
                             .resizable(true)
                             .default_size(self.ui.pane_sizes.list_above.unwrap_or(300.0))
                             .size_range(140.0..=most)

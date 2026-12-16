@@ -6,8 +6,8 @@ use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke,
 
 mod dark_mail;
 
-/// SamMail's One UI-inspired blue accent.
-pub const APP_COLOR: Color32 = Color32::from_rgb(0x62, 0x4D, 0xC5);
+/// E-mail's One UI-inspired coral accent.
+pub const APP_COLOR: Color32 = Color32::from_rgb(0xC5, 0x43, 0x4C);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tokens {
@@ -68,8 +68,8 @@ impl Tokens {
             dim: Color32::from_gray(0x59),
             faint: Color32::from_gray(0x76),
             accent: APP_COLOR,
-            on_accent: Color32::from_rgb(0xA6, 0x95, 0xFA),
-            accent_soft: Color32::from_rgb(0xE9, 0xE4, 0xFF),
+            on_accent: Color32::WHITE,
+            accent_soft: Color32::from_rgb(0xFF, 0xE5, 0xE3),
             hover: Color32::from_gray(0xED),
             hover_row: Color32::from_gray(0xF1),
             danger: Color32::from_rgb(0xC4, 0x2B, 0x1C),
@@ -93,9 +93,9 @@ impl Tokens {
             text: Color32::from_gray(0xF3),
             dim: Color32::from_gray(0xB6),
             faint: Color32::from_gray(0x90),
-            accent: Color32::from_rgb(0xA6, 0x95, 0xFA),
+            accent: Color32::from_rgb(0xFF, 0x8B, 0x86),
             on_accent: Color32::BLACK,
-            accent_soft: Color32::from_rgb(0x47, 0x40, 0x79),
+            accent_soft: Color32::from_rgb(0x52, 0x30, 0x32),
             hover: Color32::from_gray(0x2D),
             hover_row: Color32::from_gray(0x25),
             danger: Color32::from_rgb(0xF0, 0x6A, 0x5C),

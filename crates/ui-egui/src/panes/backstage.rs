@@ -147,7 +147,7 @@ pub(crate) fn show_popup(s: &Session, st: &mut UiState, ctx: &egui::Context, act
                 });
             });
             ui.add_space(12.0);
-            let (rect, _) = ui.allocate_exact_size(vec2(width, (height - 90.0).max(100.0)), Sense::hover());
+            let (rect, _) = ui.allocate_exact_size(vec2(width, (height - 118.0).max(80.0)), Sense::hover());
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
             child.set_clip_rect(rect);
             show(s, st, &mut child, acts);
@@ -172,7 +172,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     side.exact_size(rail).show_separator_line(false).frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).corner_radius(18).inner_margin(Margin::symmetric(4, 10))).show(ui, |ui| {
         // It scrolls in a short window: Options' parts under it took the rest past the
         // window's bottom, out of reach (About, Exit and the last parts, at the smallest).
-        egui::ScrollArea::vertical().id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
+        egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             let r = rail_item(ui, &t, Icon::Back, "Back", false);
             if r.clicked() {
@@ -230,7 +230,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     });
     egui::CentralPanel::default().frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).inner_margin(Margin::same(8)).corner_radius(18)).show(ui, |ui| {
         let content_width = ui.available_width();
-        egui::ScrollArea::both().auto_shrink(false).id_salt("backstage").show(ui, |ui| {
+        egui::ScrollArea::both().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("backstage").show(ui, |ui| {
             ui.set_width(content_width.max(360.0));
             egui::Frame::new().inner_margin(Margin { left: 10, right: 12, top: 8, bottom: 16 }).show(ui, |ui| {
                 // Against the side the text starts on, as every row on the page: in Arabic and
@@ -773,7 +773,7 @@ fn about(
             egui::CollapsingHeader::new(RichText::new(format!("{} {} · {}", f.family, f.style, f.licence)).color(t.dim))
                 .id_salt(("craft-font", f.family, f.style))
                 .show(ui, |ui| {
-                    egui::ScrollArea::vertical().max_height(220.0).id_salt(("craft-font-licence", f.family, f.style)).show(ui, |ui| {
+                    egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).max_height(220.0).id_salt(("craft-font-licence", f.family, f.style)).show(ui, |ui| {
                         ui.label(RichText::new(f.licence_text).small().color(t.dim));
                     });
                 });
@@ -786,7 +786,7 @@ fn about(
         ui.add_space(12.0);
         ui.label(RichText::new(tl!("Spelling dictionaries")).font(theme::semibold(crate::sizes::BODY)).color(t.text));
         egui::CollapsingHeader::new(RichText::new("SCOWL · LicenseRef-SCOWL AND BSD-3-Clause").color(t.dim)).id_salt("scowl").show(ui, |ui| {
-            egui::ScrollArea::vertical().max_height(220.0).id_salt("scowl-notice").show(ui, |ui| {
+            egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).max_height(220.0).id_salt("scowl-notice").show(ui, |ui| {
                 ui.label(RichText::new(notice).small().color(t.dim));
             });
         });

@@ -17,7 +17,14 @@ pub fn drop_down(button: &Response) -> Popup<'static> {
 
 /// What a right click on `on` opens ([`Response::context_menu`]).
 pub fn right_click(on: &Response, add: impl FnOnce(&mut Ui)) -> Option<InnerResponse<()>> {
-    Popup::context_menu(on).layout(items()).show(add)
+    Popup::context_menu(on).layout(items()).show(|ui| {
+        let max_height = (ui.ctx().content_rect().height() - 64.0).max(80.0);
+        egui::ScrollArea::vertical()
+            .max_height(max_height)
+            .auto_shrink([true, true])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .show(ui, |ui| ui.with_layout(items(), add));
+    })
 }
 
 /// Whether what `on` draws is lit: under the pointer, or what the right-click menu open is for

@@ -39,9 +39,9 @@ pub(super) fn title_id() -> egui::Id {
 }
 
 /// A row of buttons' height.
-const ROW_H: f32 = 30.0;
+const ROW_H: f32 = crate::sizes::CONTROL_H + 8.0;
 /// The space between the part of a dialog that scrolls and its buttons under it.
-const FOOTER_GAP: f32 = 12.0;
+const FOOTER_GAP: f32 = 16.0;
 
 /// Where a dialog's row of buttons goes, under the part of it that scrolls, so they're always in
 /// sight: as [`show`] laid it out the frame before (`None` as it opens), and whether a row took
@@ -97,12 +97,12 @@ pub(crate) fn button_row_from<R>(ui: &mut Ui, start: impl FnOnce(&mut Ui), add: 
         (whole, whole)
     };
     let mut first = ui.new_child(egui::UiBuilder::new().max_rect(top).layout(crate::bidi::row_from_start(egui::Align::Center)));
-    first.set_clip_rect(top.expand(3.0));
+    first.set_clip_rect(top.expand(4.0));
     start(&mut first);
     let first_wide = if first.min_rect().width() > 0.5 && first.min_rect().is_positive() { first.min_rect().width() } else { 0.0 };
     if MAIN_FIRST {
         let mut row = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(crate::bidi::row_from_end(egui::Align::Center)));
-        row.set_clip_rect(rect.expand(3.0));
+        row.set_clip_rect(rect.expand(4.0));
         let out = add(&mut row);
         needs(ui, row.min_rect().width(), first_wide);
         return out;
@@ -112,7 +112,7 @@ pub(crate) fn button_row_from<R>(ui: &mut Ui, start: impl FnOnce(&mut Ui), add: 
     let from = egui::Rect::from_min_max(egui::pos2((rect.right() - width).max(rect.left()), rect.top()), rect.max);
     let from = crate::bidi::Mirror::new(rect).rect(from);
     let mut row = ui.new_child(egui::UiBuilder::new().max_rect(from).layout(crate::bidi::row_from_start(egui::Align::Center)));
-    row.set_clip_rect(rect.expand(3.0));
+    row.set_clip_rect(rect.expand(4.0));
     let out = add(&mut row);
     let wide = row.min_rect().width();
     if (wide - width).abs() > 0.5 {
@@ -345,13 +345,15 @@ fn laid_out(ui: &mut Ui, id: egui::Id, role: egui::accesskit::Role, max: f32, fi
             // scroll.
             // (egui puts its space between two things there before the gap is added).
             let between = ui.spacing().item_spacing.y;
-            let room = (max - foot_was.map_or(0.0, |r| r.height() + FOOTER_GAP)).max(100.0);
+            let reserve = foot_was.map_or(ROW_H, |r| r.height()) + FOOTER_GAP + between + 8.0;
+            let room = (max - reserve).max(64.0);
             // Its scroll bar beside what scrolls, not over it (floating, it covered the edge of a
             // field or a framed part, as Add account's server settings).
             crate::theme::solid_scroll_bars(ui);
             // In a window of its own, the whole of it: the form as wide as the window, its
             // buttons at the window's bottom however tall the form is.
             let scrolled = egui::ScrollArea::vertical()
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                 .id_salt("dialog-body")
                 .auto_shrink([!fill, !fill])
                 .max_height(room)
@@ -366,7 +368,7 @@ fn laid_out(ui: &mut Ui, id: egui::Id, role: egui::accesskit::Role, max: f32, fi
                 // buttons ended past the fields' edge); in a window of its own, as the window.
                 let row: Need = ui.data(|d| d.get_temp(footer_need_id())).unwrap_or_default();
                 let inner = scrolled.inner_rect.width();
-                let wide = if fill { inner } else { scrolled.content_size.x.max(row.both() + 8.0).min(inner) };
+                let wide = if fill { inner } else { scrolled.content_size.x.max(row.both() + 12.0).min(inner) };
                 let tall = if two_lines(row, wide) { TWO_ROWS_H } else { ROW_H };
                 ui.allocate_exact_size(vec2(wide, tall), Sense::hover()).0
             });

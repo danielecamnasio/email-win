@@ -177,7 +177,7 @@ pub(super) fn hidden_bar(t: &Tokens, ui: &mut Ui, key: &MessageKey, p: &mime::Pa
             });
             if open {
                 ui.add_space(6.0);
-                egui::ScrollArea::vertical().id_salt(id).max_height(180.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).id_salt(id).max_height(180.0).show(ui, |ui| {
                     let mut text = p.hidden_text.as_str();
                     ui.add(
                         egui::TextEdit::multiline(&mut text)
@@ -539,7 +539,7 @@ impl Body<'_> {
                         // Its bar under it, not over its last row (a floating one hid its numbers).
                         ui.scope(|ui| {
                             crate::theme::solid_scroll_bars(ui);
-                            egui::ScrollArea::horizontal().id_salt(id).show(ui, |ui| draw(ui));
+                            egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).id_salt(id).show(ui, |ui| draw(ui));
                         });
                     } else {
                         draw(ui);
