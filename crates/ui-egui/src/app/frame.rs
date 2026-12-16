@@ -12,7 +12,7 @@ pub(crate) use guard::{FrameGuard, guarded_window};
 /// The top bar's height: the ribbon's tabs and the search box, one row (issue #22).
 pub(crate) const TOP_BAR_H: f32 = 40.0;
 /// The top bar's margins, across and down.
-pub(crate) const TOP_BAR_MARGIN: (i8, i8) = (8, 5);
+pub(crate) const TOP_BAR_MARGIN: (i8, i8) = (12, 5);
 /// The narrowest the message list goes beside the reading pane, and the width the reading pane
 /// keeps while the folders and the list have any to give.
 /// The longest pause between the two clicks of a double-click, in seconds: the half second
@@ -266,6 +266,7 @@ impl MailApp {
         if let Some(key) = self.ui.page_message.clone() {
             self.message_page(ui, &key, &mut acts);
         } else {
+            ui.painter().rect_filled(ui.max_rect(), 0.0, self.ui.tokens.bg);
             self.chrome(ui, &mut acts);
             self.panes(ui, &mut acts);
             // The windows of their own the main window opens (a page shows its message alone).
@@ -414,7 +415,7 @@ impl MailApp {
                     .frame(
                         // No frame of its own: the panel's line under it is its one edge (with
                         // the frame's, it had four within 47 points).
-                        egui::Frame::new().fill(t.chrome).inner_margin(Margin { left: 8, right: 8, top: 4, bottom: 6 }),
+                        egui::Frame::new().fill(t.chrome).inner_margin(Margin { left: 12, right: 12, top: 4, bottom: 6 }),
                     )
                     .show(ui, |ui| {
                         // Too wide for the window: its last buttons lose their labels, as few as it
