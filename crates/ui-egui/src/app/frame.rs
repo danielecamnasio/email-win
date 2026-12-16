@@ -579,7 +579,17 @@ impl MailApp {
                     });
                 }
                 match module {
-                    Module::Mail => nav::show(&self.session, &t, ui, true, acts),
+                    Module::Mail => {
+                        let can_compose = self.session.registry().get("mail.new").is_some_and(|c| (c.enabled)(&self.session).is_none());
+                        ui.add_space(8.0);
+                        ui.label(egui::RichText::new("SamMail").font(theme::semibold(crate::sizes::TITLE)).color(t.text));
+                        ui.add_space(12.0);
+                        if widgets::accent_button(ui, Icon::NewMail, "New mail", &t, can_compose).clicked() {
+                            acts.push(Action::Run("mail.new", json!({})));
+                        }
+                        ui.add_space(12.0);
+                        nav::show(&self.session, &t, ui, true, acts);
+                    }
                     Module::Calendar => calendar::nav(&self.session, &mut self.ui, ui, acts),
                     Module::People => people::nav(&self.session, &mut self.ui, ui, acts),
                     Module::Tasks => tasks::nav(&self.session, &mut self.ui, ui, acts),
@@ -603,7 +613,8 @@ impl MailApp {
             }
             // No line of its own round it: the panels' lines between the panes are one each (with
             // it, each was two, 2 points beside 1).
-            let list_frame = egui::Frame::new().fill(t.surface);
+            let mail_surface = || egui::Frame::new().fill(t.surface).corner_radius(crate::sizes::SURFACE_RADIUS).outer_margin(Margin::same(5));
+            let list_frame = mail_surface();
             // Calendar, People, Tasks and Notes: their pane fills the rest.
             let other: Option<fn(&Session, &mut UiState, &mut Ui, &mut Vec<Action>)> = match module {
                 Module::Calendar => Some(calendar::show),
@@ -624,14 +635,14 @@ impl MailApp {
                         let most = (ui.available_width() - READING_LEAST).clamp(LIST_LEAST, 720.0);
                         let list = start("list")
                             .resizable(true)
-                            .default_size(self.ui.pane_sizes.list.unwrap_or(390.0))
+                            .default_size(self.ui.pane_sizes.list.unwrap_or(350.0))
                             .size_range(LIST_LEAST..=most)
                             .frame(list_frame)
                             .show(ui, |ui| {
                                 list::show(&self.session, &mut self.ui, ui, acts);
                             });
                         self.ui.pane_sizes.list = PaneSizes::kept(list.response.rect.width()).or(self.ui.pane_sizes.list);
-                        let reading = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
+                        let reading = egui::CentralPanel::default().frame(mail_surface()).show(ui, |ui| {
                             reading::show(&mut self.session, &mut self.ui, ui, acts);
                         });
                         self.ui.panes.extend([(Pane::List, list.response.rect), (Pane::Reading, reading.response.rect)]);
@@ -650,7 +661,7 @@ impl MailApp {
                                 list::show(&self.session, &mut self.ui, ui, acts);
                             });
                         self.ui.pane_sizes.list_above = PaneSizes::kept(above.response.rect.height()).or(self.ui.pane_sizes.list_above);
-                        let reading = egui::CentralPanel::default().frame(egui::Frame::new().fill(t.surface)).show(ui, |ui| {
+                        let reading = egui::CentralPanel::default().frame(mail_surface()).show(ui, |ui| {
                             reading::show(&mut self.session, &mut self.ui, ui, acts);
                         });
                         self.ui.panes.extend([(Pane::List, above.response.rect), (Pane::Reading, reading.response.rect)]);
