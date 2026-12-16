@@ -1,4 +1,7 @@
 ; E-mail functional setup. Inno Setup 6.7.4+.
+#if VER < EncodeVer(6,7,4,0)
+  #error Inno Setup 6.7.4 or newer is required.
+#endif
 #ifndef AppVersion
   #define AppVersion "0.1.1"
 #endif

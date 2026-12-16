@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$SourceRoot,
-    [Parameter(Mandatory=$true)][string]$PayloadDir
+    [Parameter(Mandatory=$true)][string]$PayloadDir,
+    [string]$CompilerPath
 )
 $ErrorActionPreference = 'Stop'
 $SourceRoot = (Resolve-Path $SourceRoot).Path
@@ -38,12 +39,20 @@ try {
     New-WizardGraphic 328 628 144 'wizard.png' $true
     New-WizardGraphic 110 116 84 'logo-small.png' $false
 } finally { $logo.Dispose() }
-$compiler = @(
-    (Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'),
-    (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (!$compiler) { throw 'Install Inno Setup 6.7.4 before building.' }
-if ([version]((Get-Item $compiler).VersionInfo.ProductVersion -replace '[^0-9.].*$','') -lt [version]'6.7.4') { throw 'Inno Setup 6.7.4 or newer required' }
+if ($CompilerPath) {
+    $compiler = (Resolve-Path -LiteralPath $CompilerPath).Path
+} else {
+    $candidates = @(
+        (Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'),
+        (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+    )
+    $compiler = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+if (!$compiler) { throw 'Inno Setup compiler not found; supply -CompilerPath.' }
+Write-Host "Compiler: $compiler"
+Write-Host "File version: $((Get-Item $compiler).VersionInfo.FileVersion)"
+# The .iss file checks VER via the compiler itself, not Windows resource metadata.
 & $compiler "/DAppVersion=$version" (Join-Path $root 'E-mail.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno compilation failed' }
 $setup = Join-Path $root 'output/E-mail-Setup-x64.exe'
