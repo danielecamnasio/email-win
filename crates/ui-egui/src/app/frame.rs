@@ -552,7 +552,7 @@ impl MailApp {
                 .size_range(170.0..=most_nav)
                 // The folders close to the edge, as their rows are; the other modules' side panes
                 // (a month, the calendars, people) 12 points in (6, against the panes' 14).
-                .frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(if module == Module::Mail { 6 } else { 12 }, 8)));
+                .frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(if module == Module::Mail { 14 } else { 12 }, 12)));
             let nav = egui::Panel::show_switched(ui, &mut expanded, strip, full, |ui, wide| {
                 if !wide {
                     ui.vertical_centered(|ui| {
@@ -565,9 +565,11 @@ impl MailApp {
                     });
                     return;
                 }
-                egui::Panel::bottom("modules").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 4))).show(ui, |ui| {
-                    module_switch(ui, &t, module, acts);
-                });
+                if module != Module::Mail {
+                    egui::Panel::bottom("modules").frame(egui::Frame::new().inner_margin(Margin::symmetric(0, 4))).show(ui, |ui| {
+                        module_switch(ui, &t, module, acts);
+                    });
+                }
                 // Minimize, as Outlook's ‹ at the top of its folder pane: in Mail at the end of
                 // the folders' first row (issue #188: a row of its own left a strip above them),
                 // elsewhere above the pane, at its end (its left in Arabic and Hebrew, as Mail's).
@@ -583,7 +585,7 @@ impl MailApp {
                     Module::Mail => {
                         let can_compose = self.session.registry().get("mail.new").is_some_and(|c| (c.enabled)(&self.session).is_none());
                         ui.add_space(8.0);
-                        ui.label(egui::RichText::new("SamMail").font(theme::semibold(crate::sizes::TITLE)).color(t.text));
+                        ui.label(egui::RichText::new(tl!("Mail")).font(theme::semibold(crate::sizes::TITLE)).color(t.text));
                         ui.add_space(12.0);
                         if widgets::accent_button(ui, Icon::NewMail, "New mail", &t, can_compose).clicked() {
                             acts.push(Action::Run("mail.new", json!({})));

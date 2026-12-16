@@ -45,7 +45,16 @@ impl MailApp {
                 let t = self.ui.tokens;
                 super::caption::mark(ui, &t);
             }
-            self.ribbon_tabs(ui, acts);
+            let t = self.ui.tokens;
+            ui.label(egui::RichText::new("SamMail").font(theme::semibold(crate::sizes::SUBTITLE)).color(t.on_bar));
+            ui.add_space(6.0);
+            let tip = if self.ui.one_ui_tools_open { "Hide toolbar" } else { "Show toolbar" };
+            if widgets::bar_icon_button(ui, Icon::Layout, tip, &t).clicked() {
+                self.ui.one_ui_tools_open = !self.ui.one_ui_tools_open;
+            }
+            if self.ui.one_ui_tools_open || self.ui.keytips.prefix().is_some() {
+                self.ribbon_tabs(ui, acts);
+            }
             controls.push(ui.min_rect());
             ui.spacing_mut().item_spacing.x = 4.0;
             // The room between the tabs and the controls at the end.

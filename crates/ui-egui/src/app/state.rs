@@ -167,6 +167,8 @@ pub struct UiState {
     /// The hidden ribbon shown for now (`Prefs::ribbon_hidden`): a tab was clicked, and no click
     /// elsewhere has put it away yet.
     pub(crate) ribbon_peek: bool,
+    /// Expand the advanced tools in the One UI desktop shell; compact by default.
+    pub(crate) one_ui_tools_open: bool,
     /// Where the top bar was last drawn, its tabs and search box (the pointer on its way from
     /// the box to the Search tab mustn't close the tab either).
     pub(crate) top_bar_rect: Option<egui::Rect>,

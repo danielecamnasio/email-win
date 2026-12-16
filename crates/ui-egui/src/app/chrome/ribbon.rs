@@ -81,7 +81,7 @@ impl MailApp {
 
     /// Whether the ribbon's buttons are drawn: always, unless it's hidden and no tab was clicked.
     pub(crate) fn ribbon_shown(&self) -> bool {
-        !self.session.prefs.ribbon_hidden || self.ui.ribbon_peek
+        (self.ui.one_ui_tools_open || self.ui.keytips.prefix().is_some()) && (!self.session.prefs.ribbon_hidden || self.ui.ribbon_peek)
     }
 
     /// The hidden ribbon, shown by a click on a tab, goes again with a press anywhere but on it,
