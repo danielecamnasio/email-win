@@ -285,14 +285,21 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 crate::menus::submenu(ui, tl!("Rename"), |ui| {
                     let edit_id = egui::Id::unique(("account-display-name", &config.id));
                     let mut name = ui.data(|d| d.get_temp::<String>(edit_id)).unwrap_or_else(|| label.clone());
-                    let input = ui.add(egui::TextEdit::singleline(&mut name).desired_width(200.0));
+                    ui.set_min_width(236.0);
+                    let input = ui.add_sized([ui.available_width().max(236.0), 34.0], crate::widgets::line_edit(&mut name).margin(egui::Margin::symmetric(12, 6)));
                     ui.data_mut(|d| d.insert_temp(edit_id, name.clone()));
                     let enter = input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if crate::widgets::primary_button(ui, "Save", t, !name.trim().is_empty()).clicked() || (enter && !name.trim().is_empty()) {
+                    ui.add_space(4.0);
+                    let mut save = false;
+                    ui.horizontal(|ui| {
+                        save = crate::widgets::primary_button(ui, "Save", t, !name.trim().is_empty()).clicked();
+                    });
+                    if save || (enter && !name.trim().is_empty()) {
                         acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "label": name})));
                         ui.data_mut(|d| d.remove::<String>(edit_id));
                         ui.close();
                     }
+                    ui.add_space(4.0);
                     if ui.button(tl!("Reset account name")).clicked() {
                         acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "label": ""})));
                         ui.data_mut(|d| d.remove::<String>(edit_id));
