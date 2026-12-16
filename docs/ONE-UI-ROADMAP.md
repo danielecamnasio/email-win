@@ -21,3 +21,4 @@ Baseline: tested Windows portable v0.1.1, beta build 9. Development branch: `bet
 - [ ] Approve final Windows build and promote v0.2 only after review.
 
 The first pass is not the final restyle. The version remains 0.1.1 until a verified v0.2 is ready. The UI work has been merged into beta; main is unchanged.
+- [x] Open settings and account management in a centered modal over the mail workspace (visual verification pending).

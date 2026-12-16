@@ -118,6 +118,44 @@ fn kind(a: &AccountState) -> &'static str {
 /// What the File page's rail lists, top to bottom.
 pub(crate) const RAIL_LABELS: [&str; 9] = ["Back", "Info", "Open & Export", "Save as", "Save attachments", "Print", "Options", "About", "Exit"];
 
+/// Settings and account management in a centered modal, with the mail workspace behind it.
+/// The existing pages and actions are reused; nested account dialogs are drawn above this one.
+pub(crate) fn show_popup(s: &Session, st: &mut UiState, ctx: &egui::Context, acts: &mut Vec<Action>) {
+    if st.backstage.is_none() {
+        return;
+    }
+    let t = st.tokens;
+    let available = ctx.content_rect().size();
+    let width = (available.x - 56.0).clamp(280.0, 960.0);
+    let height = (available.y - 72.0).clamp(180.0, 680.0);
+    let frame = egui::Frame::new()
+        .fill(t.surface)
+        .corner_radius(crate::sizes::SURFACE_RADIUS)
+        .inner_margin(Margin::same(16));
+    let mut close = false;
+    let modal = egui::Modal::new(egui::Id::unique("email-settings-popup"))
+        .frame(frame)
+        .show(ctx, |ui| {
+            ui.set_width(width);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(tl!("Settings")).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if widgets::tiny_icon_button(ui, Icon::Close, "Close", &t).clicked() {
+                        close = true;
+                    }
+                });
+            });
+            ui.add_space(12.0);
+            let (rect, _) = ui.allocate_exact_size(vec2(width, height - 46.0), Sense::hover());
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
+            child.set_clip_rect(rect);
+            show(s, st, &mut child, acts);
+        });
+    if close || modal.response.should_close() {
+        st.backstage = None;
+    }
+}
+
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let Some(mut b) = st.backstage.take() else { return };
@@ -126,7 +164,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     // Where the interface's lines start, as the folder pane is: the right in Arabic and Hebrew
     // (it stayed at the left there, its names against its left edge).
     let side = if crate::i18n::current().rtl() { egui::Panel::right("backstage-rail") } else { egui::Panel::left("backstage-rail") };
-    side.exact_size(rail).frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(0, 10))).show(ui, |ui| {
+    side.exact_size(rail).show_separator_line(false).frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(0, 10))).show(ui, |ui| {
         // It scrolls in a short window: Options' parts under it took the rest past the
         // window's bottom, out of reach (About, Exit and the last parts, at the smallest).
         egui::ScrollArea::vertical().id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {

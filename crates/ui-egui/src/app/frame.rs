@@ -269,6 +269,12 @@ impl MailApp {
             ui.painter().rect_filled(ui.max_rect(), 0.0, self.ui.tokens.bg);
             self.chrome(ui, &mut acts);
             self.panes(ui, &mut acts);
+            // Settings are a modal over the mail workspace, not a replacement page.
+            if self.ui.backstage.is_some() {
+                let ctx = ui.ctx().clone();
+                backstage::show_popup(&self.session, &mut self.ui, &ctx, &mut acts);
+                self.ui.backstage_typing = ctx.text_edit_focused();
+            }
             // The windows of their own the main window opens (a page shows its message alone).
             let ctx = ui.ctx().clone();
             self.message_windows(&ctx, &mut acts);
@@ -394,122 +400,102 @@ impl MailApp {
     fn chrome(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let t = self.ui.tokens;
         self.note_activity(ui.ctx());
-        // The File page has the window to itself, under the window's own title bar (as Outlook's).
-        if self.ui.backstage.is_none() {
-            let height = if self.ui.bar_two_rows { TOP_BAR_H + super::bars::BAR_ROW_H + 6.0 } else { TOP_BAR_H };
-            let bar = egui::Panel::top("topbar").show_separator_line(false)
-                .exact_size(height)
-                .frame(egui::Frame::new().fill(t.bar).inner_margin(Margin::symmetric(TOP_BAR_MARGIN.0, TOP_BAR_MARGIN.1)))
+        let height = if self.ui.bar_two_rows { TOP_BAR_H + super::bars::BAR_ROW_H + 6.0 } else { TOP_BAR_H };
+        let bar = egui::Panel::top("topbar").show_separator_line(false)
+            .exact_size(height)
+            .frame(egui::Frame::new().fill(t.bar).inner_margin(Margin::symmetric(TOP_BAR_MARGIN.0, TOP_BAR_MARGIN.1)))
+            .show(ui, |ui| {
+                self.top_bar(ui, acts);
+            });
+        self.ui.top_bar_rect = Some(bar.response.rect);
+        // Hidden (`Prefs::ribbon_hidden`), it's drawn while a tab clicked shows it. Not hidden,
+        // there's nothing to show for now: a tab clicked before it was kept doesn't keep it
+        // up once it's hidden again.
+        if !self.session.prefs.ribbon_hidden {
+            self.ui.ribbon_peek = false;
+        }
+        if self.ribbon_shown() {
+            egui::Panel::top("ribbon").show_separator_line(false)
+                .frame(
+                    // No frame of its own: the panel's line under it is its one edge (with
+                    // the frame's, it had four within 47 points).
+                    egui::Frame::new().fill(t.chrome).inner_margin(Margin { left: 12, right: 12, top: 4, bottom: 6 }),
+                )
                 .show(ui, |ui| {
-                    self.top_bar(ui, acts);
+                    // Too wide for the window: its last buttons lose their labels, as few as it
+                    // takes (worked out from this frame for the next).
+                    // One height on every tab: switching tabs doesn't nudge the window below.
+                    let classic = false;
+                    ui.set_min_height(RIBBON_H);
+                    let id = widgets::ribbon_fit_id();
+                    let start = widgets::RibbonFit {
+                        active: true,
+                        classic,
+                        icons_from: self.ui.ribbon_icons_from,
+                        right: ui.max_rect().left(),
+                        left: ui.max_rect().right(),
+                        ..Default::default()
+                    };
+                    ui.ctx().data_mut(|d| d.insert_temp(id, start));
+                    // Under its buttons: where its right-click menu hangs (issue #380), never a
+                    // place for the keyboard.
+                    let back = ui.interact(ui.max_rect(), egui::Id::unique("ribbon-back"), Sense::hover());
+                    // Right to left: its rows from the right (egui runs a row in a layout aligned
+                    // right from the right), File first.
+                    let rtl = i18n::current().rtl();
+                    let room = ui.max_rect();
+                    ui.with_layout(Layout::top_down(if rtl { Align::Max } else { Align::Min }), |ui| {
+                        crate::keytips::on_ribbon(ui, |ui| self.ribbon(ui, acts))
+                    });
+                    super::ribbon::card_under_ribbon(ui, &t, room);
+                    // A right-click anywhere on it, on a button too (theirs is a click alone):
+                    // Customize toolbar, as Outlook's, where it was clicked.
+                    let drawn = ui.min_rect();
+                    let layer = ui.layer_id();
+                    let ctx = ui.ctx().clone();
+                    let menu = egui::Id::unique("ribbon-menu");
+                    // Where it was, read first: the context can't be asked within its input.
+                    let at = ctx.input(|i| i.pointer.secondary_clicked().then(|| i.pointer.interact_pos()).flatten());
+                    if let Some(at) = at.filter(|p| drawn.contains(*p) && ctx.layer_id_at(*p) == Some(layer)) {
+                        ctx.data_mut(|d| d.insert_temp(menu, at));
+                        egui::Popup::open_id(&ctx, menu);
+                    }
+                    if let Some(at) = ctx.data(|d| d.get_temp::<egui::Pos2>(menu)) {
+                        crate::menus::drop_down(&back)
+                            .id(menu)
+                            .open_memory(None)
+                            .at_position(at)
+                            .show(|ui| crate::app::customize_menu(ui, &self.session, acts));
+                    }
+                    let fit = ui.ctx().data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<widgets::RibbonFit>(id)));
+                    self.ui.ribbon_rect = Some(ui.min_rect());
+                    let from = fit.fit(room, rtl);
+                    if from != self.ui.ribbon_icons_from.min(fit.count) {
+                        self.ui.ribbon_icons_from = from;
+                        ui.ctx().request_repaint();
+                    }
                 });
-            self.ui.top_bar_rect = Some(bar.response.rect);
-            // Hidden (`Prefs::ribbon_hidden`), it's drawn while a tab clicked shows it. Not hidden,
-            // there's nothing to show for now: a tab clicked before it was kept doesn't keep it
-            // up once it's hidden again.
-            if !self.session.prefs.ribbon_hidden {
-                self.ui.ribbon_peek = false;
-            }
-            if self.ribbon_shown() {
-                egui::Panel::top("ribbon").show_separator_line(false)
-                    .frame(
-                        // No frame of its own: the panel's line under it is its one edge (with
-                        // the frame's, it had four within 47 points).
-                        egui::Frame::new().fill(t.chrome).inner_margin(Margin { left: 12, right: 12, top: 4, bottom: 6 }),
-                    )
-                    .show(ui, |ui| {
-                        // Too wide for the window: its last buttons lose their labels, as few as it
-                        // takes (worked out from this frame for the next).
-                        // One height on every tab: switching tabs doesn't nudge the window below.
-                        let classic = false;
-                        ui.set_min_height(RIBBON_H);
-                        let id = widgets::ribbon_fit_id();
-                        let start = widgets::RibbonFit {
-                            active: true,
-                            classic,
-                            icons_from: self.ui.ribbon_icons_from,
-                            right: ui.max_rect().left(),
-                            left: ui.max_rect().right(),
-                            ..Default::default()
-                        };
-                        ui.ctx().data_mut(|d| d.insert_temp(id, start));
-                        // Under its buttons: where its right-click menu hangs (issue #380), never a
-                        // place for the keyboard.
-                        let back = ui.interact(ui.max_rect(), egui::Id::unique("ribbon-back"), Sense::hover());
-                        // Right to left: its rows from the right (egui runs a row in a layout aligned
-                        // right from the right), File first.
-                        let rtl = i18n::current().rtl();
-                        let room = ui.max_rect();
-                        ui.with_layout(Layout::top_down(if rtl { Align::Max } else { Align::Min }), |ui| {
-                            crate::keytips::on_ribbon(ui, |ui| self.ribbon(ui, acts))
-                        });
-                        super::ribbon::card_under_ribbon(ui, &t, room);
-                        // A right-click anywhere on it, on a button too (theirs is a click alone):
-                        // Customize toolbar, as Outlook's, where it was clicked.
-                        let drawn = ui.min_rect();
-                        let layer = ui.layer_id();
-                        let ctx = ui.ctx().clone();
-                        let menu = egui::Id::unique("ribbon-menu");
-                        // Where it was, read first: the context can't be asked within its input.
-                        let at = ctx.input(|i| i.pointer.secondary_clicked().then(|| i.pointer.interact_pos()).flatten());
-                        if let Some(at) = at.filter(|p| drawn.contains(*p) && ctx.layer_id_at(*p) == Some(layer)) {
-                            ctx.data_mut(|d| d.insert_temp(menu, at));
-                            egui::Popup::open_id(&ctx, menu);
-                        }
-                        if let Some(at) = ctx.data(|d| d.get_temp::<egui::Pos2>(menu)) {
-                            crate::menus::drop_down(&back)
-                                .id(menu)
-                                .open_memory(None)
-                                .at_position(at)
-                                .show(|ui| crate::app::customize_menu(ui, &self.session, acts));
-                        }
-                        let fit = ui.ctx().data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<widgets::RibbonFit>(id)));
-                        self.ui.ribbon_rect = Some(ui.min_rect());
-                        let from = fit.fit(room, rtl);
-                        if from != self.ui.ribbon_icons_from.min(fit.count) {
-                            self.ui.ribbon_icons_from = from;
-                            ui.ctx().request_repaint();
-                        }
-                    });
-                self.ribbon_peek_ends(ui.ctx());
-            } else {
-                self.ui.ribbon_rect = None;
-            }
-            // A newer SamMail ready to install (or a copy left from before): a bar of its own.
-            if self.update_bar_wanted() {
-                egui::Panel::top("update-bar")
-                    .frame(egui::Frame::new().fill(t.accent_soft).inner_margin(Margin::symmetric(12, 6)).stroke(egui::Stroke::new(1.0, t.border)))
-                    .show(ui, |ui| self.update_bar(ui, acts));
-            }
-            // How the update installed as SamMail last closed ended.
-            if self.ui.update_outcome.is_some() {
-                egui::Panel::top("update-outcome-bar")
-                    .frame(egui::Frame::new().fill(t.accent_soft).inner_margin(Margin::symmetric(12, 6)).stroke(egui::Stroke::new(1.0, t.border)))
-                    .show(ui, |ui| self.update_outcome_bar(ui));
-            }
-            // SamMail's earlier Flatpak, whose mail came over at this start, still installed.
-            if self.ui.old_flatpak.is_some() {
-                egui::Panel::top("old-flatpak-bar")
-                    .frame(egui::Frame::new().fill(t.accent_soft).inner_margin(Margin::symmetric(12, 6)).stroke(egui::Stroke::new(1.0, t.border)))
-                    .show(ui, |ui| self.old_flatpak_bar(ui));
-            }
+            self.ribbon_peek_ends(ui.ctx());
         } else {
-            self.ui.top_bar_rect = None;
             self.ui.ribbon_rect = None;
-            // The File page keeps the window's title bar when it's SamMail's: its mark, the
-            // window's buttons, and the space between to drag it by.
-            if self.services.own_title_bar() {
-                egui::Panel::top("file-title-bar")
-                    .exact_size(TOP_BAR_H)
-                    .frame(egui::Frame::new().fill(t.bar).inner_margin(Margin::symmetric(TOP_BAR_MARGIN.0, TOP_BAR_MARGIN.1)))
-                    .show(ui, |ui| {
-                        let bar = ui.max_rect().expand2(vec2(f32::from(TOP_BAR_MARGIN.0), f32::from(TOP_BAR_MARGIN.1)));
-                        let free = super::caption::title_bar(ui, &t, bar);
-                        super::caption::note_bar(ui.ctx(), bar, super::caption::top_row(bar), Vec::new());
-                        // The mark at the bar's start, clear of the buttons.
-                        super::caption::mark_in(ui, &t, free);
-                    });
-            }
+        }
+        // A newer SamMail ready to install (or a copy left from before): a bar of its own.
+        if self.update_bar_wanted() {
+            egui::Panel::top("update-bar")
+                .frame(egui::Frame::new().fill(t.accent_soft).inner_margin(Margin::symmetric(12, 6)).stroke(egui::Stroke::new(1.0, t.border)))
+                .show(ui, |ui| self.update_bar(ui, acts));
+        }
+        // How the update installed as SamMail last closed ended.
+        if self.ui.update_outcome.is_some() {
+            egui::Panel::top("update-outcome-bar")
+                .frame(egui::Frame::new().fill(t.accent_soft).inner_margin(Margin::symmetric(12, 6)).stroke(egui::Stroke::new(1.0, t.border)))
+                .show(ui, |ui| self.update_outcome_bar(ui));
+        }
+        // SamMail's earlier Flatpak, whose mail came over at this start, still installed.
+        if self.ui.old_flatpak.is_some() {
+            egui::Panel::top("old-flatpak-bar")
+                .frame(egui::Frame::new().fill(t.accent_soft).inner_margin(Margin::symmetric(12, 6)).stroke(egui::Stroke::new(1.0, t.border)))
+                .show(ui, |ui| self.old_flatpak_bar(ui));
         }
         // What needs you now, as a bar over the panes (`activity/info_bar.rs`); work under way
         // is the Activity button's. A status bar along the bottom said the list's counts and
@@ -522,10 +508,7 @@ impl MailApp {
     fn panes(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) {
         let t = self.ui.tokens;
         self.ui.panes.clear();
-        if self.ui.backstage.is_some() {
-            backstage::show(&self.session, &mut self.ui, ui, acts);
-            self.ui.backstage_typing = ui.ctx().text_edit_focused();
-        } else if self.session.accounts.is_empty() {
+        if self.session.accounts.is_empty() {
             egui::CentralPanel::default().frame(egui::Frame::new().fill(t.bg)).show(ui, |ui| {
                 widgets::welcome(ui, &t, self.session.jmap_only, acts);
             });
