@@ -275,7 +275,8 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             }
             let g = crate::widgets::one_line(ui, &label, theme::semibold(size.heading), t.text, rect.width() - label_offset - 8.0 - inset - ring);
             let resp = if g.elided { resp.on_hover_text(&label) } else { resp };
-            ui.painter().galley(egui::pos2(m.start(rect.min.x + label_offset, g.size().x), rect.center().y - g.size().y / 2.0), g, t.text);
+            let text_top = rect.center().y - g.size().y / 2.0;
+            ui.painter().galley(egui::pos2(m.start(rect.min.x + label_offset, g.size().x), text_top - 1.0), g, t.text);
             if resp.clicked() {
                 acts.push(Action::Run("view.collapse", json!({"key": key})));
             }
@@ -299,16 +300,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                     }
                 });
                 crate::menus::submenu(ui, tl!("Account color"), |ui| {
-                    for (n, name) in ["Blue", "Coral", "Purple", "Green", "Cobalt", "Pink", "Olive", "Indigo"].into_iter().enumerate() {
-                        ui.horizontal(|ui| {
-                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), Sense::hover());
-                            ui.painter().circle_filled(r.center(), 6.0, theme::account_color(n as u8));
-                            if ui.selectable_label(marker == n as u8, tl!(name)).clicked() {
-                                acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "color": n})));
-                                ui.close();
-                            }
-                        });
-                    }
+                    crate::widgets::account_marker_choices(ui, marker, &config.id, acts);
                 });
                 ui.separator();
                 // This account's mail (issue #104: it was every account's).

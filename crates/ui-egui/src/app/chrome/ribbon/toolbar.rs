@@ -63,7 +63,7 @@ pub(super) fn row_with_sync(
             .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
             .inner_margin(egui::Margin::symmetric(4, 1))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(false), |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
                         acts.push(Action::Run("mail.sync", json!({})));

@@ -21,6 +21,21 @@ pub(crate) use row_actions::row_actions;
 pub use segments::{segmented, toggle_segments};
 pub use welcome::welcome;
 
+/// Shared account marker selector, drawn inside the current menu.
+pub(crate) fn account_marker_choices(ui: &mut Ui, current: u8, account: &str, acts: &mut Vec<Action>) {
+    for (n, name) in ["Blue", "Coral", "Purple", "Green", "Cobalt", "Pink", "Olive", "Indigo"].into_iter().enumerate() {
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(16.0, 20.0), Sense::hover());
+            ui.painter().circle_filled(r.center(), 6.0, theme::account_color(n as u8));
+            if ui.selectable_label(current == n as u8, tl!(name)).clicked() {
+                acts.push(Action::Run("view.accountAppearance", serde_json::json!({"account": account, "color": n})));
+                ui.close();
+            }
+        });
+    }
+}
+
+
 /// The ribbon's buttons as it's drawn: those from `icons_from` on are icons alone, their labels
 /// tooltips (it didn't fit the window); how wide each label is, and how far right (and left, for
 /// a right-to-left ribbon) they reached.

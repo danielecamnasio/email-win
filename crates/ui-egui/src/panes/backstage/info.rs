@@ -143,6 +143,14 @@ fn account_settings(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts
                 acts.push(Action::Dialog(Dialog::edit_account(&a.config)));
             }
         });
+        let marker = s.prefs.account_markers.get(id).copied().unwrap_or(a.config.color);
+        setting_row(ui, t, false, name(t, tl!("Account color")), None, |ui| {
+            let (dot, _) = ui.allocate_exact_size(vec2(18.0, 24.0), Sense::hover());
+            ui.painter().circle_filled(dot.center(), 6.0, theme::account_color(marker));
+            crate::menus::submenu(ui, tl!("Account color"), |ui| {
+                widgets::account_marker_choices(ui, marker, id, acts);
+            });
+        });
         // Its other addresses (issue #81): the same mailbox's, to send from. Not a data file's,
         // which sends nothing.
         if !a.is_data_file() {
