@@ -105,7 +105,7 @@ impl MailApp {
             list_page: 10,
             keymap,
             language: i18n::AUTO.into(),
-            title_base: "SamMail".into(),
+            title_base: "E-mail".into(),
             ..UiState::default()
         };
         MailApp { session, backend, services, ui }

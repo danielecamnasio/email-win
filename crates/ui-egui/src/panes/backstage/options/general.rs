@@ -28,33 +28,6 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             cmd: "view.lightMessages",
         };
         switch_row(s, ui, &t, false, light, acts);
-        // Issue #8: an accent colour of one's own (a named one, or any colour), made to read in
-        // either theme, and the top bar in it or plain.
-        setting_by(s, "view.accent", ui, &t, false, tl!("Accent colour"), Some(tl!("Buttons, links, the selection and the top bar")), |ui| {
-            accent_choice(ui, &t, &s.prefs.accent, acts);
-        });
-        let plain = Switch {
-            label: tl!("Top bar in the panes' colours"),
-            about: Some(tl!("The top bar in the panes' colours instead of the accent colour")),
-            on: s.prefs.plain_top_bar,
-            cmd: "view.plainTopBar",
-        };
-        switch_row(s, ui, &t, false, plain, acts);
-        let ribbon = Switch {
-            label: tl!("Hide the ribbon"),
-            about: Some(tl!("Its tabs stay on the top bar: click one for its buttons, twice to keep them")),
-            on: s.prefs.ribbon_hidden,
-            cmd: "view.hideRibbon",
-        };
-        switch_row(s, ui, &t, false, ribbon, acts);
-        // With Hide the ribbon (it was under Reading).
-        let classic = Switch {
-            label: tl!("Classic ribbon"),
-            about: Some(tl!("Big buttons with their names under them, in named groups")),
-            on: s.prefs.classic_ribbon,
-            cmd: "view.classicRibbon",
-        };
-        switch_row(s, ui, &t, false, classic, acts);
         // Issue #380: each module's toolbar made one's own (also from a right-click on the ribbon).
         setting_by(s, "view.toolbar", ui, &t, false, tl!("Toolbar"), Some(tl!("The buttons each module's Home tab shows, and their order")), |ui| {
             if ui.button(tl!("Customize toolbar…")).clicked() {

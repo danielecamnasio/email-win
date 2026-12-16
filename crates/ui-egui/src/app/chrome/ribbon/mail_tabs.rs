@@ -389,13 +389,5 @@ pub(super) fn ribbon_view(ui: &mut Ui, s: &Session, t: Tokens, dark: Option<bool
             }
         }
     });
-    // Big icons over their labels, in named groups (Outlook's classic
-    // ribbon), or one row of small ones.
-    if widgets::tool_toggle(ui, Icon::Ribbon, "Classic ribbon", &t, s.prefs.classic_ribbon)
-        .on_hover_text(tl!("Big buttons with their names under them, in named groups"))
-        .clicked()
-    {
-        acts.push(Action::Run("view.classicRibbon", json!({})));
-    }
     widgets::group(ui, &t, "Appearance", true);
 }
