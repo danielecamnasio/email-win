@@ -54,32 +54,45 @@ pub(super) fn row_with_sync(
     // One UI: related actions share an outlined, rounded container rather than a divider.
     // Keep New mail as its own filled pill.
     if module == Module::Mail {
-        let mut sync_drawn = false;
-        for group in items.chunk_by(|a, b| a.group == b.group) {
-            if group[0].group != "New" && !sync_drawn {
-                if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
-                    acts.push(Action::Run("mail.sync", json!({})));
-                }
-                let options = widgets::split_arrow(ui, "Send / Receive all folders", t);
-                crate::menus::drop_down(&options).show(|ui| {
-                    super::mail_tabs::ribbon_send_receive(ui, s, *t, has_files, progress, acts);
-                });
-                sync_drawn = true;
-            }
-            if group[0].group == "New" {
-                for item in group { draw(ui, item, acts); }
-            } else if group[0].group == "Respond" {
-                let active = group.iter().any(|item| enabled(s, item.id));
-                let menu = widgets::menu_tool_button(ui, Icon::Reply, "Reply", t, active);
-                crate::menus::drop_down(&menu).show(|ui| {
-                    for item in group {
-                        let icon = match item.id { "mail.reply" => Icon::Reply, "mail.replyAll" => Icon::ReplyAll, _ => Icon::Forward };
-                        if widgets::tool_button(ui, icon, item.label, t, enabled(s, item.id)).clicked() {
-                            acts.push(Action::Run(item.id, json!({})));
-                            ui.close();
-                        }
+        for item in items.iter().filter(|item| item.group == "New") {
+            draw(ui, item, acts);
+        }
+        // Synchronization and replying share one rounded container, but retain independent actions.
+        egui::Frame::new()
+            .corner_radius(18)
+            .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
+            .inner_margin(egui::Margin::symmetric(4, 1))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
+                        acts.push(Action::Run("mail.sync", json!({})));
+                    }
+                    let options = widgets::split_arrow(ui, "Send / Receive all folders", t);
+                    crate::menus::drop_down(&options).show(|ui| {
+                        super::mail_tabs::ribbon_send_receive(ui, s, *t, has_files, progress, acts);
+                    });
+                    let replies: Vec<_> = items.iter().filter(|item| item.group == "Respond").collect();
+                    if !replies.is_empty() {
+                        ui.add_space(4.0);
+                        let active = replies.iter().any(|item| enabled(s, item.id));
+                        let menu = widgets::menu_tool_button(ui, Icon::Reply, "Reply", t, active);
+                        crate::menus::drop_down(&menu).show(|ui| {
+                            for item in replies {
+                                let icon = match item.id { "mail.reply" => Icon::Reply, "mail.replyAll" => Icon::ReplyAll, _ => Icon::Forward };
+                                if widgets::tool_button(ui, icon, item.label, t, enabled(s, item.id)).clicked() {
+                                    acts.push(Action::Run(item.id, json!({})));
+                                    ui.close();
+                                }
+                            }
+                        });
                     }
                 });
+            });
+        ui.add_space(3.0);
+        for group in items.chunk_by(|a, b| a.group == b.group) {
+            if matches!(group[0].group, "New" | "Respond") {
+                continue;
             } else if matches!(group[0].group, "Tags" | "Find" | "Send & Receive") {
                 let label = group[0].group;
                 let icon = match label { "Tags" => Icon::Tag, "Find" => Icon::Search, _ => Icon::Sync };
@@ -102,15 +115,6 @@ pub(super) fn row_with_sync(
                     });
             }
             ui.add_space(3.0);
-        }
-        if !sync_drawn {
-            if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
-                acts.push(Action::Run("mail.sync", json!({})));
-            }
-            let options = widgets::split_arrow(ui, "Send / Receive all folders", t);
-            crate::menus::drop_down(&options).show(|ui| {
-                super::mail_tabs::ribbon_send_receive(ui, s, *t, has_files, progress, acts);
-            });
         }
         return;
     }
