@@ -663,7 +663,7 @@ fn an_import_asks_for_the_index_at_its_end() {
 
 /// Clearing a search shows the folder's list kept from before it while nothing it was built
 /// from changed: not while a message in it was marked meanwhile, nor arranged otherwise, nor
-/// its sender moved to Other, nor once another folder was opened.
+/// once another folder was opened.
 #[test]
 fn clearing_a_search_shows_the_list_kept_while_its_still_right() {
     let mut s = sample_session("search-kept");
@@ -695,17 +695,15 @@ fn clearing_a_search_shows_the_list_kept_while_its_still_right() {
     s.refresh_list();
     assert_eq!(keys(&s), shown, "by size");
     s.prefs.arrange = crate::session::Arrange::Date;
-    // A sender moved to Other meanwhile: gone from Focused.
-    s.run("view.focused", &json!({"on": true})).unwrap();
-    let focused = keys(&s);
-    let moved = focused[0].clone();
-    let from = s.list[0].from.email.clone();
-    search(&mut s, &format!("from:{from}"));
-    s.run("list.select", &json!({"key": moved.to_id()})).unwrap();
-    s.run("mail.moveToOther", &json!({})).unwrap();
+    // Legacy Focused/Other settings cannot hide mail when returning from search.
+    s.refresh_list();
+    let before = keys(&s);
+    search(&mut s, "is:read");
+    s.prefs.focused_inbox = true;
+    s.focus_other = true;
     search(&mut s, "");
-    assert!(!keys(&s).contains(&moved), "moved to Other");
-    s.run("view.focused", &json!({"on": false})).unwrap();
+    assert_eq!(keys(&s), before, "the Inbox remains complete");
+    assert!(!s.focus_split());
     // Another folder opened: its list, and the kept one let go of.
     s.open_view(View::Folder { account: a.clone(), folder: "INBOX".into() });
     search(&mut s, "is:read");

@@ -127,7 +127,7 @@ fn flags_filters_and_conversations() {
 }
 
 #[test]
-fn categories_pins_and_focused_inbox() {
+fn categories_pins_and_single_inbox() {
     let mut s = sample_session("organize");
     let k = key_of(&s, "Character turnarounds");
     s.run("list.select", &k).unwrap();
@@ -156,19 +156,13 @@ fn categories_pins_and_focused_inbox() {
     assert_eq!(s.run("search.run", &json!({"query": "is:pinned"})).unwrap()["results"], 1);
     s.run("search.clear", &json!({})).unwrap();
 
-    // Focused Inbox: list mail goes to Other; a sender can be moved for good.
-    s.run("view.focused", &json!({"on": true})).unwrap();
-    let focused: Vec<String> = s.list.iter().map(|m| m.subject.clone()).collect();
-    assert!(!focused.contains(&"Open call: winter group show".to_string()), "{focused:?}");
-    s.run("list.focusTab", &json!({"value": "other"})).unwrap();
-    assert_eq!(s.list.len(), 1);
-    assert_eq!(s.list[0].subject, "Open call: winter group show");
-    let k2 = json!({"key": s.list[0].key.to_id()});
-    s.run("list.select", &k2).unwrap();
-    s.run("mail.moveToFocused", &json!({})).unwrap();
-    assert!(s.list.is_empty());
-    s.run("list.focusTab", &json!({"value": "focused"})).unwrap();
+    // Legacy focus preferences may not split or hide mail in the unified Inbox.
+    s.prefs.focused_inbox = true;
+    s.focus_other = true;
+    s.refresh_list();
+    assert!(!s.focus_split());
     assert_eq!(s.list.len(), 7);
+    assert!(s.list.iter().any(|m| m.subject == "Open call: winter group show"));
 }
 
 #[test]
