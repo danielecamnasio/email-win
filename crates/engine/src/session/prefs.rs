@@ -736,6 +736,9 @@ impl Prefs {
         if saved.get("workTimeSet").is_none() {
             p.work_time_set = p.work_time != sammail_model::pim::work_hours::WorkPeriod::default() || p.day_hours.keys().any(|d| *d < 7);
         }
+        // A single inbox replaces Focused/Other, including for existing installations.
+        p.focused_inbox = false;
+        p.notify_other = true;
         p.todo_bar.calendar = false;
         p.todo_bar.appointments = false;
         Some((p, unread))

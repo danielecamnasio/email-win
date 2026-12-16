@@ -10,7 +10,6 @@ pub(super) fn inbox(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>
     card(ui, t, tl!("Inbox and notifications"), None, |ui| {
         let switches = [
             (tl!("Show a desktop notification when new mail arrives"), None, s.prefs.notify, "view.notifications"),
-            (tl!("Focused Inbox: put newsletters and automatic mail in Other"), None, s.prefs.focused_inbox, "view.focused"),
             (
                 tl!("Add meeting invitations to the calendar as tentative when they arrive"),
                 Some(tl!("Before they're answered; nothing is sent until you answer")),
@@ -31,11 +30,7 @@ pub(super) fn inbox(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>
                 let (label, about) = (tl!("Play a sound"), Some(tl!("The system's new mail sound, which its sound settings can change")));
                 switch_row(s, ui, t, false, Switch { label, about, on: s.prefs.notify_sound, cmd: "view.notifySound" }, acts);
             }
-            // With both on, Other's mail is announced only when asked (issue #199).
-            if cmd == "view.focused" && s.prefs.focused_inbox && s.prefs.notify {
-                let (label, about) = (tl!("Notify of mail in Other too"), Some(tl!("Off, only mail that goes to Focused is announced")));
-                switch_row(s, ui, t, false, Switch { label, about, on: s.prefs.notify_other, cmd: "view.notifyOther" }, acts);
-            }
+
         }
         answered_invites(s, t, ui, acts);
         let switches = [

@@ -149,18 +149,6 @@ impl MailApp {
                         match ust.tab {
                             RibbonTab::Home => {
                                 mail_tabs::ribbon_home(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts);
-                                let view = widgets::menu_tool_button(ui, Icon::Layout, "View", &t, true);
-                                crate::menus::drop_down(&view).show(|ui| {
-                                    egui::ScrollArea::vertical().max_height(380.0).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-                                        mail_tabs::ribbon_view(ui, s, t, ust.dark, acts);
-                                    });
-                                });
-                                let search = widgets::menu_tool_button(ui, Icon::Search, "Search", &t, true);
-                                crate::menus::drop_down(&search).show(|ui| {
-                                    egui::ScrollArea::vertical().max_height(380.0).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-                                        mail_tabs::ribbon_search(ui, s, ust, t, acts);
-                                    });
-                                });
                                 let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
                                 let attachments = message.is_some_and(|p| !p.attachments.is_empty());
                                 let save = widgets::menu_tool_button(ui, Icon::Save, "Save", &t, message.is_some());
@@ -175,9 +163,28 @@ impl MailApp {
                                         }
                                     }
                                 });
-                                if widgets::tool_button(ui, Icon::Print, "Print", &t, message.is_some()).clicked() {
-                                    acts.push(Action::Print);
-                                }
+                                // View and Print stay side by side in one generous, labelled pill.
+                                egui::Frame::new()
+                                    .corner_radius(18)
+                                    .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
+                                    .inner_margin(egui::Margin::symmetric(10, 2))
+                                    .show(ui, |ui| {
+                                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(false), |ui| {
+                                            widgets::with_full_toolbar_labels(ui, |ui| {
+                                                ui.spacing_mut().item_spacing.x = 6.0;
+                                                let view = widgets::menu_tool_button(ui, Icon::Layout, "View", &t, true);
+                                                crate::menus::drop_down(&view).show(|ui| {
+                                                    ui.set_min_width(240.0);
+                                                    egui::ScrollArea::vertical().max_height(380.0).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                                                        mail_tabs::ribbon_view(ui, s, t, ust.dark, acts);
+                                                    });
+                                                });
+                                                if widgets::tool_button(ui, Icon::Print, "Print", &t, message.is_some()).clicked() {
+                                                    acts.push(Action::Print);
+                                                }
+                                            });
+                                        });
+                                    });
                                 if widgets::tool_button(ui, Icon::Folder, "Open & Export", &t, true).clicked() {
                                     acts.push(Action::Backstage(backstage::Page::Open));
                                 }

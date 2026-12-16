@@ -94,8 +94,9 @@ pub(super) fn row_with_sync(
             if matches!(group[0].group, "New" | "Respond") {
                 continue;
             } else if matches!(group[0].group, "Tags" | "Find" | "Send & Receive") {
-                let label = group[0].group;
-                let icon = match label { "Tags" => Icon::Tag, "Find" => Icon::Search, _ => Icon::Sync };
+                // The old Find group contains filtering, not the top-bar text search.
+                let label = if group[0].group == "Find" { "Filter" } else { group[0].group };
+                let icon = match label { "Tags" => Icon::Tag, "Filter" => Icon::Funnel, _ => Icon::Sync };
                 let menu = widgets::menu_tool_button(ui, icon, label, t, true);
                 crate::menus::drop_down(&menu).show(|ui| {
                     for item in group {

@@ -71,6 +71,19 @@ impl RibbonFit {
     }
 }
 
+/// Keep labels in a fixed group and its menus even when other toolbar commands compact.
+pub(crate) fn with_full_toolbar_labels(ui: &mut Ui, draw: impl FnOnce(&mut Ui)) {
+    let id = ribbon_fit_id();
+    let before = ui.ctx().data_mut(|d| {
+        let fit = d.get_temp_mut_or_default::<RibbonFit>(id);
+        let before = fit.clone();
+        fit.active = false;
+        before
+    });
+    draw(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(id, before));
+}
+
 pub fn ribbon_fit_id() -> egui::Id {
     egui::Id::unique("ribbon-fit")
 }

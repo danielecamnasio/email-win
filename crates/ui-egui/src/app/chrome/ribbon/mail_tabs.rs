@@ -304,7 +304,6 @@ pub(super) fn ribbon_view(ui: &mut Ui, s: &Session, t: Tokens, dark: Option<bool
     });
     widgets::group(ui, &t, "Reading pane", false);
     for (on, icon, label, tip, id) in [
-        (s.prefs.focused_inbox, Icon::Inbox, "Focused Inbox", "Put newsletters and automatic mail in Other", "view.focused"),
         (s.prefs.conversations, Icon::Conversation, "Conversations", "Group messages by conversation", "view.conversations"),
         (s.prefs.show_preview, Icon::Preview, "Message preview", "", "view.preview"),
         (s.prefs.compact, Icon::Compact, "Compact", "", "view.compact"),

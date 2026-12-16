@@ -673,7 +673,8 @@ impl Session {
 
     /// Whether the list shows the Focused/Other split (an Inbox, with the option on).
     pub fn focus_split(&self) -> bool {
-        self.prefs.focused_inbox && self.search.is_none() && self.view_role() == Some(FolderRole::Inbox)
+        // E-mail intentionally has one inbox, irrespective of legacy preferences.
+        false
     }
 
     /// Always put the selection's senders in Focused (or Other).

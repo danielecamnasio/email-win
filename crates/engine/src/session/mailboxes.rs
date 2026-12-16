@@ -336,11 +336,9 @@ impl Session {
         quiet.extend(self.run_rules(&rest));
         // Mail older than a day (a resync after a long time away) isn't "new" any more.
         let cutoff = self.clock.now.saturating_sub(86_400);
-        // With the Focused Inbox on, Other's mail comes in quietly unless asked for (issue #199):
-        // the newsletters it holds are what Focused is for.
-        let announced = |m: &Summary| !self.prefs.focused_inbox || self.prefs.notify_other || self.is_focused(m);
+        // All new unread messages are eligible for notification in the single inbox.
         let fresh: Vec<Summary> =
-            arrived.into_iter().filter(|m| !m.flags.seen && m.when() >= cutoff && !quiet.contains(&m.key) && announced(m)).collect();
+            arrived.into_iter().filter(|m| !m.flags.seen && m.when() >= cutoff && !quiet.contains(&m.key)).collect();
         if self.prefs.notify {
             self.new_mail.extend(fresh.into_iter().rev());
             // A burst (a first sync, a long time offline) is summed up by the UI; keep it bounded.

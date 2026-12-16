@@ -135,28 +135,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(
             r#"{"key": string (favorites, account:<id>, folder:<account>/<path> or calgroup:<account>/<group, lower case>), "collapsed"?: bool (default: the other way)}"#,
         ),
-        CommandSpec::new("view.focused", "Focused Inbox", "View › Messages", |s, v| {
-            s.prefs.focused_inbox = p::bool(v, "on").unwrap_or(!s.prefs.focused_inbox);
-            s.focus_other = false;
-            s.refresh_list();
-            Ok(json!({"on": s.prefs.focused_inbox}))
-        }).setting("focused_inbox")
-        .params(r#"{"on"?: bool}"#),
-        CommandSpec::new("list.focusTab", "Focused / Other", "Message list", |s, v| {
-            s.focus_other = match p::req_str(v, "value")? {
-                x if x.eq_ignore_ascii_case("other") => true,
-                x if x.eq_ignore_ascii_case("focused") => false,
-                x => return Err(CmdError::Params(format!("unknown tab `{x}`"))),
-            };
-            s.selection.clear();
-            s.reading = None;
-            s.refresh_list();
-            Ok(json!({"messages": s.list.len()}))
-        }).leaves_body()
-        .params(r#"{"value": "focused"|"other"}"#),
         toggle!("view.confirmDelete", "Ask before deleting for good", "File › Options › Mail", confirm_permanent_delete),
         toggle!("view.notifications", "Desktop notifications", "File › Options › Mail", notify),
-        toggle!("view.notifyOther", "Notify of mail in Other too", "File › Options › Mail", notify_other),
         toggle!("view.notifySound", "Play a sound with new mail notifications", "File › Options › Mail", notify_sound),
         toggle!("options.spelling", "Check spelling as you type", "File › Options › Mail", spelling),
         CommandSpec::new("options.composeFont", "Font for new messages", "File › Options › Mail", |s, v| {
