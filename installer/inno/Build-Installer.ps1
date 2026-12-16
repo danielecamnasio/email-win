@@ -1,0 +1,51 @@
+param(
+    [Parameter(Mandatory=$true)][string]$SourceRoot,
+    [Parameter(Mandatory=$true)][string]$PayloadDir
+)
+$ErrorActionPreference = 'Stop'
+$SourceRoot = (Resolve-Path $SourceRoot).Path
+$PayloadDir = (Resolve-Path $PayloadDir).Path
+$root = $PSScriptRoot
+$stage = Join-Path $root 'stage'
+if (!(Test-Path (Join-Path $PayloadDir 'E-mail.exe'))) { throw 'E-mail.exe missing' }
+$version = [regex]::Match((Get-Content (Join-Path $SourceRoot 'Cargo.toml') -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+if ($version -notmatch '^\d+\.\d+\.\d+([+-][A-Za-z0-9.-]+)?$') { throw 'Invalid version' }
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+New-Item -ItemType Directory -Force (Join-Path $stage 'payload') | Out-Null
+Copy-Item (Join-Path $PayloadDir 'E-mail.exe') (Join-Path $stage 'payload')
+foreach ($f in 'LICENSE','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md','commit.txt') {
+    $from = Join-Path $PayloadDir $f
+    if (!(Test-Path $from)) { $from = Join-Path $SourceRoot $f }
+    if (Test-Path $from) { Copy-Item $from (Join-Path $stage 'payload') }
+}
+Add-Type -AssemblyName System.Drawing
+$logo = [Drawing.Image]::FromFile((Join-Path $SourceRoot 'assets/app-icon/email.png'))
+function New-WizardGraphic([int]$w,[int]$h,[int]$size,[string]$name,[bool]$stripe) {
+    $bitmap = [Drawing.Bitmap]::new($w,$h)
+    $g = [Drawing.Graphics]::FromImage($bitmap)
+    $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(197,67,76))
+    try {
+        $g.Clear([Drawing.Color]::Black)
+        $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $scale = [Math]::Min($size / $logo.Width, $size / $logo.Height)
+        $lw = [int]($logo.Width * $scale); $lh = [int]($logo.Height * $scale)
+        $g.DrawImage($logo,[int](($w-$lw)/2),[int](($h-$lh)/2),$lw,$lh)
+        if ($stripe) { $g.FillRectangle($brush,[int](($w-48)/2),$h-38,48,4) }
+        $bitmap.Save((Join-Path $stage $name),[Drawing.Imaging.ImageFormat]::Png)
+    } finally { $brush.Dispose(); $g.Dispose(); $bitmap.Dispose() }
+}
+try {
+    New-WizardGraphic 328 628 144 'wizard.png' $true
+    New-WizardGraphic 110 116 84 'logo-small.png' $false
+} finally { $logo.Dispose() }
+$compiler = @(
+    (Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'),
+    (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (!$compiler) { throw 'Install Inno Setup 6.7.4 before building.' }
+if ([version]((Get-Item $compiler).VersionInfo.ProductVersion -replace '[^0-9.].*$','') -lt [version]'6.7.4') { throw 'Inno Setup 6.7.4 or newer required' }
+& $compiler "/DAppVersion=$version" (Join-Path $root 'E-mail.iss')
+if ($LASTEXITCODE -ne 0) { throw 'Inno compilation failed' }
+$setup = Join-Path $root 'output/E-mail-Setup-x64.exe'
+if (!(Test-Path $setup)) { throw 'Setup output missing' }
+(Get-FileHash $setup -Algorithm SHA256).Hash + '  E-mail-Setup-x64.exe' | Set-Content (Join-Path $root 'output/SHA256.txt')
