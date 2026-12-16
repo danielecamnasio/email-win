@@ -586,8 +586,15 @@ fn fuzz_seed() -> Vec<u8> {
 fn the_fuzz_targets_data_files_read_back_the_same() {
     let seed = fuzz_seed();
     assert!(crate::fuzz_data_file(&seed));
-    let written = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/seeds/data_file/kinds");
-    assert_eq!(std::fs::read(&written).ok().as_deref(), Some(seed.as_slice()), "fuzz/seeds/data_file/kinds is the seed made here");
+    // The full deterministic corpus is generated above, rather than relying on a
+    // binary fixture absent from the source distribution. Exercise it on disk too.
+    let dir = crate::tests::scratch("packed-fuzz-seed");
+    std::fs::create_dir_all(&dir).unwrap();
+    let written = dir.join("kinds");
+    std::fs::write(&written, &seed).unwrap();
+    let loaded = std::fs::read(&written).unwrap();
+    assert_eq!(loaded, seed);
+    assert!(crate::fuzz_data_file(&loaded));
     let mut rng = crate::tests::random::Rng(0x2545_f491_4f6c_dd1d);
     for round in 0..300 {
         let mut input = seed.clone();

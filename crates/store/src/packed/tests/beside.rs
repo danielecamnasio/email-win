@@ -606,9 +606,22 @@ fn a_damaged_data_folder_id_is_set_aside() {
 /// The fuzz target's input: its seeds, and junk of every kind, read as a data folder's files.
 #[test]
 fn a_data_folders_files_read_as_hostile_input() {
-    let seeds = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/seeds/data_folder");
-    for e in std::fs::read_dir(&seeds).unwrap() {
-        assert!(crate::fuzz_data_folder(&std::fs::read(e.unwrap().path()).unwrap()));
+    // Generate the corpus in the test: source distributions need not ship external fuzz files.
+    let seeds = [
+        serde_json::json!({"id":"0123456789abcdef0123456789abcdef"}),
+        serde_json::json!({"id":"0123456789abcdef0123456789abcdef","path":"C:/Mail"}),
+        serde_json::json!({"id":"0123456789abcdef0123456789abcdef","path":"/home/mail"}),
+        serde_json::json!({"id":"0123456789abcdef0123456789abcdef","path":"//server/share"}),
+        serde_json::json!({"account":"a1"}),
+        serde_json::json!({}),
+    ];
+    for seed in seeds {
+        let bytes = serde_json::to_vec(&seed).unwrap();
+        assert!(crate::fuzz_data_folder(&bytes));
+        // Every truncation must also be processed safely.
+        for n in 0..bytes.len() {
+            assert!(crate::fuzz_data_folder(&bytes[..n]));
+        }
     }
     let id = "0123456789abcdef0123456789abcdef";
     let deep = format!("{{\"a\":{}}}", "[".repeat(200));
