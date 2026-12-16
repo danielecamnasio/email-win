@@ -23,7 +23,7 @@ pub(super) fn row(
     let mut items: Vec<ToolbarItem> = toolbar_shown(module, s.prefs.toolbars.get(toolbar_code(module))).into_iter().filter(|i| shows(i)).collect();
     // Keep commands of the same kind together, retaining their relative order within each group.
     if module == Module::Mail {
-        let groups = ["New", "Delete", "Move", "Respond", "Tags", "Find", "Send & Receive"];
+        let groups = ["New", "Respond", "Delete", "Move", "Tags", "Find", "Send & Receive"];
         items.sort_by_key(|item| groups.iter().position(|g| *g == item.group).unwrap_or(groups.len()));
         items.retain(|item| item.id != "mail.sync");
     }
@@ -37,9 +37,28 @@ pub(super) fn row(
     // One UI: related actions share an outlined, rounded container rather than a divider.
     // Keep New mail as its own filled pill.
     if module == Module::Mail {
+        let mut sync_drawn = false;
         for group in items.chunk_by(|a, b| a.group == b.group) {
+            if group[0].group != "New" && !sync_drawn {
+                if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
+                    acts.push(Action::Run("mail.sync", json!({})));
+                }
+                sync_drawn = true;
+            }
             if group[0].group == "New" {
                 for item in group { draw(ui, item, acts); }
+            } else if group[0].group == "Respond" {
+                let active = group.iter().any(|item| enabled(s, item.id));
+                let menu = widgets::menu_tool_button(ui, Icon::Reply, "Reply", t, active);
+                crate::menus::drop_down(&menu).show(|ui| {
+                    for item in group {
+                        let icon = match item.id { "mail.reply" => Icon::Reply, "mail.replyAll" => Icon::ReplyAll, _ => Icon::Forward };
+                        if widgets::tool_button(ui, icon, item.label, t, enabled(s, item.id)).clicked() {
+                            acts.push(Action::Run(item.id, json!({})));
+                            ui.close();
+                        }
+                    }
+                });
             } else if matches!(group[0].group, "Tags" | "Find" | "Send & Receive") {
                 let label = group[0].group;
                 let icon = match label { "Tags" => Icon::Tag, "Find" => Icon::Search, _ => Icon::Sync };
@@ -62,6 +81,9 @@ pub(super) fn row(
                     });
             }
             ui.add_space(3.0);
+        }
+        if !sync_drawn && widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
+            acts.push(Action::Run("mail.sync", json!({})));
         }
         return;
     }

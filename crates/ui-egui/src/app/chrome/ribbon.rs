@@ -136,9 +136,8 @@ impl MailApp {
         // in a narrow window than in a wide one.
         ui.spacing_mut().scroll.floating_allocated_width = 0.0;
         ui.horizontal(|ui| {
-            // Keep synchronization and the overflow accessible outside the scrolling commands.
-            let sync_width = if ui.available_width() >= 900.0 { 144.0 } else { 34.0 };
-            let tools_width = (ui.available_width() - sync_width - 120.0).max(80.0);
+            // Keep only the navigation arrows and overflow outside the command row.
+            let tools_width = (ui.available_width() - 120.0).max(80.0);
             let offset_id = egui::Id::unique(("one-ui-toolbar-offset", ust.tab));
             let mut offset = ui.ctx().data(|d| d.get_temp::<f32>(offset_id)).unwrap_or(0.0);
             let mut max_offset = 0.0;
@@ -159,23 +158,6 @@ impl MailApp {
                 max_offset = (scrolled.content_size.x - scrolled.inner_rect.width()).max(0.0);
                 offset = scrolled.state.clamped_offset().x.clamp(0.0, max_offset);
             });
-            let can_sync = s.registry().get("mail.sync").is_some_and(|c| (c.enabled)(s).is_none()) && s.command_locked("mail.sync").is_none();
-            let sync_label = if sync_width > 34.0 { tl!("Send / Receive") } else { "" };
-            let (sync_rect, sync) = ui.allocate_exact_size(vec2(sync_width, 32.0), if can_sync { Sense::click() } else { Sense::hover() });
-            widgets::named(ui, &sync, tl!("Send / Receive all folders"), can_sync, None);
-            if sync.hovered() && can_sync {
-                ui.painter().rect_filled(sync_rect, 12, t.hover);
-            }
-            let ink = if can_sync { t.text } else { t.faint };
-            let icon_rect = egui::Rect::from_center_size(egui::pos2(sync_rect.left() + 17.0, sync_rect.center().y), vec2(18.0, 18.0));
-            icons::paint(ui.painter(), icon_rect, Icon::Sync, ink);
-            if !sync_label.is_empty() {
-                let galley = widgets::one_line(ui, sync_label, theme::regular(crate::sizes::BODY), ink, sync_width - 34.0);
-                ui.painter().galley(egui::pos2(sync_rect.left() + 30.0, sync_rect.center().y - galley.size().y / 2.0), galley, ink);
-            }
-            if sync.on_hover_text(tl!("Send / Receive all folders (F9)")).clicked() && can_sync {
-                acts.push(Action::Run("mail.sync", json!({})));
-            }
             for (icon, direction, label) in [(Icon::ChevronLeft, -1.0, "Previous"), (Icon::ChevronRight, 1.0, "Next")] {
                 let enabled = if direction < 0.0 { offset > 0.5 } else { offset < max_offset - 0.5 };
                 let (rect, response) = ui.allocate_exact_size(vec2(24.0, 32.0), if enabled { Sense::click() } else { Sense::hover() });

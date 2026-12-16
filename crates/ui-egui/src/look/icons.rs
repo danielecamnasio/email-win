@@ -1,5 +1,5 @@
-//! Icons, drawn in code on a 16-unit grid. All original: simple line drawings of everyday
-//! objects (envelope, tray, arrow, flag…), no third-party or Microsoft artwork.
+//! Original One UI-inspired vector icons on a common 16-unit grid.
+//! Consistent optical inset, rounded stroke terminals and simple geometric silhouettes.
 
 use egui::{Color32, Painter, Pos2, Rect, Stroke, Vec2, pos2};
 
@@ -146,12 +146,13 @@ impl Pen<'_> {
     fn line(&self, pts: &[(f32, f32)]) {
         let v: Vec<Pos2> = pts.iter().map(|&(x, y)| self.pt(x, y)).collect();
         self.p.add(egui::Shape::line(v.clone(), self.s));
-        for p in v { self.p.circle_filled(p, self.s.width / 2.0, self.s.color); }
+        // Rounded endpoints, without dots on every intermediate corner.
+        if let Some(first) = v.first() { self.p.circle_filled(*first, self.s.width / 2.0, self.s.color); }
+        if let Some(last) = v.last() { self.p.circle_filled(*last, self.s.width / 2.0, self.s.color); }
     }
     fn closed(&self, pts: &[(f32, f32)]) {
         let v: Vec<Pos2> = pts.iter().map(|&(x, y)| self.pt(x, y)).collect();
-        self.p.add(egui::Shape::closed_line(v.clone(), self.s));
-        for p in v { self.p.circle_filled(p, self.s.width / 2.0, self.s.color); }
+        self.p.add(egui::Shape::closed_line(v, self.s));
     }
     fn filled(&self, pts: &[(f32, f32)], c: Color32) {
         let v: Vec<Pos2> = pts.iter().map(|&(x, y)| self.pt(x, y)).collect();
@@ -159,7 +160,7 @@ impl Pen<'_> {
     }
     fn rect(&self, x0: f32, y0: f32, x1: f32, y1: f32) {
         let bounds = Rect::from_two_pos(self.pt(x0, y0), self.pt(x1, y1));
-        let radius = (self.r.width() / 16.0 * 1.6).min(bounds.width().min(bounds.height()) / 2.0);
+        let radius = (self.r.width() / 16.0 * 2.0).min(bounds.width().min(bounds.height()) / 2.0);
         self.p.rect_stroke(bounds, radius, self.s, egui::StrokeKind::Middle);
     }
     fn circle(&self, x: f32, y: f32, rad: f32) {
@@ -190,7 +191,9 @@ fn along_the_text(icon: Icon) -> bool {
 
 /// Paint `icon` into `rect` (square works best) in `color`.
 pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
-    let w = (rect.width() / 16.0 * 1.4).clamp(1.0, 2.4);
+    // Every glyph, including legacy editor symbols, uses the same optical inset.
+    let rect = rect.shrink(rect.width().min(rect.height()) * 0.045);
+    let w = (rect.width() / 16.0 * 1.5).clamp(1.0, 2.4);
     let flip = along_the_text(icon) && crate::i18n::current().rtl();
     let pen = Pen { p, r: rect, s: Stroke::new(w, color), flip };
     use std::f32::consts::PI;
@@ -212,7 +215,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Delete => {
             pen.line(&[(2.5, 4.0), (13.5, 4.0)]);
             pen.line(&[(6.0, 4.0), (6.5, 2.0), (9.5, 2.0), (10.0, 4.0)]);
-            pen.closed(&[(3.8, 4.0), (4.8, 14.0), (11.2, 14.0), (12.2, 4.0)]);
+            pen.line(&[(3.8, 4.0), (4.5, 12.8), (5.5, 14.0), (10.5, 14.0), (11.5, 12.8), (12.2, 4.0)]);
             pen.line(&[(6.5, 6.5), (6.7, 11.5)]);
             pen.line(&[(9.5, 6.5), (9.3, 11.5)]);
         }
@@ -246,7 +249,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(2.5, 11.0), (2.5, 13.5)]);
         }
         Icon::Move | Icon::Folder => {
-            pen.closed(&[(1.5, 3.0), (6.0, 3.0), (7.5, 4.8), (14.5, 4.8), (14.5, 13.5), (1.5, 13.5)]);
+            pen.closed(&[(1.5, 4.0), (2.5, 3.0), (6.0, 3.0), (7.5, 4.8), (13.5, 4.8), (14.5, 5.8), (14.5, 12.5), (13.5, 13.5), (2.5, 13.5), (1.5, 12.5)]);
             if icon == Icon::Move {
                 pen.line(&[(5.0, 9.2), (11.0, 9.2)]);
                 pen.line(&[(8.8, 7.0), (11.0, 9.2), (8.8, 11.4)]);
@@ -281,8 +284,8 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(9.0, 3.5), (12.5, 7.0)]);
         }
         Icon::Search => {
-            pen.circle(6.8, 6.8, 4.6);
-            pen.line(&[(10.2, 10.2), (14.5, 14.5)]);
+            pen.circle(6.5, 6.5, 4.6);
+            pen.line(&[(10.0, 10.0), (14.0, 14.0)]);
         }
         Icon::Attach => {
             pen.line(&[(11.5, 5.0), (11.5, 11.0)]);
@@ -622,9 +625,8 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(7.5, 4.5), (7.5, 8.5), (11.5, 8.5)]);
         }
         Icon::Back => {
-            pen.circle(8.0, 8.0, 6.8);
-            pen.line(&[(8.0, 4.5), (4.5, 8.0), (8.0, 11.5)]);
-            pen.line(&[(4.5, 8.0), (11.5, 8.0)]);
+            pen.line(&[(7.5, 3.5), (3.0, 8.0), (7.5, 12.5)]);
+            pen.line(&[(3.0, 8.0), (13.5, 8.0)]);
         }
         Icon::Info => {
             pen.circle(8.0, 8.0, 6.5);
