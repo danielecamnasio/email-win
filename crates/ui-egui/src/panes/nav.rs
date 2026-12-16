@@ -349,7 +349,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 ui.add_space(6.0);
             }
         }
-        search_folders(s, t, ui, acts);
+        // Saved search folders are intentionally omitted from the mail sidebar.
         // Minimize at the end of the first row, drawn last so it takes the click over it; at
         // the top when nothing is there.
         if minimize {
@@ -407,57 +407,6 @@ fn all_accounts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>, he
         crate::menus::right_click(&r, |ui| {
             if ui.add_enabled(free(id), egui::Button::new(tl!("Remove from Favorites"))).clicked() {
                 acts.push(Action::Run(id, json!({"on": false})));
-                ui.close();
-            }
-        });
-    }
-}
-
-/// Search Folders, after the mailboxes: each a saved search, opened with a click; New Search
-/// Folder from the heading's menu (or the row when there are none).
-fn search_folders(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    if s.accounts.is_empty() {
-        return;
-    }
-    let open = !s.prefs.collapsed.contains("searchFolders");
-    ui.add_space(2.0);
-    let new = |ui: &mut Ui, acts: &mut Vec<Action>| {
-        if ui.button(tl!("New Search Folder…")).clicked() {
-            acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))));
-            ui.close();
-        }
-    };
-    let resp = section_header(ui, t, "Search Folders", open);
-    if resp.clicked() {
-        acts.push(Action::Run("view.collapse", json!({"key": "searchFolders"})));
-    }
-    crate::menus::right_click(&resp, |ui| new(ui, acts));
-    if !open {
-        return;
-    }
-    if s.prefs.search_folders.is_empty() {
-        if row(ui, t, Icon::Plus, tl!("New Search Folder…"), Count::Unread(0), 0, RowIs::default()).clicked() {
-            acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))));
-        }
-        return;
-    }
-    let showing = s.open_search_folder_name();
-    for f in &s.prefs.search_folders {
-        let selected = showing == Some(f.name.as_str());
-        let r = row(ui, t, Icon::Search, &f.name, Count::Unread(0), 0, RowIs::selected(selected)).on_hover_text(&f.query);
-        if r.clicked() {
-            acts.push(Action::Run("searchFolder.open", json!({"name": f.name})));
-        }
-        crate::menus::right_click(&r, |ui| {
-            if ui.button(tl!("Customize this Search Folder…")).clicked() {
-                acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::edit(f)))));
-                ui.close();
-            }
-            new(ui, acts);
-            ui.separator();
-            // Only the search goes; its mail stays where it is, so no question is asked.
-            if ui.button(RichText::new(tl!("Delete Search Folder")).color(t.danger)).clicked() {
-                acts.push(Action::Run("searchFolder.delete", json!({"name": f.name})));
                 ui.close();
             }
         });
