@@ -1,9 +1,9 @@
-name: SamMail Windows x64
+name: SamMail One UI Windows x64
 run-name: "SamMail portable · ${{ github.ref_name }} · #${{ github.run_number }}"
 on:
   workflow_dispatch:
   push:
-    branches: [beta]
+    branches: [ui]
     paths: ['.github/workflows/bootstrap.yml']
 permissions:
   contents: read
@@ -136,8 +136,8 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: SamMail-v0.1.1-Windows-x64-portable-${{ github.run_number }}
+          name: SamMail-OneUI-dev-Windows-x64-portable-${{ github.run_number }}
           path: dist/portable/
           if-no-files-found: error
 
-# Retry the Windows portable build for the current beta source.
+# Build the actual One UI client; package version remains 0.1.1 until v0.2 is approved.
