@@ -185,22 +185,10 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                     b.page = page;
                 }
             }
-            // The open message, as Outlook's File › Save As, Save Attachments and Print.
             rail_divider(ui, &t);
-            let open = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
-            let attachments = open.is_some_and(|p| !p.attachments.is_empty());
-            for (icon, label, on, action) in [
-                (Icon::File, "Save as", open.is_some(), Action::SaveMessage),
-                (Icon::Attach, "Save attachments", attachments, Action::SaveAll),
-                (Icon::Print, "Print", open.is_some(), Action::Print),
-            ] {
-                let r = ui.add_enabled_ui(on, |ui| rail_item(ui, &t, icon, label, false)).inner;
-                if on && r.clicked() {
-                    acts.push(action);
-                    close = true;
-                }
+            if rail_item(ui, &t, Icon::Ribbon, "Customize toolbar…", false).clicked() {
+                acts.push(Action::Dialog(Dialog::customize_toolbar(sammail_engine::Module::Mail)));
             }
-            rail_divider(ui, &t);
             for (page, icon, label) in [(Page::Options, Icon::Gear, "Options"), (Page::About, Icon::Unread, "About")] {
                 if rail_item(ui, &t, icon, label, b.page == page).clicked() {
                     b.page = page;

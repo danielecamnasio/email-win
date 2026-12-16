@@ -161,18 +161,13 @@ impl MailApp {
                                         mail_tabs::ribbon_search(ui, s, ust, t, acts);
                                     });
                                 });
-                                let file = widgets::menu_tool_button(ui, Icon::Folder, "File", &t, true);
-                                crate::menus::drop_down(&file).show(|ui| {
-                                    if ui.button(tl!("Open & Export")).clicked() {
-                                        acts.push(Action::Backstage(backstage::Page::Open));
-                                        ui.close();
-                                    }
-                                    let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
-                                    let attachments = message.is_some_and(|p| !p.attachments.is_empty());
+                                let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
+                                let attachments = message.is_some_and(|p| !p.attachments.is_empty());
+                                let save = widgets::menu_tool_button(ui, Icon::Save, "Save", &t, message.is_some());
+                                crate::menus::drop_down(&save).show(|ui| {
                                     for (label, enabled, action) in [
                                         ("Save as", message.is_some(), Action::SaveMessage),
                                         ("Save attachments", attachments, Action::SaveAll),
-                                        ("Print", message.is_some(), Action::Print),
                                     ] {
                                         if ui.add_enabled(enabled, egui::Button::new(tl!(label))).clicked() {
                                             acts.push(action);
@@ -180,8 +175,11 @@ impl MailApp {
                                         }
                                     }
                                 });
-                                if widgets::tool_button(ui, Icon::Gear, "Customize toolbar…", &t, true).clicked() {
-                                    acts.push(Action::Dialog(Dialog::customize_toolbar(Module::Mail)));
+                                if widgets::tool_button(ui, Icon::Print, "Print", &t, message.is_some()).clicked() {
+                                    acts.push(Action::Print);
+                                }
+                                if widgets::tool_button(ui, Icon::Folder, "Open & Export", &t, true).clicked() {
+                                    acts.push(Action::Backstage(backstage::Page::Open));
                                 }
                             },
                             RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
