@@ -10,13 +10,15 @@ pub(super) fn enabled(s: &Session, id: &str) -> bool {
 
 /// Home: the toolbar as the user made it (issue #380), Outlook's Home unless changed: new items,
 /// deleting, moving, responding, tags and finding, each group named on the classic ribbon.
-pub(super) fn ribbon_home(ui: &mut Ui, s: &Session, t: Tokens, acts: &mut Vec<Action>) {
+pub(super) fn ribbon_home(ui: &mut Ui, s: &Session, t: Tokens, has_files: bool, progress: &mut bool, acts: &mut Vec<Action>) {
     super::toolbar::row(
         ui,
         s,
         &t,
         Module::Mail,
         true,
+        has_files,
+        progress,
         |_| true,
         |ui, item, acts| {
             if !mail_item(ui, s, t, item.id, acts) {
@@ -275,15 +277,7 @@ pub(super) fn ribbon_search(ui: &mut Ui, s: &Session, ust: &mut UiState, t: Toke
         }
     }
     widgets::group(ui, &t, "Refine", false);
-    // Kept to open again with a click, among the Search Folders (#398: they sit under the
-    // mailboxes, out of sight past many folders).
-    let searched = s.search.as_ref().map(|(q, _)| q.trim()).filter(|q| !q.is_empty());
-    if widgets::tool_button(ui, Icon::Save, "Save as Search Folder…", &t, searched.is_some()).clicked()
-        && let Some(q) = searched
-    {
-        acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::from_search(q)))));
-    }
-    widgets::group(ui, &t, "Options", false);
+    // Search folders are deliberately not exposed in the mail sidebar.
     if widgets::tool_button(ui, Icon::Close, "Close search", &t, true).clicked() {
         acts.push(Action::Run("search.clear", json!({})));
         ust.search_text.clear();

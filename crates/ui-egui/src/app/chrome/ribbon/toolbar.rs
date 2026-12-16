@@ -16,6 +16,8 @@ pub(super) fn row(
     t: &Tokens,
     module: Module,
     captions: bool,
+    has_files: bool,
+    progress: &mut bool,
     shows: impl Fn(&ToolbarItem) -> bool,
     mut draw: impl FnMut(&mut Ui, &ToolbarItem, &mut Vec<Action>),
     acts: &mut Vec<Action>,
@@ -43,6 +45,10 @@ pub(super) fn row(
                 if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
                     acts.push(Action::Run("mail.sync", json!({})));
                 }
+                let options = widgets::split_arrow(ui, "Send / Receive all folders", t);
+                crate::menus::drop_down(&options).show(|ui| {
+                    super::mail_tabs::ribbon_send_receive(ui, s, *t, has_files, progress, acts);
+                });
                 sync_drawn = true;
             }
             if group[0].group == "New" {
@@ -82,8 +88,14 @@ pub(super) fn row(
             }
             ui.add_space(3.0);
         }
-        if !sync_drawn && widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
-            acts.push(Action::Run("mail.sync", json!({})));
+        if !sync_drawn {
+            if widgets::tool_button(ui, Icon::Sync, "Send / Receive", t, enabled(s, "mail.sync")).on_hover_text("F9").clicked() {
+                acts.push(Action::Run("mail.sync", json!({})));
+            }
+            let options = widgets::split_arrow(ui, "Send / Receive all folders", t);
+            crate::menus::drop_down(&options).show(|ui| {
+                super::mail_tabs::ribbon_send_receive(ui, s, *t, has_files, progress, acts);
+            });
         }
         return;
     }

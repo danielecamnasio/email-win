@@ -121,10 +121,9 @@ impl MailApp {
             });
             return;
         }
-        // The former top-level tabs are available only from the toolbar overflow.
-        // Alt key tips can still reveal the original navigation for keyboard users.
-        if self.ui.keytips.prefix().is_some() {
-            ui.horizontal(|ui| self.ribbon_tabs(ui, acts));
+        // Mail always has one toolbar. No separate ribbon tabs or overflow tab switcher.
+        if self.session.module == Module::Mail {
+            self.ui.tab = RibbonTab::Home;
         }
         let s = &self.session;
         let ust = &mut self.ui;
@@ -136,8 +135,8 @@ impl MailApp {
         // in a narrow window than in a wide one.
         ui.spacing_mut().scroll.floating_allocated_width = 0.0;
         ui.horizontal(|ui| {
-            // Keep only the navigation arrows and overflow outside the command row.
-            let tools_width = (ui.available_width() - 120.0).max(80.0);
+            // Only the two scrolling arrows remain fixed at the end.
+            let tools_width = (ui.available_width() - 64.0).max(80.0);
             let offset_id = egui::Id::unique(("one-ui-toolbar-offset", ust.tab));
             let mut offset = ui.ctx().data(|d| d.get_temp::<f32>(offset_id)).unwrap_or(0.0);
             let mut max_offset = 0.0;
@@ -148,7 +147,43 @@ impl MailApp {
                         ui.spacing_mut().item_spacing.x = 3.0;
                         widgets::start_group(ui);
                         match ust.tab {
-                            RibbonTab::Home => mail_tabs::ribbon_home(ui, s, t, acts),
+                            RibbonTab::Home => {
+                                mail_tabs::ribbon_home(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts);
+                                let view = widgets::menu_tool_button(ui, Icon::Layout, "View", &t, true);
+                                crate::menus::drop_down(&view).show(|ui| {
+                                    egui::ScrollArea::vertical().max_height(380.0).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                                        mail_tabs::ribbon_view(ui, s, t, ust.dark, acts);
+                                    });
+                                });
+                                let search = widgets::menu_tool_button(ui, Icon::Search, "Search", &t, true);
+                                crate::menus::drop_down(&search).show(|ui| {
+                                    egui::ScrollArea::vertical().max_height(380.0).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                                        mail_tabs::ribbon_search(ui, s, ust, t, acts);
+                                    });
+                                });
+                                let file = widgets::menu_tool_button(ui, Icon::Folder, "File", &t, true);
+                                crate::menus::drop_down(&file).show(|ui| {
+                                    if ui.button(tl!("Open & Export")).clicked() {
+                                        acts.push(Action::Backstage(backstage::Page::Open));
+                                        ui.close();
+                                    }
+                                    let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
+                                    let attachments = message.is_some_and(|p| !p.attachments.is_empty());
+                                    for (label, enabled, action) in [
+                                        ("Save as", message.is_some(), Action::SaveMessage),
+                                        ("Save attachments", attachments, Action::SaveAll),
+                                        ("Print", message.is_some(), Action::Print),
+                                    ] {
+                                        if ui.add_enabled(enabled, egui::Button::new(tl!(label))).clicked() {
+                                            acts.push(action);
+                                            ui.close();
+                                        }
+                                    }
+                                });
+                                if widgets::tool_button(ui, Icon::Gear, "Customize toolbar…", &t, true).clicked() {
+                                    acts.push(Action::Dialog(Dialog::customize_toolbar(Module::Mail)));
+                                }
+                            },
                             RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
                             RibbonTab::Search => mail_tabs::ribbon_search(ui, s, ust, t, acts),
                             RibbonTab::View => mail_tabs::ribbon_view(ui, s, t, ust.dark, acts),
@@ -170,37 +205,7 @@ impl MailApp {
                 }
             }
             ui.ctx().data_mut(|d| d.insert_temp(offset_id, offset));
-            let more = ui.add(egui::Button::new("⋯").min_size(vec2(32.0, 30.0)).frame_when_inactive(false)).on_hover_text(tl!("More"));
-            crate::menus::drop_down(&more).show(|ui| {
-                ui.menu_button(tl!("File"), |ui| {
-                    if ui.button(tl!("Open & Export")).clicked() {
-                        acts.push(Action::Backstage(backstage::Page::Open));
-                        ui.close();
-                    }
-                    let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
-                    let attachments = message.is_some_and(|p| !p.attachments.is_empty());
-                    for (label, enabled, action) in [
-                        ("Save as", message.is_some(), Action::SaveMessage),
-                        ("Save attachments", attachments, Action::SaveAll),
-                        ("Print", message.is_some(), Action::Print),
-                    ] {
-                        if ui.add_enabled(enabled, egui::Button::new(tl!(label))).clicked() {
-                            acts.push(action);
-                            ui.close();
-                        }
-                    }
-                });
-                for (tab, label) in [(RibbonTab::Home, "Home"), (RibbonTab::SendReceive, "Send / Receive"), (RibbonTab::View, "View"), (RibbonTab::Search, "Search")] {
-                    if ui.selectable_label(ust.tab == tab, tl!(label)).clicked() {
-                        ust.tab = tab;
-                        ui.close();
-                    }
-                }
-                if ui.button(tl!("Customize toolbar…")).clicked() {
-                    acts.push(Action::Dialog(Dialog::customize_toolbar(Module::Mail)));
-                    ui.close();
-                }
-            });
+
         });
     }
 }
