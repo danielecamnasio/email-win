@@ -4,9 +4,8 @@ use crate::*;
 
 /// A row of the top bar: its tabs, its buttons, the search box.
 pub(crate) const BAR_ROW_H: f32 = 36.0;
-/// The room the controls at the bar's end take: three of them (Undo's kept while there's nothing
-/// to undo, so the box doesn't move when there is) and a margin.
-const BAR_END: f32 = 3.0 * 34.0 + 8.0;
+/// Room for the settings gear and its margin; activity is reserved separately.
+const BAR_END: f32 = 34.0 + 8.0;
 /// The narrowest the search box is beside the tabs (its edge and margins included); narrower,
 /// it has a row of its own.
 const MIN_SEARCH_BOX: f32 = 216.0;
@@ -134,11 +133,9 @@ impl MailApp {
             .rect
     }
 
-    /// The top bar's end: settings, Send / Receive all folders, Activity while it shows, and Undo.
+    /// The top bar's end: settings and temporary activity only.
     fn bar_end(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) -> egui::Rect {
         let t = self.ui.tokens;
-        let can_sync = self.session.registry().get("mail.sync").is_some_and(|c| (c.enabled)(&self.session).is_none());
-        let can_undo = !self.session.undo.is_empty();
         ui.with_layout(bidi::row_from_end(Align::Center), |ui| {
             let (gear_rect, gear) = ui.allocate_exact_size(vec2(34.0, BAR_ROW_H), Sense::click());
             widgets::named(ui, &gear, tl!("Accounts and settings"), true, None);
@@ -147,11 +144,6 @@ impl MailApp {
             if gear.on_hover_text(tl!("Accounts and settings")).clicked() {
                 acts.push(Action::Backstage(backstage::Page::Info));
             }
-            // Quick access, as Outlook's title bar: Send / Receive all folders, and Undo the
-            // last move, delete, flag or category (Ctrl+Z).
-            if can_sync && widgets::bar_icon_button(ui, Icon::Sync, "Send / Receive all folders (F9)", &t).clicked() {
-                acts.push(Action::Run("mail.sync", json!({})));
-            }
             // What's going on in the background, and what needs you (`activity.rs`).
             if self.activity_shown_now(ui) {
                 let a = self.ui.activity.current.clone();
@@ -159,9 +151,6 @@ impl MailApp {
             } else {
                 self.ui.activity.button = None;
                 self.ui.activity.appeared = None;
-            }
-            if can_undo && widgets::bar_icon_button(ui, Icon::Back, "Undo (Ctrl+Z)", &t).clicked() {
-                acts.push(Action::Run("edit.undo", json!({})));
             }
         })
         .response

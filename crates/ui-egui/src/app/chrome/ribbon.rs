@@ -137,7 +137,9 @@ impl MailApp {
         // in a narrow window than in a wide one.
         ui.spacing_mut().scroll.floating_allocated_width = 0.0;
         ui.horizontal(|ui| {
-            let tools_width = (ui.available_width() - 44.0).max(80.0);
+            // Keep synchronization and the overflow accessible outside the scrolling commands.
+            let sync_width = if ui.available_width() >= 900.0 { 144.0 } else { 34.0 };
+            let tools_width = (ui.available_width() - sync_width - 52.0).max(80.0);
             ui.allocate_ui_with_layout(vec2(tools_width, 34.0), Layout::top_down(Align::Min), |ui| {
                 ui.set_max_width(tools_width);
                 egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).stick_to_right(rtl).show(ui, |ui| {
@@ -153,6 +155,23 @@ impl MailApp {
                     });
                 });
             });
+            let can_sync = s.registry().get("mail.sync").is_some_and(|c| (c.enabled)(s).is_none()) && s.command_locked("mail.sync").is_none();
+            let sync_label = if sync_width > 34.0 { tl!("Send / Receive") } else { "" };
+            let (sync_rect, sync) = ui.allocate_exact_size(vec2(sync_width, 32.0), if can_sync { Sense::click() } else { Sense::hover() });
+            widgets::named(ui, &sync, tl!("Send / Receive all folders"), can_sync, None);
+            if sync.hovered() && can_sync {
+                ui.painter().rect_filled(sync_rect, 12, t.hover);
+            }
+            let ink = if can_sync { t.text } else { t.faint };
+            let icon_rect = egui::Rect::from_center_size(egui::pos2(sync_rect.left() + 17.0, sync_rect.center().y), vec2(18.0, 18.0));
+            icons::paint(ui.painter(), icon_rect, Icon::Sync, ink);
+            if !sync_label.is_empty() {
+                let galley = widgets::one_line(ui, sync_label, theme::regular(crate::sizes::BODY), ink, sync_width - 34.0);
+                ui.painter().galley(egui::pos2(sync_rect.left() + 30.0, sync_rect.center().y - galley.size().y / 2.0), galley, ink);
+            }
+            if sync.on_hover_text(tl!("Send / Receive all folders (F9)")).clicked() && can_sync {
+                acts.push(Action::Run("mail.sync", json!({})));
+            }
             let more = ui.add(egui::Button::new("⋯").min_size(vec2(32.0, 30.0)).frame_when_inactive(false)).on_hover_text(tl!("More"));
             crate::menus::drop_down(&more).show(|ui| {
                 ui.menu_button(tl!("File"), |ui| {
