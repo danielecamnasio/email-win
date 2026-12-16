@@ -96,7 +96,7 @@ fn list_head(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>
     // Cut short where it's too long, the whole of it on hover (issue #200): a search's heading
     // holds its query, and a long one widened the list as far as it goes, then ran past it.
     ui.horizontal(|ui| {
-        ui.add(egui::Label::new(RichText::new(crate::view_title(s)).font(theme::semibold(crate::sizes::TITLE)).color(t.text)).truncate());
+        ui.add(egui::Label::new(RichText::new(crate::view_title(s)).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text)).truncate());
     });
     ui.add_space(4.0);
     if s.focus_split() {
@@ -130,13 +130,8 @@ fn list_head(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>
             for f in kept {
                 let on = s.filter == f;
                 let text = RichText::new(tl!(f.label())).color(if on { t.accent } else { t.dim }).font(font(on));
-                let r = ui.add(egui::Button::new(text).frame_when_inactive(false));
-                if on {
-                    ui.painter().line_segment(
-                        [pos2(r.rect.left() + 4.0, r.rect.bottom()), pos2(r.rect.right() - 4.0, r.rect.bottom())],
-                        egui::Stroke::new(2.0, t.accent),
-                    );
-                }
+                let text = text.color(if on { t.on_accent } else { t.dim });
+                let r = ui.add(egui::Button::new(text).fill(if on { t.accent } else { egui::Color32::TRANSPARENT }).stroke(egui::Stroke::NONE).corner_radius(14));
                 if r.clicked() {
                     acts.push(Action::Run("list.filter", json!({"value": f.code()})));
                 }

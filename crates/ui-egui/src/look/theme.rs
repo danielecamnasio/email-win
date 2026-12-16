@@ -7,7 +7,7 @@ use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke,
 mod dark_mail;
 
 /// SamMail's One UI-inspired blue accent.
-pub const APP_COLOR: Color32 = Color32::from_gray(0x20);
+pub const APP_COLOR: Color32 = Color32::from_rgb(0x62, 0x4D, 0xC5);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tokens {
@@ -68,8 +68,8 @@ impl Tokens {
             dim: Color32::from_gray(0x59),
             faint: Color32::from_gray(0x76),
             accent: APP_COLOR,
-            on_accent: Color32::WHITE,
-            accent_soft: Color32::from_gray(0xE5),
+            on_accent: Color32::from_rgb(0xA6, 0x95, 0xFA),
+            accent_soft: Color32::from_rgb(0xE9, 0xE4, 0xFF),
             hover: Color32::from_gray(0xED),
             hover_row: Color32::from_gray(0xF1),
             danger: Color32::from_rgb(0xC4, 0x2B, 0x1C),
@@ -86,16 +86,16 @@ impl Tokens {
             dark: true,
             // Panes, chrome and the lines between them told apart (issue #8): the panes a step
             // lighter than the folder pane and ribbon, the borders plain to see.
-            bg: Color32::BLACK,
+            bg: Color32::from_gray(0x12),
             surface: Color32::from_gray(0x17),
-            chrome: Color32::BLACK,
+            chrome: Color32::from_gray(0x12),
             border: Color32::from_gray(0x40),
             text: Color32::from_gray(0xF3),
             dim: Color32::from_gray(0xB6),
             faint: Color32::from_gray(0x90),
-            accent: Color32::WHITE,
+            accent: Color32::from_rgb(0xA6, 0x95, 0xFA),
             on_accent: Color32::BLACK,
-            accent_soft: Color32::from_gray(0x35),
+            accent_soft: Color32::from_rgb(0x47, 0x40, 0x79),
             hover: Color32::from_gray(0x2D),
             hover_row: Color32::from_gray(0x25),
             danger: Color32::from_rgb(0xF0, 0x6A, 0x5C),
@@ -103,7 +103,7 @@ impl Tokens {
             ok: Color32::from_rgb(0x5C, 0xC9, 0x7B),
             warn: Color32::from_rgb(0xE8, 0xA8, 0x3C),
             // The light accent with white on it read 2.3:1 (issue #8): a deep teal instead.
-            bar: Color32::BLACK,
+            bar: Color32::from_gray(0x12),
             on_bar: Color32::WHITE,
         }
     }

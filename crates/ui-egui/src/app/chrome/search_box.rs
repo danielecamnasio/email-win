@@ -146,7 +146,7 @@ impl MailApp {
         let scope = self.session.search.as_ref().map_or(self.session.prefs.search_scope, |(_, s)| *s);
         // Where to look, as Outlook's menu at the box's left: its words and the app's chevron, a
         // line after it (a framed button inside the box was a frame in a frame).
-        let menu = widgets::dropdown_label(ui, scope_label(scope), &t).on_hover_text(tl!("Look in"));
+        let menu = widgets::tiny_icon_button(ui, Icon::Folder, "Look in", &t).on_hover_text(scope_label(scope));
         crate::menus::drop_down(&menu).show(|ui| {
             for s in SearchScope::ALL {
                 if ui.selectable_label(s == scope, scope_label(s)).clicked() {
@@ -155,8 +155,6 @@ impl MailApp {
                 }
             }
         });
-        let (line, _) = ui.allocate_exact_size(egui::vec2(1.0, 16.0), egui::Sense::hover());
-        ui.painter().rect_filled(line, 0.0, t.border);
         // The words get what's left: the box keeps one width whatever the menu says, and room for
         // its two buttons (Clear's kept when it isn't shown).
         let button = 22.0 + ui.spacing().item_spacing.x;
@@ -167,7 +165,7 @@ impl MailApp {
             .id(egui::Id::unique("sammail-mail-search"))
             .hint_text(tl!("Search mail"))
             .frame(egui::Frame::NONE)
-            .desired_width((width - ui.min_rect().width() - 2.0 * button - ui.spacing().item_spacing.x).max(80.0))
+            .desired_width((width - ui.min_rect().width() - 2.0 * button - ui.spacing().item_spacing.x).max(40.0))
             .text_color(t.text);
         // What it understands, on hover (it was the box's hint, over what was typed).
         let resp = ui.add(te).on_hover_text(tl!("Search mail (from:, subject:, has:attachment…)"));

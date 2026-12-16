@@ -3,7 +3,7 @@
 use crate::*;
 
 /// A row of the top bar: its tabs, its buttons, the search box.
-pub(crate) const BAR_ROW_H: f32 = 30.0;
+pub(crate) const BAR_ROW_H: f32 = 36.0;
 /// The room the controls at the bar's end take: three of them (Undo's kept while there's nothing
 /// to undo, so the box doesn't move when there is) and a margin.
 const BAR_END: f32 = 3.0 * 34.0 + 8.0;
@@ -46,16 +46,15 @@ impl MailApp {
                 super::caption::mark(ui, &t);
             }
             let t = self.ui.tokens;
-            ui.label(egui::RichText::new("E-mail").font(theme::semibold(crate::sizes::SUBTITLE)).color(t.on_bar));
-            ui.add_space(6.0);
-            self.ribbon_tabs(ui, acts);
+            ui.label(egui::RichText::new("E-mail").font(theme::semibold(18.0)).color(t.on_bar));
+            ui.add_space(8.0);
             controls.push(ui.min_rect());
             ui.spacing_mut().item_spacing.x = 4.0;
             // The room between the tabs and the controls at the end.
             let used = ui.min_rect().width();
             // The Activity button's room too, while it shows.
             let activity = if self.activity_shown_now(ui) { 34.0 } else { 0.0 };
-            let free = full.width() - used - BAR_END - activity;
+            let free = full.width() - used - BAR_END - activity - 12.0;
             let fits = free - 24.0 >= MIN_SEARCH_BOX;
             if self.ui.bar_two_rows == fits {
                 self.ui.bar_two_rows = !fits;
@@ -67,14 +66,14 @@ impl MailApp {
                 boxed = (free - 24.0).min(MAX_SEARCH_BOX);
                 let centred = (full.width() - boxed) / 2.0 - used;
                 ui.add_space(centred.min(free - boxed - 12.0).max(12.0));
-                controls.push(self.top_search(ui, boxed - 16.0, acts));
+                controls.push(self.top_search(ui, boxed - 24.0, acts));
             }
             controls.push(self.bar_end(ui, acts));
         });
         if boxed == 0.0 {
             ui.allocate_ui_with_layout(row, Layout::top_down(Align::Center), |ui| {
                 let boxed = (full.width() - 16.0).clamp(80.0, MAX_SEARCH_BOX);
-                controls.push(self.top_search(ui, boxed - 16.0, acts));
+                controls.push(self.top_search(ui, boxed - 24.0, acts));
             });
         }
         controls
@@ -88,12 +87,15 @@ impl MailApp {
         let frame = egui::Frame::new()
             .fill(if t.dark { Color32::from_gray(0x27) } else { Color32::from_gray(0xEF) })
             .stroke(edge)
-            .corner_radius(100)
+            .corner_radius(20)
             .inner_margin(Margin::symmetric(12, 3));
         frame
             .show(ui, |ui| {
                 // Keep the search icon and field on the language's reading edge.
                 ui.with_layout(bidi::row_from_start(Align::Center), |ui| {
+                    ui.spacing_mut().interact_size.y = 24.0;
+                    ui.spacing_mut().item_spacing.x = 5.0;
+                    ui.spacing_mut().button_padding.y = 2.0;
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     icons::paint(ui.painter(), r, Icon::Search, t.dim);
                     // In the Calendar, People, Tasks and Notes it searches those (as Outlook's box

@@ -121,6 +121,11 @@ impl MailApp {
             });
             return;
         }
+        // The former top-level tabs are available only from the toolbar overflow.
+        // Alt key tips can still reveal the original navigation for keyboard users.
+        if self.ui.keytips.prefix().is_some() {
+            ui.horizontal(|ui| self.ribbon_tabs(ui, acts));
+        }
         let s = &self.session;
         let ust = &mut self.ui;
         // A narrow window scrolls the ribbon sideways rather than cutting buttons off; each tab
@@ -131,15 +136,38 @@ impl MailApp {
         // Its bar's line over the buttons' lower edge, as before: room for it made the ribbon taller
         // in a narrow window than in a wide one.
         ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-        egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).stick_to_right(rtl).show(ui, |ui| {
-            widgets::scrolled_row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                widgets::start_group(ui);
-                match ust.tab {
-                    RibbonTab::Home => mail_tabs::ribbon_home(ui, s, t, acts),
-                    RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
-                    RibbonTab::Search => mail_tabs::ribbon_search(ui, s, ust, t, acts),
-                    RibbonTab::View => mail_tabs::ribbon_view(ui, s, t, ust.dark, acts),
+        ui.horizontal(|ui| {
+            let tools_width = (ui.available_width() - 44.0).max(80.0);
+            ui.allocate_ui_with_layout(vec2(tools_width, 34.0), Layout::top_down(Align::Min), |ui| {
+                ui.set_max_width(tools_width);
+                egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).stick_to_right(rtl).show(ui, |ui| {
+                    widgets::scrolled_row(ui, |ui| {
+                        ui.spacing_mut().item_spacing.x = 3.0;
+                        widgets::start_group(ui);
+                        match ust.tab {
+                            RibbonTab::Home => mail_tabs::ribbon_home(ui, s, t, acts),
+                            RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
+                            RibbonTab::Search => mail_tabs::ribbon_search(ui, s, ust, t, acts),
+                            RibbonTab::View => mail_tabs::ribbon_view(ui, s, t, ust.dark, acts),
+                        }
+                    });
+                });
+            });
+            let more = ui.add(egui::Button::new("⋯").min_size(vec2(32.0, 30.0)).frame_when_inactive(false)).on_hover_text(tl!("More"));
+            crate::menus::drop_down(&more).show(|ui| {
+                if ui.button(tl!("File")).clicked() {
+                    acts.push(Action::Backstage(backstage::Page::Info));
+                    ui.close();
+                }
+                for (tab, label) in [(RibbonTab::Home, "Home"), (RibbonTab::SendReceive, "Send / Receive"), (RibbonTab::View, "View"), (RibbonTab::Search, "Search")] {
+                    if ui.selectable_label(ust.tab == tab, tl!(label)).clicked() {
+                        ust.tab = tab;
+                        ui.close();
+                    }
+                }
+                if ui.button(tl!("Customize toolbar…")).clicked() {
+                    acts.push(Action::Dialog(Dialog::customize_toolbar(Module::Mail)));
+                    ui.close();
                 }
             });
         });
