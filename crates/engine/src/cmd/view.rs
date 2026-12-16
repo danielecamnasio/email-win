@@ -47,6 +47,22 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("view.toolbar", "Customize toolbar", "Home › Toolbar", toolbar).params(
             r#"{"module": "mail", "items"?: [id, …] (its buttons, in this order; the answer's `available` lists the ids it can have), "reset"?: true (its own buttons again)} (with neither: the toolbar as it stands)"#,
         ),
+        CommandSpec::new("view.accountAppearance", "Account appearance", "View › Accounts", |s, v| {
+            let id = p::req_str(v, "account")?.to_owned();
+            if s.account(&id).is_none() {
+                return Err(CmdError::Params(format!("no account `{id}`")));
+            }
+            if let Some(label) = p::str(v, "label") {
+                let label: String = label.trim().chars().filter(|c| !c.is_control()).take(100).collect();
+                if label.is_empty() { s.prefs.account_labels.remove(&id); }
+                else { s.prefs.account_labels.insert(id.clone(), label); }
+            }
+            if let Some(color) = v.get("color").and_then(Value::as_u64) {
+                if color >= 8 { return Err(CmdError::Params("invalid account marker color".into())); }
+                s.prefs.account_markers.insert(id.clone(), color as u8);
+            }
+            Ok(json!({"account": id}))
+        }).params(r#"{"account": string, "label"?: string, "color"?: number}"#),
         toggle!("view.hideRibbon", "Hide the ribbon", "View › Layout", ribbon_hidden).key("Mod+F1"),
         CommandSpec::new("view.accent", "Accent colour", "File › Options › Personalize", |s, v| {
             let given = p::req_str(v, "color")?;

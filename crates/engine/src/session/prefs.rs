@@ -271,6 +271,11 @@ pub struct Prefs {
     /// its buttons' ids in order ([`crate::toolbar`]). A module without one has its own.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub toolbars: BTreeMap<String, Vec<String>>,
+    /// Local display names and marker colors; never change a sender's identity.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub account_labels: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub account_markers: BTreeMap<String, u8>,
     /// The classic ribbon (issue #8): big icons over their labels, in named groups, instead of
     /// one row of small ones.
     pub classic_ribbon: bool,
@@ -627,6 +632,8 @@ impl Default for Prefs {
             striped_list: false,
             list_columns: ListColumns::default(),
             toolbars: BTreeMap::new(),
+            account_labels: BTreeMap::new(),
+            account_markers: BTreeMap::new(),
             classic_ribbon: false,
             ribbon_hidden: false,
             open_send_receive: false,

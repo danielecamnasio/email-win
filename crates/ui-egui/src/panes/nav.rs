@@ -228,16 +228,16 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             let chev = m.rect(egui::Rect::from_min_size(egui::pos2(rect.min.x + 6.0, rect.center().y - 6.0), vec2(12.0, 12.0)));
             icons::paint(ui.painter(), chev, if open { Icon::ChevronDown } else { m.closed() }, t.dim);
             let provider = crate::look::providers::Provider::from_email(&a.config.email);
+            let marker = s.prefs.account_markers.get(&a.config.id).copied().unwrap_or(a.config.color);
+            ui.painter().circle_filled(m.pos(egui::pos2(rect.min.x + 23.0, rect.center().y)), 3.5, theme::account_color(marker));
             let label_offset = if let Some(provider) = provider {
-                let badge = m.rect(egui::Rect::from_center_size(egui::pos2(rect.min.x + 30.0, rect.center().y), vec2(20.0,20.0)));
+                let badge = m.rect(egui::Rect::from_center_size(egui::pos2(rect.min.x + 39.0, rect.center().y), vec2(19.0, 19.0)));
                 crate::look::providers::paint(ui.painter(), badge, provider);
-                44.0
-            } else {
-                ui.painter().circle_filled(m.pos(egui::pos2(rect.min.x + 26.0, rect.center().y)), 4.0, theme::account_color(a.config.color));
-                36.0
-            };
-            let label =
+                53.0
+            } else { 34.0 };
+            let original_label =
                 if a.is_local() && !a.is_data_file() { tf!("{email} (sample)", email = a.config.email) } else { a.mailbox_name().to_string() };
+            let label = s.prefs.account_labels.get(&a.config.id).cloned().unwrap_or_else(|| original_label.clone());
             // Updating: a ring at the row's end, how far Send / Receive has come when it says (the
             // Activity panel has the rest), and its words for a screen reader too.
             // Shown once it has lasted, a moment after it's done, and faded in and out, as the
@@ -281,6 +281,36 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             }
             let config = &a.config;
             crate::menus::right_click(&resp, |ui| {
+                crate::menus::submenu(ui, tl!("Rename"), |ui| {
+                    let edit_id = egui::Id::unique(("account-display-name", &config.id));
+                    let mut name = ui.data(|d| d.get_temp::<String>(edit_id)).unwrap_or_else(|| label.clone());
+                    let input = ui.add(egui::TextEdit::singleline(&mut name).desired_width(200.0));
+                    ui.data_mut(|d| d.insert_temp(edit_id, name.clone()));
+                    let enter = input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if crate::widgets::primary_button(ui, "Save", t, !name.trim().is_empty()).clicked() || (enter && !name.trim().is_empty()) {
+                        acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "label": name})));
+                        ui.data_mut(|d| d.remove::<String>(edit_id));
+                        ui.close();
+                    }
+                    if ui.button(tl!("Reset account name")).clicked() {
+                        acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "label": ""})));
+                        ui.data_mut(|d| d.remove::<String>(edit_id));
+                        ui.close();
+                    }
+                });
+                crate::menus::submenu(ui, tl!("Account color"), |ui| {
+                    for (n, name) in ["Blue", "Coral", "Purple", "Green", "Cobalt", "Pink", "Olive", "Indigo"].into_iter().enumerate() {
+                        ui.horizontal(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), Sense::hover());
+                            ui.painter().circle_filled(r.center(), 6.0, theme::account_color(n as u8));
+                            if ui.selectable_label(marker == n as u8, tl!(name)).clicked() {
+                                acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "color": n})));
+                                ui.close();
+                            }
+                        });
+                    }
+                });
+                ui.separator();
                 // This account's mail (issue #104: it was every account's).
                 if ui.button(tl!("Send / Receive")).clicked() {
                     acts.push(Action::Run("mail.sync", json!({"account": config.id})));

@@ -84,8 +84,7 @@ pub(crate) fn drag_area(ui: &mut Ui, rect: Rect, except: &[Rect]) {
 /// SamMail's mark at the bar's start, where the window's icon sits in a title bar: white on
 /// the coloured bar, the accent colour on a plain one.
 pub(crate) fn mark(ui: &mut Ui, t: &Tokens) {
-    let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
-    let tile = egui::Rect::from_center_size(r.center(), vec2(20.0, 20.0));
+    let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
     let id = egui::Id::new("email-brand-icon");
     let texture = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
     let texture = texture.or_else(|| {
@@ -96,6 +95,8 @@ pub(crate) fn mark(ui: &mut Ui, t: &Tokens) {
         Some(texture)
     });
     if let Some(texture) = texture {
+        let size = texture.size_vec2();
+        let tile = egui::Rect::from_center_size(r.center(), size * (22.0 / size.x.max(size.y).max(1.0)));
         ui.painter().image(texture.id(), tile, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
     }
     let _ = t;
