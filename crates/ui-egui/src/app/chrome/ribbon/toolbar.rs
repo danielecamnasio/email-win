@@ -109,16 +109,29 @@ pub(super) fn row_with_sync(
                             });
                         });
                     });
-            } else if matches!(group[0].group, "Find" | "Send & Receive") {
-                // Keep filtering independent from the top-bar text search.
-                let label = if group[0].group == "Find" { "Filter" } else { group[0].group };
-                let icon = if label == "Filter" { Icon::Funnel } else { Icon::Sync };
-                let menu = widgets::menu_tool_button(ui, icon, label, t, true);
-                crate::menus::drop_down(&menu).show(|ui| {
-                    for item in group {
-                        ui.horizontal(|ui| draw(ui, item, acts));
-                    }
-                });
+            } else if group[0].group == "Find" {
+                // A single real filter menu, never a menu containing another filter button.
+                egui::Frame::new()
+                    .corner_radius(18)
+                    .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
+                    .inner_margin(egui::Margin::symmetric(8, 1))
+                    .show(ui, |ui| {
+                        widgets::with_full_toolbar_labels(ui, |ui| {
+                            let menu = widgets::menu_tool_button(ui, Icon::Funnel, "Filter", t, true);
+                            crate::menus::drop_down(&menu).show(|ui| {
+                                ui.set_min_width(180.0);
+                                for f in sammail_engine::ListFilter::EVERY {
+                                    if ui.selectable_label(s.filter == f, tl!(f.label())).clicked() {
+                                        acts.push(Action::Run("list.filter", json!({"value": f.code()})));
+                                        ui.close();
+                                    }
+                                }
+                            });
+                        });
+                    });
+            } else if group[0].group == "Send & Receive" {
+                // Extra sync commands already appear in the dedicated split button.
+                continue;
             } else {
                 egui::Frame::new()
                     .corner_radius(16)
