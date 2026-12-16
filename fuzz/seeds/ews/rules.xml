@@ -1,0 +1,15 @@
+<GetInboxRulesResponse ResponseClass="Success">
+  <OutlookRuleBlobExists>true</OutlookRuleBlobExists>
+  <InboxRules>
+    <Rule>
+      <RuleId>r1</RuleId><DisplayName>Invoices</DisplayName><Priority>1</Priority>
+      <IsEnabled>true</IsEnabled>
+      <Conditions><ContainsSubjectStrings><String>invoice</String></ContainsSubjectStrings></Conditions>
+      <Actions><AssignCategories><String>Bills</String></AssignCategories><MarkAsRead>true</MarkAsRead><MoveToFolder><FolderId Id="AAMk"/></MoveToFolder></Actions>
+    </Rule>
+    <Rule>
+      <RuleId>r2</RuleId><DisplayName>Unsupported</DisplayName><Priority>2</Priority>
+      <IsEnabled>false</IsEnabled><IsInError>true</IsInError><IsNotSupported>true</IsNotSupported>
+    </Rule>
+  </InboxRules>
+</GetInboxRulesResponse>

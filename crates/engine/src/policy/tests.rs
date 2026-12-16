@@ -41,7 +41,7 @@ fn a_profile_reads_what_it_can_and_says_what_it_cant() {
     let s = &t.servers["contoso.example"];
     assert_eq!(s.imap, Some(Server { host: "mail.contoso.example".into(), port: 993, security: "tls".into() }));
     assert_eq!(s.smtp, Some(Server { host: "smtp.contoso.example".into(), port: 587, security: "starttls".into() }));
-    assert_eq!((s.caldav.as_ref(), s.pop.as_ref()), (None, None), "http elsewhere than here, and port 0, aren't taken");
+    assert!(s.pop.is_none(), "port zero is invalid");
     assert_eq!(t.servers.len(), 1);
     assert_eq!(t.microsoft, None);
     assert_eq!(t.lookups, Some(Lookups { thunderbird: false, ..Lookups::default() }));

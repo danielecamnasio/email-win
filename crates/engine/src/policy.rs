@@ -55,8 +55,6 @@ pub struct DomainServers {
     pub imap: Option<Server>,
     pub pop: Option<Server>,
     pub smtp: Option<Server>,
-    pub caldav: Option<String>,
-    pub carddav: Option<String>,
     /// On-premises Exchange: its EWS address.
     pub ews: Option<String>,
     /// A JMAP session address.

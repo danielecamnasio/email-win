@@ -52,7 +52,6 @@ fn files(name: &str) -> (std::path::PathBuf, Vec<String>) {
 fn message_files_go_into_a_server_folder() {
     let st = State::new();
     let store = crate::fake::store("filing-imap");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), ..imap_account("a1", serve_tcp(&st)) };
@@ -112,7 +111,6 @@ fn message_files_go_into_a_folder_here() {
 fn copies_of_mail_kept_here_go_into_a_server_folder() {
     let st = State::new();
     let store = crate::fake::store("copies-imap");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), ..imap_account("a1", serve_tcp(&st)) };

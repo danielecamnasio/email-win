@@ -82,43 +82,6 @@ fn the_calendar_comes_with_the_inbox_the_first_time() {
     drop(pool);
 }
 
-/// A calendar the server won't list is said, with why, and the contacts still come; said once,
-/// not at every sync.
-#[test]
-fn a_calendar_the_server_refuses_says_so_once() {
-    let (mut d, cal, _) = mailbox();
-    d.unreadable.push(cal);
-    let server = serve(d);
-    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
-    let sync = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
-    assert!(sync.events.is_empty());
-    assert_eq!(sync.errors, ["Calendar: ErrorAccessDenied"]);
-    assert_eq!(sync.cards.len(), 1, "the contacts are read all the same");
-
-    let store = store("calendar-refused");
-    let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
-    pool.submit(Job::Start { account: account("a1", &server.url), password: Some(Secret(PASSWORD.into())) });
-    let errors = |pool: &crate::worker::Pool| {
-        let seen = until(pool, "the calendar's answer", |e| matches!(e, Event::DavSynced { .. }));
-        match seen.into_iter().next_back() {
-            Some(Event::DavSynced { sync, .. }) => sync.errors,
-            other => panic!("{other:?}"),
-        }
-    };
-    assert_eq!(errors(&pool), ["Calendar: ErrorAccessDenied"]);
-    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::SyncDav { account: "a1".into() });
-    assert!(errors(&pool).is_empty(), "said again");
-    // Given again, then refused again: said again.
-    let cal = std::mem::take(&mut server.data.lock().unwrap().unreadable);
-    pool.submit(Job::SyncDav { account: "a1".into() });
-    assert!(errors(&pool).is_empty());
-    server.data.lock().unwrap().unreadable = cal;
-    pool.submit(Job::SyncDav { account: "a1".into() });
-    assert_eq!(errors(&pool), ["Calendar: ErrorAccessDenied"]);
-    drop(pool);
-}
-
 /// Appointments the server fails on are counted and said with why (they were left out without a
 /// word); the others come. A contact isn't asked for an appointment's recurrence, which Exchange
 /// refuses for each contact: they'd all be left out.
@@ -279,41 +242,6 @@ fn a_change_goes_as_what_changed_and_one_refused_is_settled() {
     assert!(sync.pushed_events.is_empty());
     let theirs = sync.events.iter().find(|e| e.event.uid == "one-1").expect("the server's copy, read again");
     assert_eq!(theirs.event.start, sammail_jmap::utc_date("2026-10-05T09:00:00Z").unwrap());
-}
-
-/// Issue #312: a change the server refuses for good is said each time. A second change to the
-/// same appointment, refused the same way, was taken for the trouble said at the sync before and
-/// left unsaid: the change was lost, and nothing said so.
-#[test]
-fn each_change_refused_is_said() {
-    let (mut d, ..) = mailbox();
-    d.unsettable = vec!["item:Body".into()];
-    let server = serve(d);
-    let store = store("calendar-refused-twice");
-    let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
-    pool.submit(Job::Start { account: account("a1", &server.url), password: Some(Secret(PASSWORD.into())) });
-    let synced = |pool: &crate::worker::Pool| {
-        let seen = until(pool, "the calendar", |e| matches!(e, Event::DavSynced { .. }));
-        match seen.into_iter().next_back() {
-            Some(Event::DavSynced { sync, .. }) => *sync,
-            other => panic!("{other:?}"),
-        }
-    };
-    let read = synced(&pool);
-    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    for notes in ["Bring the figures", "Bring the figures and the plan"] {
-        // Its notes changed here, as the engine keeps them until the server has them.
-        let mut pim = Pim { events: read.events.clone(), dav_checked: Some(read.checked), ..Default::default() };
-        let review = pim.events.iter_mut().find(|e| e.event.uid == "review-1").expect("the appointment");
-        review.event.description = notes.into();
-        review.dirty = true;
-        store.save_account_doc("a1", PIM_DOC, &pim).unwrap();
-        pool.submit(Job::SyncDav { account: "a1".into() });
-        let sync = synced(&pool);
-        assert_eq!(sync.refused, ["review-1"], "{notes}");
-        assert!(sync.errors.iter().any(|e| e.starts_with("Review: ") && e.contains("item:Body")), "{notes}: said: {:?}", sync.errors);
-    }
-    drop(pool);
 }
 
 /// Issue #312: a changed occurrence of a series that came with the series' rule (an invitation

@@ -131,7 +131,7 @@ pub(crate) fn icon(id: &str) -> Icon {
         "contact.create" => Icon::PersonAdd,
         "note.create" => Icon::Note,
         "calendar.findFree" => Icon::Timer,
-        "calendar.exportPdf" | "people.exportPdf" | "tasks.exportPdf" => Icon::Print,
+        "people.exportPdf" => Icon::Print,
         "calendar.view" => Icon::ViewWeek,
         "contact.update" => Icon::Edit,
         "view.people" => Icon::People,

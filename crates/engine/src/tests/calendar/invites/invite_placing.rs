@@ -84,123 +84,12 @@ pub(super) fn account_parts<'a>(s: &'a Session, id: &str, uid: &str) -> Vec<&'a 
     s.pim[id].events.iter().filter(|e| e.event.uid == uid).collect()
 }
 
-/// A calendar sync is asked for, once (a second would start before the first one's results are
-/// merged, and send its new items again).
-fn asks_sync(s: &mut Session) -> bool {
-    s.take_jobs().iter().filter(|j| matches!(j, Job::SyncDav { .. })).count() == 1
-}
-
-/// Held until the calendars are found (across a restart), then put in the account's own
-/// calendar on the server, not someone else's listed first, to be stored there.
 #[test]
-fn held_until_the_calendars_are_found() {
-    let (mut s, id) = imap_session("placing-held");
-    assert!(s.calendars_pending(&id));
+fn mail_invitation_does_not_wait_for_server_discovery() {
+    let (mut s, id) = imap_session("placing-local");
     arrive(&mut s, &id, 1, "REQUEST", &[invitation("a@studio.example", 0)]);
-    assert!(account_parts(&s, &id, "a@studio.example").is_empty(), "not on this computer's calendar");
-    assert_eq!(s.pim[&id].held.len(), 1);
-    // A restart keeps it.
-    let store = s.store.clone().unwrap();
-    drop(s);
-    let mut s = Session::open(Some(store), sammail_model::dates::Clock::new(NOW + 60, 0));
-    assert_eq!(s.pim[&id].held.len(), 1, "kept with the calendar");
-    s.take_jobs();
-    found(&mut s, &id, Vec::new());
-    let e = account_parts(&s, &id, "a@studio.example");
-    assert_eq!(e.len(), 1);
-    assert!(e[0].calendar == OWN && e[0].dirty && e[0].href.is_empty(), "{:?}", e[0]);
-    assert!(s.pim[&id].held.is_empty() && s.pim[&id].placed.is_empty());
-    assert!(asks_sync(&mut s), "stored on the server next");
-    assert!(!s.calendars_pending(&id));
-    // Found: what arrives now goes in at once (after the first look since the restart).
-    folders(&mut s, &id);
-    s.apply(Event::FolderChanged { account: id.clone(), folder: "INBOX".into() });
-    arrive(&mut s, &id, 2, "REQUEST", &[invitation("b@studio.example", 0)]);
-    assert_eq!(account_parts(&s, &id, "b@studio.example")[0].calendar, OWN);
-}
-
-/// Waited too long (the server slow or unreachable): on this computer, then moved to the
-/// server's calendar once found; one the server has already keeps the server's copy with the
-/// answer given here. A rule moving the message away meanwhile loses nothing.
-#[test]
-fn too_long_to_wait_goes_here_then_moves() {
-    let (mut s, id) = imap_session("placing-timeout");
-    let key = arrive(&mut s, &id, 1, "REQUEST", &[invitation("slow@studio.example", 0)]);
-    arrive(&mut s, &id, 2, "REQUEST", &[invitation("dup@studio.example", 0)]);
-    // As if a rule had moved it on: its body isn't under that key any more.
-    s.store.as_ref().unwrap().remove_body(&key);
-    s.clock.now = NOW + crate::session::invite::HOLD_SECS - 1;
-    s.tick();
-    assert!(account_parts(&s, &id, "slow@studio.example").is_empty(), "still waiting");
-    s.clock.now = NOW + crate::session::invite::HOLD_SECS;
-    s.tick();
-    assert_eq!(account_parts(&s, &id, "slow@studio.example")[0].calendar, LOCAL);
-    assert_eq!(s.pim[&id].placed, ["slow@studio.example", "dup@studio.example"]);
-    // Answered here meanwhile.
-    s.run("event.respond", &json!({"uid": "dup@studio.example", "answer": "accepted"})).unwrap();
-    s.take_jobs();
-    // The server put one in its calendar itself (CalDAV scheduling).
-    let server_copy = StoredEvent {
-        calendar: OWN.into(),
-        href: format!("{OWN}dup.ics"),
-        etag: "\"1\"".into(),
-        event: invitation("dup@studio.example", 0),
-        dirty: false,
-    };
-    found(&mut s, &id, vec![server_copy]);
-    let slow = account_parts(&s, &id, "slow@studio.example");
-    assert!(slow.len() == 1 && slow[0].calendar == OWN && slow[0].dirty && slow[0].href.is_empty(), "{slow:?}");
-    let dup = account_parts(&s, &id, "dup@studio.example");
-    assert_eq!(dup.len(), 1, "not doubled: {dup:?}");
-    assert!(dup[0].calendar == OWN && dup[0].href.ends_with("dup.ics") && dup[0].dirty, "{dup:?}");
-    assert!(dup[0].event.attendees.iter().any(|a| a.email == "riley@studio.example" && a.partstat == "ACCEPTED"), "the answer kept");
-    let p = &s.pim[&id];
-    assert!(p.placed.is_empty() && !p.calendars.iter().any(|c| c.id == LOCAL), "the calendar here is empty, so gone");
-    assert!(asks_sync(&mut s));
-}
-
-/// An account whose server has no calendars: invitations go here, as they should; given a
-/// calendar server by hand later (issue #7), they move there.
-#[test]
-fn no_calendars_then_a_server_given_by_hand() {
-    let (mut s, id) = imap_session("placing-given");
-    arrive(&mut s, &id, 1, "REQUEST", &[invitation("x@studio.example", 0)]);
-    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(DavSync { checked: NOW, ..Default::default() }) });
-    assert_eq!(account_parts(&s, &id, "x@studio.example")[0].calendar, LOCAL);
-    assert!(s.local_events(&id).is_none(), "nowhere to move them yet");
-    // One the user made here: not SamMail's to move by itself.
-    s.run("event.create", &json!({"account": id, "summary": "Dentist", "start": NOW + 3600, "end": NOW + 7200})).unwrap();
-    s.run("account.dav", &json!({"account": id, "caldav": "https://dav.example.org/SOGo/dav/riley/"})).unwrap();
-    assert!(s.calendars_pending(&id), "looked for again");
-    arrive(&mut s, &id, 2, "REQUEST", &[invitation("y@studio.example", 0)]);
-    assert!(account_parts(&s, &id, "y@studio.example").is_empty(), "held");
-    s.take_jobs();
-    found(&mut s, &id, Vec::new());
-    assert!(asks_sync(&mut s), "one sync for the one moved and the one held");
-    assert_eq!(account_parts(&s, &id, "x@studio.example")[0].calendar, OWN);
-    assert_eq!(account_parts(&s, &id, "y@studio.example")[0].calendar, OWN);
-    let dentist = s.pim[&id].events.iter().find(|e| e.event.summary == "Dentist").unwrap();
-    assert_eq!(dentist.calendar, LOCAL);
-    // Offered: Move 1 event to Personal Calendar.
-    let offer = s.local_events(&id).unwrap();
-    assert_eq!((offer.count, offer.calendar.id.as_str()), (1, OWN));
-    let r = s.run("calendar.moveLocal", &json!({"account": id})).unwrap();
-    assert_eq!(r["moved"], 1);
-    assert!(s.pim[&id].events.iter().all(|e| e.calendar == OWN));
-    assert!(s.local_events(&id).is_none() && !s.pim[&id].calendars.iter().any(|c| c.id == LOCAL));
-}
-
-/// The order invitations came in is kept: one cancelled while held never shows.
-#[test]
-fn held_in_order() {
-    let (mut s, id) = imap_session("placing-order");
-    arrive(&mut s, &id, 1, "REQUEST", &[invitation("c@studio.example", 0)]);
-    arrive(&mut s, &id, 2, "CANCEL", &[invitation("c@studio.example", 1)]);
-    // The same message twice is held once.
-    s.apply(Event::FolderChanged { account: id.clone(), folder: "INBOX".into() });
-    assert_eq!(s.pim[&id].held.len(), 2);
-    found(&mut s, &id, Vec::new());
-    assert!(account_parts(&s, &id, "c@studio.example").is_empty());
+    assert!(s.pim.get(&id).is_none_or(|p| p.held.is_empty()));
+    assert_eq!(account_parts(&s, &id, "a@studio.example")[0].calendar, LOCAL);
 }
 
 /// The Default calendar: the user's choice, kept to calendars that can be added to; offered
@@ -228,7 +117,7 @@ fn the_default_calendar_and_keeping_events_here() {
     assert!(s.pim[&id].events.iter().any(|e| e.calendar == LOCAL));
     // The sample mailbox's calendar is on this computer only.
     let mut sample = sample_session("placing-sample");
-    assert!(!sample.calendars_pending("sample") && sample.local_events("sample").is_none());
+    assert!(sample.local_events("sample").is_none());
     assert!(sample.run("calendar.moveLocal", &json!({"account": "sample"})).is_err());
 }
 
@@ -333,7 +222,7 @@ fn an_event_moves_to_another_calendar_of_its_account() {
         (e.calendar.as_str(), e.href.as_str(), e.dirty, e.event.summary.as_str()),
         (WORK, format!("{OWN}plan.ics").as_str(), true, "Planning, moved")
     );
-    assert!(asks_sync(&mut s));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     assert!(s.pim[&id].deleted.is_empty(), "moved there, not deleted here");
     // Where it is already: nothing.
     assert_eq!(s.move_event_to("plan", WORK).unwrap()["moved"], false);
@@ -395,7 +284,6 @@ fn a_sync_taken_in_is_kept_by_its_number() {
 fn accounts_never_asked_dont_wait() {
     let (mut s, id) = imap_session("placing-oauth");
     s.accounts.iter_mut().filter(|a| a.config.id == id).for_each(|a| a.config.oauth = Some("google".into()));
-    assert!(!s.calendars_pending(&id));
     arrive(&mut s, &id, 1, "REQUEST", &[invitation("o@studio.example", 0)]);
     assert_eq!(account_parts(&s, &id, "o@studio.example")[0].calendar, LOCAL);
 }

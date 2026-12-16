@@ -1,6 +1,5 @@
 //! Who a message says it's from (issue #29): the sender check the reading pane and the message
-//! list share, gathered once from the accounts, the address book, the people written to and the
-//! directory's answers, and counted again as those change.
+//! list share, based on account identities and previous recipients.
 
 use sammail_model::lookalike::{self, KnownPeople, SenderCheck, SenderWarning};
 
@@ -19,7 +18,7 @@ pub(crate) struct Senders {
     /// The organisation's domains, for the External tag (empty: none).
     org: BTreeSet<String>,
     /// The people written to and their domains, as the address book last counted them: kept for
-    /// when the check is gathered again without counting it (a calendar synced, a contact saved).
+    /// when the check is gathered again without counting it after account changes.
     written: Vec<EmailAddress>,
     written_domains: BTreeSet<String>,
 }
@@ -28,8 +27,6 @@ pub(crate) struct Senders {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Stamp {
     accounts: Vec<(String, String)>,
-    pim: u64,
-    directory: u64,
     book: u64,
     org: Vec<String>,
 }
@@ -49,8 +46,6 @@ impl Session {
     fn senders_stamp(&self) -> Stamp {
         Stamp {
             accounts: self.accounts.iter().map(|a| (a.config.email.clone(), a.config.name.clone())).collect(),
-            pim: self.pim_revision,
-            directory: self.directory.rev,
             book: self.contacts_built,
             org: self.prefs.org_domains.clone(),
         }
@@ -65,10 +60,8 @@ impl Session {
     /// Whether `stamp` is what the check would be gathered from now: [`Session::senders_stamp`]
     /// compared where it's kept, without copying it (asked each frame).
     fn senders_stamp_is(&self, stamp: &Stamp) -> bool {
-        let Stamp { accounts, pim, directory, book, org } = stamp;
-        *pim == self.pim_revision
-            && *directory == self.directory.rev
-            && *book == self.contacts_built
+        let Stamp { accounts, book, org } = stamp;
+        *book == self.contacts_built
             && *org == self.prefs.org_domains
             && accounts.len() == self.accounts.len()
             && accounts.iter().zip(&self.accounts).all(|((email, name), a)| *email == a.config.email && *name == a.config.name)
@@ -84,8 +77,7 @@ impl Session {
             return;
         }
         // Counting the address book reads every cached folder: done when it's there anyway, at
-        // first, or when it's old; not each time a calendar syncs or a contact is saved (each
-        // drops the book), where the people written to are as they were last counted.
+        // first, or when stale. Reuse recent recipients when account settings change.
         let (at, kept) = match self.senders.take() {
             Some(s) if self.contacts.is_none() && (!by_age || self.clock.now.saturating_sub(s.at) < FRESH_SECS) => {
                 (s.at, Some((s.written, s.written_domains)))
@@ -113,21 +105,6 @@ impl Session {
                 }
             }
         }
-        // Saved contacts by the name on their card first (warnings call people by the first name
-        // they're known by; the book keeps the newest name seen).
-        for p in self.pim.values() {
-            for c in &p.cards {
-                for e in &c.card.emails {
-                    people.add(&EmailAddress::new(c.card.display(), e.value.clone()));
-                }
-            }
-        }
-        // The organisation's directory, as far as it has been asked.
-        for answer in self.directory.answers.values() {
-            for p in &answer.people {
-                people.add(p);
-            }
-        }
         domains.extend(written_domains.iter().cloned());
         for a in &written {
             people.add(a);
@@ -137,7 +114,7 @@ impl Session {
         let org = if listed.is_empty() { lookalike::own_domains(self.accounts.iter().map(|a| a.config.email.as_str())) } else { listed };
         let stamp = self.senders_stamp();
         let check = SenderCheck::new(domains, people, own);
-        // What's open says what the check says now (a sender just saved as a contact is fine).
+        // What's open says what the check says now.
         if let Some(r) = self.reading.as_mut()
             && let Some(p) = &r.parsed
         {
@@ -154,7 +131,7 @@ impl Session {
     }
 
     /// The domains the user deals with: their own accounts', and those of the people they write
-    /// to or keep in an address book.
+    /// to.
     pub fn known_domains(&mut self) -> BTreeSet<String> {
         self.keep_senders();
         self.senders.as_ref().map(|s| s.check.domains().clone()).unwrap_or_default()

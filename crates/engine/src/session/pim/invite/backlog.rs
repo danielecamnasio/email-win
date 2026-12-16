@@ -32,6 +32,9 @@ impl Session {
     /// are still to be read for them (asked for now, unless they're in `asked`, the messages asked
     /// for already: looked at again once they're here).
     pub fn waiting_invitations(&mut self, account: &str, asked: &mut HashSet<MessageKey>) -> (Vec<WaitingInvite>, usize) {
+        if !self.personal_data_enabled {
+            return (Vec::new(), 0);
+        }
         let Some(inbox) = self.account(account).and_then(|a| a.folder(FolderRole::Inbox)).map(|f| f.path.clone()) else {
             return (Vec::new(), 0);
         };
@@ -117,6 +120,9 @@ impl Session {
     /// Put the invitations of these messages into the calendar, unanswered and with no answer
     /// sent: how many went in.
     pub fn place_waiting_invitations(&mut self, keys: &[MessageKey]) -> usize {
+        if !self.personal_data_enabled {
+            return 0;
+        }
         let mut placed = 0;
         for key in keys.iter().take(MAX_LOOKED) {
             if let Some((ics, sender)) = self.message_ics(key, None)

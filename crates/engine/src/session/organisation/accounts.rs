@@ -4,7 +4,7 @@
 //! trusted by hand. They hold whichever way an account comes (the window, `sammail-cli`, an
 //! AI agent): a job leaves the engine as they allow, or not at all.
 
-use sammail_model::{DavSettings, DiscoverRules, Security, ServerConfig};
+use sammail_model::{DiscoverRules, Security, ServerConfig};
 use serde_json::{Value, json};
 
 use super::*;
@@ -37,10 +37,6 @@ impl Session {
             c.smtp = server_of(o);
         }
         c.pop = s.pop.as_ref().map(server_of);
-        if s.caldav.is_some() || s.carddav.is_some() {
-            c.dav =
-                Some(DavSettings { caldav: s.caldav.clone().unwrap_or_default(), carddav: s.carddav.clone().unwrap_or_default(), username: None });
-        }
         c.ews.clone_from(&s.ews);
         c.jmap.clone_from(&s.jmap);
         if s.graph {
@@ -84,13 +80,6 @@ impl Session {
         } else if s.graph {
             o.insert("graph".into(), json!(true));
         }
-        for (k, val) in [("caldav", &s.caldav), ("carddav", &s.carddav)] {
-            if let Some(u) = val
-                && !o.contains_key(k)
-            {
-                o.insert(k.into(), json!(u));
-            }
-        }
         v
     }
 
@@ -105,8 +94,7 @@ impl Session {
         let unencrypted = mail && c.pop.is_none() && c.imap.security == Security::None
             || mail && c.smtp.security == Security::None
             || c.pop.as_ref().is_some_and(|p| p.security == Security::None)
-            || [&c.ews, &c.jmap, &c.graph].into_iter().flatten().any(|u| plain_web(u))
-            || c.dav.as_ref().is_some_and(|d| plain_web(&d.caldav) || plain_web(&d.carddav));
+            || [&c.ews, &c.jmap, &c.graph].into_iter().flatten().any(|u| plain_web(u));
         unencrypted.then_some(ENCRYPTION_REQUIRED)
     }
 
@@ -122,11 +110,9 @@ impl Session {
             return None;
         }
         let config = match &mut job {
-            Job::Start { account, .. }
-            | Job::SmtpPassword { account, .. }
-            | Job::DavPassword { account, .. }
-            | Job::SignIn { account }
-            | Job::AllowDirectory { account } => Some(account),
+            Job::Start { account, .. } | Job::SmtpPassword { account, .. } | Job::SignIn { account } | Job::AllowDirectory { account } => {
+                Some(account)
+            }
             _ => None,
         };
         let Some(config) = config else { return Some(job) };

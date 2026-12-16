@@ -1,63 +1,82 @@
 name: SamMail Windows x64
+run-name: "SamMail portable · ${{ github.ref_name }} · #${{ github.run_number }}"
 on:
   workflow_dispatch:
   push:
     branches: [beta]
     paths: ['.github/workflows/bootstrap.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
+  startup:
+    name: Mail startup tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-startup-tests
+      - name: Test constructors, preferences and offline archives
+        run: cargo +stable test -p sammail-engine --test mail_startup
+      - name: Mail engine regression tests
+        shell: pwsh
+        run: |
+          $cases = @(
+            'sample_inbox_lists_newest_first_with_groups'
+            'open_marks_read_and_shows_text_and_attachments'
+            'delete_archive_move_and_permanent_delete'
+            'folders_create_rename_move_delete_and_favorites'
+            'search_finds_bodies_fields_and_attachment_names'
+            'a_flag_set_on_a_result_is_set_in_the_folder_and_the_results'
+            'compose_reply_and_send_locally'
+            'offline_sends_wait_in_the_outbox'
+            'messages_save_as_eml_and_pdf'
+            'attachments_preview_and_save_all'
+            'a_forward_keeps_a_text_files_charset'
+            'a_draft_opened_again_keeps_its_fonts'
+          )
+          $report = Join-Path $env:RUNNER_TEMP 'sammail-engine-results.log'
+          cargo +stable test -p sammail-engine --lib -- @cases --test-threads=2 | Tee-Object -FilePath $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($case in $cases) {
+            if (!(Select-String -Path $report -SimpleMatch "::$case ... ok" -Quiet)) { throw "Missing passing test $case" }
+          }
+  transport:
+    name: IMAP and SMTP on local test servers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-transport
+      - name: Test transport and offline delivery
+        shell: pwsh
+        run: |
+          $cases = @(
+            'working_offline_keeps_drafts_and_mail_until_back'
+            'full_sync_cycle'
+            'worker_pool_end_to_end_over_tcp'
+            'outbox_holds_mail_until_smtp_is_back'
+            'lists_folders_with_roles'
+          )
+          $report = Join-Path $env:RUNNER_TEMP 'sammail-net-results.log'
+          cargo +stable test -p sammail-net --lib -- @cases --test-threads=2 | Tee-Object -FilePath $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($case in $cases) {
+            if (!(Select-String -Path $report -SimpleMatch "::$case ... ok" -Quiet)) { throw "Missing passing test $case" }
+          }
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Normalize internal project identity
-        shell: pwsh
-        run: |
-          @'
-          import pathlib, subprocess, re
-          root = pathlib.Path('.')
-          paths = subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
-          def rename(s):
-              return s.replace('MAILCRAFT','SAMMAIL').replace('MailCraft','SamMail').replace('Mailcraft','SamMail').replace('mailcraft','sammail')
-          for name in filter(None, paths):
-              p = root / name
-              if not p.is_file() or name.startswith('.github/') or re.search(r'(?i)(license|copyright|attribution|notice)',p.name):
-                  continue
-              if p.suffix.lower() not in {'.rs','.toml','.lock','.ps1','.sh','.md','.txt','.xml','.wxs','.json','.yml','.yaml','.desktop','.admx','.adml','.html','.js','.ts','.css','.plist','.in','.rc','.manifest','.svg','.ftl','.po'}:
-                  continue
-              raw=p.read_bytes()
-              try: s=raw.decode('utf-8')
-              except UnicodeDecodeError: continue
-              # Keep legal attribution and external dependency URLs intact.
-              lines=[]
-              for line in s.splitlines(keepends=True):
-                  if re.search(r'(?i)copyright|SPDX|attribution',line):
-                      lines.append(line); continue
-                  line=line.replace('https://github.com/ZIDAN44/mailcraft','https://github.com/danielecamnasio/sammail')
-                  lines.append(rename(line))
-              out=''.join(lines).encode()
-              if out!=raw: p.write_bytes(out)
-          for name in sorted(filter(None,paths),key=lambda x:x.count('/'),reverse=True):
-              p=root/name
-              if not p.is_file() or name.startswith('.github/') or re.search(r'(?i)(license|copyright|attribution|notice)',p.name): continue
-              q=root/rename(name)
-              if q!=p:
-                  q.parent.mkdir(parents=True,exist_ok=True)
-                  if q.exists(): raise RuntimeError(f'collision: {q}')
-                  p.rename(q)
-          '@ | python -
-          if ($LASTEXITCODE -ne 0) { throw "Rename failed" }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet
-          if ($LASTEXITCODE -eq 1) {
-            git commit -m "Normalize SamMail source identity"
-            if ($LASTEXITCODE -ne 0) { throw "Commit failed" }
-            git push origin HEAD:beta
-            if ($LASTEXITCODE -ne 0) { throw "Push failed" }
-          }
+        with:
+          persist-credentials: false
       - name: Install Rust
         run: |
           rustup update stable
@@ -67,6 +86,11 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: sammail-windows-x64
+      - name: Check Windows compilation
+        shell: pwsh
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+        run: cargo check --target x86_64-pc-windows-msvc -p sammail
       - name: Build
         shell: pwsh
         env:
@@ -78,6 +102,7 @@ jobs:
           New-Item -ItemType Directory -Force dist/portable | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/E-mail.exe dist/portable/
           Copy-Item packaging/windows/portable.txt dist/portable/
+          Set-Content -Path dist/portable/commit.txt -Value $env:GITHUB_SHA
           foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md') {
             if (Test-Path $f) { Copy-Item $f dist/portable/ }
           }
@@ -111,6 +136,8 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: SamMail-v0.1.1-Windows-x64-portable
+          name: SamMail-v0.1.1-Windows-x64-portable-${{ github.run_number }}
           path: dist/portable/
           if-no-files-found: error
+
+# Retry the Windows portable build for the current beta source.

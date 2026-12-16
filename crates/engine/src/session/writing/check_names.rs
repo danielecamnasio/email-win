@@ -1,8 +1,4 @@
-//! Check Names (issue #211), as Outlook's: the names typed in the message's To, Cc and Bcc that
-//! aren't addresses, looked up among the people the user writes with and has saved, and in the
-//! organisation's directory (Exchange's). One person is put in; several are offered to pick from
-//! ([`Session::pick_name`]); none is said; a directory still being asked is said too, and the
-//! window asks again once it answers.
+//! Resolve recipient names from mail history. Keep pending empty for existing callers.
 
 use std::collections::HashMap;
 
@@ -15,9 +11,7 @@ use super::*;
 const FIELDS: [&str; 3] = ["to", "cc", "bcc"];
 
 impl Session {
-    /// Check the names typed in the message being written: how many were put in, those with
-    /// several people to pick from, those found nowhere, and those a directory is still asked
-    /// about.
+    /// Resolve recipients locally without sending typed names to a directory.
     pub fn check_names(&mut self) -> CmdResult {
         let c = self.composing_mut()?;
         if c.sending {
@@ -25,15 +19,13 @@ impl Session {
         }
         let texts = [c.to.clone(), c.cc.clone(), c.bcc.clone()];
         let found = self.look_up_names(&texts);
-        let (mut resolved, mut several, mut none, mut pending) = (0usize, Vec::new(), Vec::new(), Vec::new());
+        let (mut resolved, mut several, mut none) = (0usize, Vec::new(), Vec::new());
         let mut after: Vec<Option<String>> = Vec::new();
         for (field, text) in FIELDS.iter().zip(texts.iter()) {
-            let checked = check_names::check_names_waiting(text, |t| found.get(t).cloned().unwrap_or_default(), |t| self.directory_pending(t));
+            let checked = check_names::check_names(text, |t| found.get(t).cloned().unwrap_or_default());
             resolved = resolved.saturating_add(checked.resolved);
             for u in checked.unresolved {
-                if self.directory_pending(&u.typed) {
-                    pending.push(json!({"field": field, "typed": u.typed}));
-                } else if !u.people.is_empty() {
+                if !u.people.is_empty() {
                     let people: Vec<Value> = u.people.iter().map(|p| json!({"name": p.name, "email": p.email})).collect();
                     several.push(json!({"field": field, "typed": u.typed, "people": people}));
                 } else {
@@ -49,20 +41,16 @@ impl Session {
                 *field = text;
             }
         }
-        Ok(json!({"resolved": resolved, "several": several, "none": none, "pending": pending}))
+        Ok(json!({"resolved": resolved, "several": several, "none": none, "pending": []}))
     }
 
-    /// Check the names typed in a box of people elsewhere than a message (a meeting's guests,
-    /// issue #253), as [`Session::check_names`] checks a message's: the box's text with each one
-    /// found put in, and the names with several people, none, or a directory still asked.
+    /// Resolve recipients locally without sending typed names to a directory.
     pub fn check_names_in(&mut self, text: &str) -> CmdResult {
         let found = self.look_up_names(&[text.to_string()]);
-        let checked = check_names::check_names_waiting(text, |t| found.get(t).cloned().unwrap_or_default(), |t| self.directory_pending(t));
-        let (mut several, mut none, mut pending) = (Vec::new(), Vec::new(), Vec::new());
+        let checked = check_names::check_names(text, |t| found.get(t).cloned().unwrap_or_default());
+        let (mut several, mut none) = (Vec::new(), Vec::new());
         for u in checked.unresolved {
-            if self.directory_pending(&u.typed) {
-                pending.push(json!({"typed": u.typed}));
-            } else if !u.people.is_empty() {
+            if !u.people.is_empty() {
                 let people: Vec<Value> = u.people.iter().map(|p| json!({"name": p.name, "email": p.email})).collect();
                 several.push(json!({"typed": u.typed, "people": people}));
             } else {
@@ -70,12 +58,10 @@ impl Session {
             }
         }
         let text = if checked.resolved > 0 { checked.field } else { text.to_string() };
-        Ok(json!({"text": text, "resolved": checked.resolved, "several": several, "none": none, "pending": pending}))
+        Ok(json!({"text": text, "resolved": checked.resolved, "several": several, "none": none, "pending": []}))
     }
 
-    /// The people each name typed in `texts` that isn't an address yet could be: asked of the
-    /// directories first (a short one too: it's asked for; one they answered lately isn't asked
-    /// again), then looked up as the boxes' suggestions are.
+    /// Look up each distinct token once in local mail history.
     fn look_up_names(&mut self, texts: &[String]) -> HashMap<String, Vec<EmailAddress>> {
         let mut typed: Vec<String> = Vec::new();
         for t in texts {
@@ -89,10 +75,8 @@ impl Session {
         let now = self.clock.now;
         let mut found: HashMap<String, Vec<EmailAddress>> = HashMap::new();
         for t in &typed {
-            self.ask_directory(t, true, false);
-            let mut people: Vec<EmailAddress> =
+            let people: Vec<EmailAddress> =
                 self.contacts.as_ref().map(|b| b.suggest(t, MAX_PEOPLE, now)).unwrap_or_default().into_iter().map(|c| c.address).collect();
-            people.extend(self.directory_people(t));
             found.insert(t.clone(), people);
         }
         found

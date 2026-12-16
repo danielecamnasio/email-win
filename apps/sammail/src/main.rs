@@ -6,8 +6,7 @@
 //! `SAMMAIL_DATA` environment variable) chooses where mail is cached. `--cmd` runs engine
 //! commands at start-up (`--cmd 'list.open={"key":"sample:1:1:INBOX"}'`); `ui.file` (or
 //! `ui.settings`), `ui.openExport`, `ui.options` and `ui.about` open the File page at that page;
-//! `ui.addAccount` (optionally `={"email":…,"advanced":true,"graph":true}`, `"pop":true` or
-//! `"calendarOnly":true`), `ui.newEvent`,
+//! `ui.addAccount` (optionally with an email, advanced settings, Graph or POP), `ui.newEvent`,
 //! `ui.newContact`, `ui.newTask`, `ui.openTask` (`={"uid":…}`) and `ui.person`
 //! (`={"email":…}`, everything with someone) open those dialogs.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]

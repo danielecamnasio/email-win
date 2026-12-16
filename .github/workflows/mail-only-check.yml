@@ -1,0 +1,23 @@
+name: SamMail mail-only checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [beta]
+    paths: ['crates/**', 'apps/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/mail-only-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-windows-check
+      - name: Check application
+        run: cargo check -p sammail
+      - name: Check engine tests compile
+        run: cargo check -p sammail-engine --tests
+      - name: Test storage
+        run: cargo test -p sammail-store --lib

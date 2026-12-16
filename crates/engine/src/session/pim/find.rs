@@ -87,6 +87,9 @@ impl Session {
         calendar: Option<&str>,
         limit: usize,
     ) -> Result<Vec<EventHit>, CmdError> {
+        if !self.personal_data_enabled {
+            return Ok(Vec::new());
+        }
         let q = EventQuery::parse(query);
         let now = self.clock.now;
         // The dates are the user's days.

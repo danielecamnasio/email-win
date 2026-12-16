@@ -19,7 +19,6 @@ fn offline(n: u32, name: &str) -> (Arc<Mutex<State>>, Store, crate::worker::Pool
     }
     let port = serve_tcp(&st);
     let store = store(name);
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::WorkOffline { on: true });
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
@@ -67,7 +66,6 @@ fn a_move_into_a_folder_not_there_is_said_and_the_mail_stays() {
     }
     let port = serve_tcp(&st);
     let store = store("replay-move-nowhere");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -91,7 +89,6 @@ fn mail_moved_on_the_server_leaves_no_source_behind() {
     }
     let port = serve_tcp(&st);
     let store = store("replay-move-sources");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));

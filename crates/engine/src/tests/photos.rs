@@ -159,3 +159,12 @@ fn a_contacts_picture_is_added_changed_and_taken_away() {
     s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap();
     assert!(lines(&s).is_empty());
 }
+
+#[test]
+fn a_saved_card_alone_does_not_supply_a_mail_recipient() {
+    let mut s = sample_session("card-only-recipient");
+    s.pim_mut("sample").cards.push(card("uniqueguest", "uniqueguest@example.org", ""));
+    s.save_pim("sample");
+    assert!(s.suggest_contacts("uniqueguest", 5).is_empty());
+    assert_eq!(s.check_names_in("uniqueguest").unwrap()["resolved"], 0);
+}

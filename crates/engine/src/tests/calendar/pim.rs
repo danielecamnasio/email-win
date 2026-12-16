@@ -220,7 +220,7 @@ fn dav_results_merge_without_losing_local_changes() {
     // An edit here goes to the server; the server meanwhile dropped "Lunch".
     s.take_jobs();
     s.run("event.update", &json!({"uid": "a", "summary": "Review (moved)"})).unwrap();
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })), "a sync is asked for");
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     let mut pushed = s.find_event("a").unwrap().1.clone();
     pushed.etag = "\"2\"".into();
     pushed.dirty = false;
@@ -332,7 +332,7 @@ fn notes_are_written_coloured_and_deleted() {
         .to_string();
     s.take_jobs();
     let made = s.run("note.create", &json!({"text": "Sync me"})).unwrap();
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })), "asks for a sync");
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     assert!(s.pim[&id].notes[0].dirty);
     assert_eq!(made["uid"].as_str(), Some(s.pim[&id].notes[0].note.uid.as_str()), "it answers the new note's uid");
     let stored = sammail_model::pim::StoredNote { href: "note:X1".into(), note: s.pim[&id].notes[0].note.clone(), ..Default::default() };
@@ -530,88 +530,15 @@ fn the_work_week_is_monday_to_friday() {
     assert!(s.run("calendar.view", &json!({"mode": "fortnight"})).is_err());
 }
 
-/// Issue #7: a calendar server given by hand (Posteo's, which isn't found from the address), with
-/// a password of its own. Kept with the account (the password apart, in the keychain), it
-/// reconnects so the calendars are looked for again, what was found before forgotten; a new
-/// password alone just syncs; plain http across the network and accounts whose calendars come
-/// with them are refused.
 #[test]
-fn a_calendar_server_given_by_hand() {
-    let mut s = sample_session("dav-given");
-    let id = s
-        .run(
-            "account.add",
-            &json!({"email": "zoe@posteo.example", "password": "mail-pw", "imapHost": "posteo.example", "smtpHost": "posteo.example"}),
-        )
-        .unwrap()["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    s.take_jobs();
-    s.pim_mut(&id).caldav_home = Some(String::new());
-    s.pim_mut(&id).dav_checked = Some(100);
-    let given = json!({"account": id, "caldav": "posteo.example:8443/calendars/zoe/default", "username": "zoe@posteo.example"});
-    assert!(s.run("account.dav", &given).unwrap_err().to_string().contains("password is required"));
-    let mut given = given;
-    given["password"] = json!("app-pw");
-    s.run("account.dav", &given).unwrap();
-    let dav = s.account(&id).unwrap().config.dav.clone().unwrap();
-    assert_eq!(dav.caldav, "https://posteo.example:8443/calendars/zoe/default", "typed without https, read as https");
-    assert_eq!((dav.carddav.as_str(), dav.username.as_deref()), ("", Some("zoe@posteo.example")));
-    let jobs = s.take_jobs();
-    assert!(
-        matches!(jobs.as_slice(), [Job::DavPassword { password, .. }, Job::Start { account, .. }] if password.0 == "app-pw" && account.dav.is_some()),
-        "{jobs:?}"
-    );
-    assert!(s.pim[&id].caldav_home.is_none() && s.pim[&id].dav_checked.is_none(), "looked for again");
-    let saved = std::fs::read_to_string(s.store.as_ref().unwrap().root().join("accounts.json")).unwrap();
-    assert!(saved.contains("calendars/zoe/default") && !saved.contains("app-pw"), "the password stays out of SamMail's files");
-    // A new password alone: kept, and the calendars synced with it, no reconnecting.
-    s.run("account.dav", &json!({"account": id, "password": "app-pw-2"})).unwrap();
-    assert!(matches!(s.take_jobs().as_slice(), [Job::DavPassword { password, .. }, Job::SyncDav { .. }] if password.0 == "app-pw-2"));
-    // Nothing changed: nothing to do.
-    s.run("account.dav", &json!({"account": id})).unwrap();
-    assert!(s.take_jobs().is_empty());
-    // Another user name needs its own password: the one kept was the other user's.
-    assert!(s.run("account.dav", &json!({"account": id, "username": "other@posteo.example"})).unwrap_err().to_string().contains("password"));
-    // Another server: what came from the old one goes, except what was changed here and not yet
-    // sent, which stays on this computer instead of going to the old server with this password.
-    {
-        let p = s.pim_mut(&id);
-        let old = "https://caldav.posteo.example/cal/work/".to_string();
-        p.calendars.push(sammail_model::pim::CalendarInfo { id: old.clone(), name: "Work".into(), ..Default::default() });
-        for (uid, dirty) in [("synced", false), ("edited", true)] {
-            p.events.push(sammail_model::pim::StoredEvent {
-                calendar: old.clone(),
-                href: format!("{old}{uid}.ics"),
-                etag: "\"1\"".into(),
-                event: sammail_model::ical::CalEvent {
-                    uid: uid.into(),
-                    summary: uid.into(),
-                    start: 1_800_000_000,
-                    end: 1_800_003_600,
-                    ..Default::default()
-                },
-                dirty,
-            });
-        }
-        p.deleted.push(sammail_model::pim::Tombstone { href: format!("{old}gone.ics"), ..Default::default() });
+fn mail_accounts_reject_legacy_calendar_settings() {
+    let mut s = sample_session("mail-only-accounts");
+    for key in ["dav", "caldav", "carddav"] {
+        let mut params = json!({"email": "test@example.org", "password": "example"});
+        params[key] = json!("https://example.org/");
+        assert!(s.run("account.add", &params).is_err());
     }
-    s.run("account.dav", &json!({"account": id, "caldav": "https://dav.other.example/"})).unwrap();
-    let p = &s.pim[&id];
-    assert!(p.deleted.is_empty() && p.calendars.iter().all(|c| c.id == sammail_model::pim::LOCAL));
-    assert_eq!(p.events.iter().map(|e| (e.event.uid.as_str(), e.calendar.as_str(), e.href.as_str())).collect::<Vec<_>>(), [("edited", "local", "")]);
-    s.take_jobs();
-    // Cleared: found from the address again, with the mail's sign-in; its own password goes.
-    s.run("account.dav", &json!({"account": id, "caldav": "", "username": null})).unwrap();
-    assert!(s.account(&id).unwrap().config.dav.is_none());
-    assert!(matches!(s.take_jobs().as_slice(), [Job::DavPassword { password, .. }, Job::Start { .. }] if password.0.is_empty()));
-    // Refused: http across the network, junk, and the sample (its calendar is its own).
-    for bad in ["http://posteo.example/", "ftp://posteo.example/", "https://", "a b"] {
-        assert!(s.run("account.dav", &json!({"account": id, "caldav": bad})).is_err(), "{bad}");
-    }
-    s.run("account.dav", &json!({"account": id, "carddav": "http://localhost:5232/zoe/"})).unwrap();
-    assert!(s.run("account.dav", &json!({"account": "sample", "caldav": "https://dav.example/"})).is_err());
+    assert!(s.run("account.dav", &json!({"account": "sample"})).is_err());
 }
 
 /// An event at the very end of time in the cache (a damaged file) doesn't stop the calendar.
@@ -619,44 +546,13 @@ fn a_calendar_server_given_by_hand() {
 fn an_event_at_the_end_of_time_is_drawn_without_overflow() {
     let mut s = sample_session("calendar-end-of-time");
     let e = sammail_model::ical::CalEvent { uid: "end".into(), summary: "End".into(), start: i64::MAX, end: i64::MAX, ..Default::default() };
-    s.pim_mut("sample").events.push(sammail_model::pim::StoredEvent {
-        calendar: sammail_model::pim::LOCAL.into(),
-        event: e,
-        ..Default::default()
-    });
+    s.pim_mut("sample").events.push(sammail_model::pim::StoredEvent { calendar: sammail_model::pim::LOCAL.into(), event: e, ..Default::default() });
     for mode in ["day", "week", "month"] {
         s.run("calendar.view", &json!({"mode": mode})).unwrap();
         assert!(s.run("calendar.events", &json!({})).is_ok());
     }
     let _ = s.agenda(i64::MAX - 100, i64::MAX);
     let _ = s.agenda(i64::MIN, i64::MIN + 100);
-}
-
-/// Issue #142: Update Folder (Shift+F9) in Calendar, People, Tasks or Notes reads the accounts'
-/// calendars, contacts, tasks and notes again, as Outlook's does there; in Mail, the folder shown.
-/// It read the mail folder chosen behind them, and the calendar wasn't read again.
-#[test]
-fn update_folder_outside_mail_reads_the_calendars_again() {
-    let mut s = Session::open(Some(temp("update-folder-pim")), sammail_model::dates::Clock::new(NOW, 0));
-    let id = s
-        .run("account.add", &json!({"email": "zoe@studio.example", "password": "pw", "imapHost": "imap.example", "smtpHost": "smtp.example"}))
-        .unwrap()["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    s.run("folder.open", &json!({"account": id, "folder": "INBOX"})).ok();
-    for module in ["calendar", "people", "tasks", "notes"] {
-        s.run("view.module", &json!({"name": module})).unwrap();
-        s.take_jobs();
-        s.run("folder.sync", &json!({})).unwrap();
-        let jobs = s.take_jobs();
-        assert!(jobs.iter().any(|j| matches!(j, Job::SyncDav { account } if *account == id)), "{module}: {jobs:?}");
-        assert!(!jobs.iter().any(|j| matches!(j, Job::SyncFolder { .. })), "{module}: {jobs:?}");
-    }
-    s.run("view.module", &json!({"name": "mail"})).unwrap();
-    s.take_jobs();
-    s.run("folder.sync", &json!({})).unwrap();
-    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })), "in Mail, the folder");
 }
 
 /// Issue #235: one occurrence of a meeting called off says which, in its subject and words: they

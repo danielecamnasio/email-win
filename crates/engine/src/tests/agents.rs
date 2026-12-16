@@ -39,7 +39,7 @@ fn agents_read_without_changing_anything() {
 
     let message = s.agent_read("read_message", &json!({"key": key})).unwrap();
     assert!(message["text"].as_str().unwrap().contains("rain ambience"), "{message}");
-    assert_eq!((message["downloaded"].as_bool(), message["attachments"][0]["name"].as_str()), (Some(true), Some("invite.ics")));
+    assert_eq!((message["downloaded"].as_bool(), message["attachments"][0]["name"].as_str()), (Some(true), Some("session.txt")));
     assert_eq!(message["unread"], true, "still unread");
 
     let people = s.agent_read("find_people", &json!({"query": "zo"})).unwrap();

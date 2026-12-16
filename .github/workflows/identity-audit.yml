@@ -1,0 +1,79 @@
+name: SamMail identity audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [beta]
+    paths: ['.github/workflows/identity-audit.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normalize remaining translation and packaging references
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, re
+          pattern = re.compile('mail' + 'craft', re.I)
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name:
+                  continue
+              p = pathlib.Path(name)
+              if not p.is_file() or name.startswith('.github/') or re.match(r'^(LICENSE|COPYRIGHT|ATTRIBUTION)([.-]|$)', p.name, re.I):
+                  continue
+              raw = p.read_bytes()
+              if b'\x00' in raw:
+                  continue
+              try: content = raw.decode('utf-8')
+              except UnicodeDecodeError: continue
+              def rename(m):
+                  return 'SAMMAIL' if m.group().isupper() else 'sammail' if m.group().islower() else 'SamMail'
+              out = ''.join(line if re.search(r'copyright|SPDX|attribution',line,re.I) else pattern.sub(rename,line) for line in content.splitlines(keepends=True))
+              if out != content:
+                  p.write_bytes(out.encode('utf-8'))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Normalize remaining SamMail text resources"
+            git push origin HEAD:beta
+          fi
+      - name: Audit tracked source and filenames
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, re
+          pattern = re.compile('mail' + 'craft', re.I)
+          failures = []
+          legal = []
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name or name == '.github/workflows/bootstrap.yml':
+                  continue
+              p = pathlib.Path(name)
+              if pattern.search(name):
+                  failures.append(name + ': legacy filename')
+              if not p.is_file():
+                  continue
+              raw = p.read_bytes()
+              if b'\x00' in raw:
+                  continue
+              try:
+                  content = raw.decode('utf-8')
+              except UnicodeDecodeError:
+                  continue
+              for n, line in enumerate(content.splitlines(), 1):
+                  if not pattern.search(line):
+                      continue
+                  location = f'{name}:{n}'
+                  if re.search(r'copyright|SPDX|attribution', line, re.I) or re.match(r'^(LICENSE|COPYRIGHT|ATTRIBUTION)([.-]|$)', p.name, re.I):
+                      legal.append(location)
+                  else:
+                      failures.append(location)
+          print('Legal attribution candidates:', *legal, sep='\n')
+          print('Residual references:', *failures, sep='\n')
+          print(f'Total residual references: {len(failures)}')
+          raise SystemExit(bool(failures))
+          PY

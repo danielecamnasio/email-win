@@ -22,7 +22,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"account"?: string, "folder"?: string (Deleted Items and Junk are emptied for good; any other folder's mail goes to Deleted Items), "role"?: "trash"|"junk"}"#)
         .asks(),
         CommandSpec::new("account.add", "Add account", "File › Accounts", add_account)
-            .params(r#"{"email": string, "password"?: string, "oauth"?: "google"|"microsoft", "deferSignIn"?: bool, "local"?: bool, "name"?: string, "username"?: string, "imapHost"?: string, "imapPort"?: number, "imapSecurity"?: "tls"|"starttls"|"none", "smtpHost"?: string, "smtpPort"?: number, "smtpSecurity"?: …, "smtpUsername"?: string and "smtpPassword"?: string (the outgoing server's own sign-in, when it isn't the incoming server's), "signIn"?: "automatic"|"password"|"ntlm" (how the incoming server is signed in to), "smtpSignIn"?: "automatic"|"password"|"ntlm"|"none" (the outgoing server's; "none": it takes mail without a sign-in), "jmap"?: string (a JMAP session URL, instead of IMAP and SMTP), "pop"?: true (POP3 instead of IMAP: popHost, popPort, popSecurity, "popDelete"?: bool to remove mail from the server once downloaded, else a copy stays: "popKeepDays"?: number (removed that many days after downloading; 14 when not given, 0 for never), "popDeleteWithTrash"?: bool (removed once deleted here for good)), "pst"?: string (an existing Outlook data file whose mail comes in first), "ews"?: string|true (on-premises Exchange: its EWS address or server name, or true to find it with Autodiscover; username DOMAIN\\user or an address), "graph"?: true|string (Exchange Online through Microsoft Graph; signs in with Microsoft), "dav"?: string (calendars and contacts only, with no mail server: its CalDAV and CardDAV server's address; signs in as username, or the address, with password), "caldav"?: string and "carddav"?: string (a mail account's calendar and contacts servers, as its provider's settings name them; else found from the address), "userAgent"?: string (with ews: the User-Agent its requests name instead of SamMail's, for a server that lets in only clients it knows), "onlineOnly"?: bool (keep none of its mail on this computer; not for POP), "rootFolder"?: string (IMAP: the folder the server keeps the others in, such as INBOX), "trustedCertificates"?: [string] (fingerprints of servers' own certificates the user trusted as the settings were checked)}"#)
+            .params(r#"{"email": string, "password"?: string, "oauth"?: "google"|"microsoft", "deferSignIn"?: bool, "local"?: bool, "name"?: string, "username"?: string, "imapHost"?: string, "imapPort"?: number, "imapSecurity"?: "tls"|"starttls"|"none", "smtpHost"?: string, "smtpPort"?: number, "smtpSecurity"?: …, "smtpUsername"?: string and "smtpPassword"?: string (the outgoing server's own sign-in, when it isn't the incoming server's), "signIn"?: "automatic"|"password"|"ntlm" (how the incoming server is signed in to), "smtpSignIn"?: "automatic"|"password"|"ntlm"|"none" (the outgoing server's; "none": it takes mail without a sign-in), "jmap"?: string (a JMAP session URL, instead of IMAP and SMTP), "pop"?: true (POP3 instead of IMAP: popHost, popPort, popSecurity, "popDelete"?: bool to remove mail from the server once downloaded, else a copy stays: "popKeepDays"?: number (removed that many days after downloading; 14 when not given, 0 for never), "popDeleteWithTrash"?: bool (removed once deleted here for good)), "pst"?: string (an existing Outlook data file whose mail comes in first), "ews"?: string|true (on-premises Exchange: its EWS address or server name, or true to find it with Autodiscover; username DOMAIN\\user or an address), "graph"?: true|string (Exchange Online through Microsoft Graph; signs in with Microsoft), "userAgent"?: string (with ews: the User-Agent its requests name instead of SamMail's, for a server that lets in only clients it knows), "onlineOnly"?: bool (keep none of its mail on this computer; not for POP), "rootFolder"?: string (IMAP: the folder the server keeps the others in, such as INBOX), "trustedCertificates"?: [string] (fingerprints of servers' own certificates the user trusted as the settings were checked)}"#)
             .asks(),
         CommandSpec::new("account.exportPst", "Export to Outlook data file", "File › Open & Export", |s, v| {
             let path = p::req_str(v, "path")?.to_string();
@@ -134,10 +134,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.forget_certificate(p::req_str(v, "account")?, p::req_str(v, "fingerprint")?)
         })
         .params(r#"{"account": string, "fingerprint": string (a certificate it trusts, when asked or from a file)}"#),
-        CommandSpec::new("account.dav", "Calendars and contacts", "File › Info › Account settings", set_dav).params(
-            r#"{"account": string, "caldav"?: string (the calendar server's address: its own, the home, or one calendar; empty: found from the account's address), "carddav"?: string (the same for contacts), "username"?: string|null (its own sign-in; null: as the mail server), "password"?: string}"#,
-        )
-        .asks(),
         CommandSpec::new("account.list", "Accounts", "File › Accounts", list_accounts),
         // Asks where SamMail is published; File › About shows the answer (`Session::update`).
         CommandSpec::new("options.updates", "Update SamMail by itself", "File › Options › General", |s, v| {
@@ -262,8 +258,8 @@ pub(super) fn add_account(s: &mut Session, v: &Value) -> CmdResult {
     // The organisation's servers for the address, where none are named (issue #245).
     let with_org = s.with_org_servers(v);
     let v = &with_org;
-    if let Some(server) = p::str(v, "dav") {
-        return add_calendar_only(s, v, server);
+    if ["dav", "caldav", "carddav"].iter().any(|key| v.get(*key).is_some()) {
+        return Err(CmdError::Params("only mail accounts are supported".into()));
     }
     let NewAccount { config, password, smtp_password, pst } = new_account(s, v)?;
     let id = s.add_account(config, password)?;
@@ -366,11 +362,7 @@ pub(super) fn new_account(s: &Session, v: &Value) -> Result<NewAccount, CmdError
         read_receipt: false,
         // Its calendar and contacts servers, when the provider's settings named them (issue
         // #176); otherwise found from the address as the account connects.
-        dav: {
-            let caldav = crate::session::dav_address(p::str(v, "caldav").unwrap_or_default())?;
-            let carddav = crate::session::dav_address(p::str(v, "carddav").unwrap_or_default())?;
-            (!caldav.is_empty() || !carddav.is_empty()).then_some(sammail_model::DavSettings { caldav, carddav, username: None })
-        },
+        dav: None,
         user_agent,
         root_folder,
         trusted_certificates: Vec::new(),
@@ -425,25 +417,6 @@ fn trusted_certificates(s: &Session, v: &Value) -> Result<Vec<String>, CmdError>
         }
     }
     Ok(kept)
-}
-
-/// `account.add` with `dav`: calendars and contacts only (issue #61), with no mail server.
-fn add_calendar_only(s: &mut Session, v: &Value, server: &str) -> CmdResult {
-    if s.jmap_only {
-        return Err(CmdError::Params("in the browser, SamMail works with JMAP accounts only".into()));
-    }
-    let email = p::req_str(v, "email")?.trim();
-    let username = p::str(v, "username").map(str::trim).filter(|u| !u.is_empty()).unwrap_or(email);
-    if username.chars().any(char::is_control) {
-        return Err(CmdError::Params("the user name has a line break or another invisible character in it".into()));
-    }
-    let password = p::str(v, "password").filter(|p| !p.is_empty()).map(str::to_string);
-    if password.is_none() && !p::bool(v, "deferSignIn").unwrap_or(false) {
-        return Err(CmdError::Params("`password` is required".into()));
-    }
-    let name = p::str(v, "name").map(str::to_string).unwrap_or_else(|| AccountConfig::guess(email).name);
-    let id = s.add_calendar_account(email, &name, username, server, password)?;
-    Ok(json!({"account": id}))
 }
 
 /// An Exchange Web Services address from what the user typed: a server name gets `https://` and
@@ -663,20 +636,6 @@ pub(super) fn sign_in_methods(v: &Value, c: &mut AccountConfig) -> Result<(), Cm
         c.smtp_sign_in = m;
     }
     Ok(())
-}
-
-/// `account.dav`: where the account's calendars and contacts are, given by hand.
-pub(super) fn set_dav(s: &mut Session, v: &Value) -> CmdResult {
-    let id = p::req_str(v, "account")?;
-    let current = s.account(id).and_then(|a| a.config.dav.clone()).unwrap_or_default();
-    let caldav = p::str(v, "caldav").map_or(current.caldav.clone(), str::to_string);
-    let carddav = p::str(v, "carddav").map_or(current.carddav.clone(), str::to_string);
-    let username = match v.get("username") {
-        None => current.username.clone(),
-        Some(Value::Null) => None,
-        Some(u) => u.as_str().map(str::to_string),
-    };
-    s.set_dav(id, &caldav, &carddav, username.as_deref(), p::str(v, "password"))
 }
 
 pub(super) fn list_accounts(s: &mut Session, _: &Value) -> CmdResult {

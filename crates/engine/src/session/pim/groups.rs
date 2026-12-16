@@ -14,21 +14,12 @@ const MEMBERS_MAX: usize = 50;
 const NO_OTHERS: &str = "other people's calendars open from an Exchange account, or one whose calendar server schedules meetings";
 
 impl Session {
-    /// Whether other people's calendars open from `account`: an Exchange one's (theirs read, or
-    /// their free/busy time), or one whose CalDAV server schedules (their free/busy time asked
-    /// of it, issue #242).
+    /// Shared calendars are restricted to Exchange accounts.
     pub fn opens_others(&self, account: &str) -> bool {
-        self.account(account).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some()) || self.caldav_schedules(account)
+        self.account(account).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some())
     }
 
-    /// Whether `account`'s calendars are on a CalDAV server that schedules meetings (RFC 6638),
-    /// found already.
-    pub(super) fn caldav_schedules(&self, account: &str) -> bool {
-        self.pim.get(account).is_some_and(|p| p.auto_schedule && p.caldav_home.as_deref().is_some_and(|h| !h.is_empty()))
-    }
-
-    /// The account a calendar group or shared calendar is opened from: the one named, else the
-    /// first Exchange one, else the first whose calendar server schedules.
+    /// Select the named account or the first Exchange account.
     pub(super) fn people_account(&self, account: Option<&str>) -> Result<String, CmdError> {
         let account = match account {
             Some(a) => self.account_or_shown(Some(a))?,
@@ -36,7 +27,6 @@ impl Session {
                 let ids = || self.accounts.iter().map(|a| a.config.id.clone());
                 ids()
                     .find(|id| self.account(id).is_some_and(|a| a.config.graph.is_some() || a.config.ews.is_some()))
-                    .or_else(|| ids().find(|id| self.caldav_schedules(id)))
                     .ok_or_else(|| CmdError::Disabled(NO_OTHERS.into()))?
             }
         };
@@ -77,6 +67,7 @@ impl Session {
     /// Open the calendars of everyone in `emails` (addresses as a recipient box takes them, the
     /// address book's way, issue #140): one refused says why, and the rest open all the same.
     pub fn open_shared_calendars(&mut self, account: Option<&str>, emails: &str) -> CmdResult {
+        self.require_calendar()?;
         let list = sammail_model::addr::parse_list(emails).map_err(|e| CmdError::Params(format!("not a list of addresses: {e}")))?;
         if list.len() <= 1 {
             let one = list.first().map_or(emails.trim(), |a| a.email.as_str()).to_string();
@@ -98,6 +89,7 @@ impl Session {
     /// Make a calendar group named `name` of the people in `members` (addresses, as typed in a
     /// recipient box), each one's calendar opened; to a group of that name already, they're added.
     pub fn calendar_group_create(&mut self, account: Option<&str>, name: &str, members: &str) -> CmdResult {
+        self.require_calendar()?;
         let account = self.people_account(account)?;
         let name: String = name.trim().chars().filter(|c| !c.is_control()).take(NAME_MAX).collect();
         if name.is_empty() {
@@ -151,6 +143,9 @@ impl Session {
     /// many as can be open (at most [`MEMBERS_MAX`]); those left out, and a group with no one in
     /// it, are said.
     pub(super) fn open_found_groups(&mut self, account: &str, found: &[FoundGroup]) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let own = self.account(account).map(|a| a.config.email.to_ascii_lowercase()).unwrap_or_default();
         for g in found {
             let address = g.address.trim().to_ascii_lowercase();
@@ -224,6 +219,7 @@ impl Session {
 
     /// Delete a calendar group: its people's calendars close too, but those in another group.
     pub fn calendar_group_delete(&mut self, account: Option<&str>, name: &str) -> CmdResult {
+        self.require_calendar()?;
         let account = self.people_account(account)?;
         let p = self.pim_mut(&account);
         let Some(i) = p.groups.iter().position(|g| g.name.eq_ignore_ascii_case(name.trim())) else {
@@ -244,6 +240,7 @@ impl Session {
 
     /// Show or hide every calendar of a group.
     pub fn calendar_group_show(&mut self, account: Option<&str>, name: &str, shown: bool) -> CmdResult {
+        self.require_calendar()?;
         let account = self.people_account(account)?;
         let members = self
             .pim
@@ -287,6 +284,9 @@ impl Session {
 
     /// The calendar groups of an account, and whether each is shown (every calendar of it ticked).
     pub fn calendar_groups(&self, account: &str) -> Vec<(&CalendarGroup, bool)> {
+        if !self.personal_data_enabled {
+            return Vec::new();
+        }
         let Some(p) = self.pim.get(account) else { return Vec::new() };
         p.groups.iter().map(|g| (g, g.members.iter().all(|e| self.calendar_shown(account, &shared_calendar_id(e))))).collect()
     }

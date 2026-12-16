@@ -19,7 +19,6 @@ fn a_copy_filed_in_a_folder_with_mail_shows_at_once() {
     let server = crate::pop::fake::serve(Vec::new());
     let (smtp_port, smtp) = crate::smtp::tests::serve_once();
     let store = crate::fake::store("pop-filed");
-    crate::fakes::fake_dav::looked_for_today(&store, "p1");
     for folder in ["Sent Items", "Drafts"] {
         crate::pop::file_locally(&store, "p1", folder, MAIL, Flags { seen: true, ..Default::default() }, 1).unwrap();
     }

@@ -36,7 +36,6 @@ fn mail_arriving_after_the_inbox_sync_shows_before_idle() {
     }
     let port = serve_tcp(&st);
     let store = store("late-mail");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -97,7 +96,6 @@ fn mail_filed_into_another_folder_shows_at_once() {
     }
     let port = serve_tcp(&st);
     let store = store("notify-filed");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -127,7 +125,6 @@ fn mail_filed_elsewhere_without_notify_shows_at_the_next_look() {
     // An account of its own: the times below stay for the whole run, and every other account
     // named "a1" looked every 300 ms after it, its statuses among what other tests waited for.
     let id = "no-notify-filed";
-    crate::fakes::fake_dav::looked_for_today(&store, id);
     // Looks for new mail every 300 ms in this test (as two minutes do in the app).
     crate::worker::POLL_FOR.lock().unwrap().push((id.into(), std::time::Duration::from_millis(300)));
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));

@@ -394,10 +394,12 @@ pub struct Prefs {
     pub all_sent: bool,
     /// Meeting invitations go into the calendar as tentative when they arrive, before they're
     /// answered, as Outlook shows them (issue #20).
+    #[serde(skip)]
     pub tentative_invites: bool,
     /// Guests' answers to the user's meetings are recorded in the calendar as they arrive, as
     /// Outlook, Exchange and SOGo do (issue #236): one that's genuine, from a guest on the list,
     /// for the meeting as it is. Any other waits for Record the answer.
+    #[serde(skip)]
     pub record_answers: bool,
     /// AI agents may use SamMail through its MCP server (issue #255): read the mail, calendar,
     /// tasks and people, and run the commands the user allows in the window. Off until turned on
@@ -667,8 +669,8 @@ impl Default for Prefs {
             show_favorites: true,
             all_inboxes: true,
             all_sent: true,
-            tentative_invites: true,
-            record_answers: true,
+            tentative_invites: false,
+            record_answers: false,
             agents: false,
             agents_run: false,
             agents_always: Vec::new(),
@@ -727,6 +729,8 @@ impl Prefs {
         if saved.get("workTimeSet").is_none() {
             p.work_time_set = p.work_time != sammail_model::pim::work_hours::WorkPeriod::default() || p.day_hours.keys().any(|d| *d < 7);
         }
+        p.todo_bar.calendar = false;
+        p.todo_bar.appointments = false;
         Some((p, unread))
     }
 

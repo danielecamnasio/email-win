@@ -39,7 +39,6 @@ fn kept_drafts_filed_timed() {
     let root = crate::data_files::scratch::scratch("kept-bench");
     let files = root.join("files");
     let store = Store::open_packed(&root, &files).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let drafts: Vec<Vec<u8>> = (0..n).map(|i| draft(i, kb << 10)).collect();
     let start = Instant::now();
     for d in &drafts {

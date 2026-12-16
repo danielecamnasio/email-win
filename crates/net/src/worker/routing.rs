@@ -34,7 +34,7 @@ impl Pool {
         }
         match job {
             Job::FetchUrl { url } => self.fetch_url(url),
-            Job::FetchCalendar { account, calendar, url, etag, modified } => self.fetch_calendar(account, calendar, url, etag, modified),
+            Job::FetchCalendar { .. } => {}
             Job::StopSearch => self.search.store(0, Ordering::Relaxed),
             Job::Index { account, folders } => self.indexer.ask(&self.store, &self.sink, account, folders),
             Job::StopIndex { account } => self.indexer.stop(&account),
@@ -85,13 +85,6 @@ impl Pool {
                 self.start_when_online(account, password);
             }
             Job::Start { account, password } => self.start(account, password),
-            // An empty one: the calendar server signs in as the mail server again.
-            Job::DavPassword { account, password } if password.0.is_empty() => self.creds.delete_secret(&account, DAV_SECRET),
-            Job::DavPassword { account, password } => {
-                if let Err(e) = self.creds.set_secret(&account, DAV_SECRET, &password.0) {
-                    self.sink.not_kept(&account.id, "the calendar server's password", &e);
-                }
-            }
             Job::SmtpPassword { account, password } => {
                 if let Err(e) = self.creds.set_smtp(&account, &password.0) {
                     self.sink.not_kept(&account.id, "the outgoing server's password", &e);
@@ -181,7 +174,7 @@ impl Pool {
                 self.queue_offline_send(account, id, raw, from, recipients, sent_folder);
             }
             // Offline: changes wait in the cache for the next sync.
-            Job::SyncDav { .. } | Job::ReadShared { .. } if !running => {}
+            Job::ReadShared { .. } if !running => {}
             Job::SearchServer { account, query, .. } if mail_offline => {
                 self.sink.emit(Event::ServerSearched { account, query, keys: Vec::new(), error: Some(OFFLINE.into()), done: true });
             }

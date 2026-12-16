@@ -101,21 +101,4 @@ impl Session {
         }
         true
     }
-
-    /// The To-Do Bar's copy of flagged mail follows a change to a flag's day or reminder made
-    /// here (the server's answer reads the folder again later): or a dismissed reminder would
-    /// come back until then.
-    pub(super) fn todo_follow_up_op(&mut self, op: &Op) {
-        let (keys, change): (&[MessageKey], &dyn Fn(&mut sammail_model::Flags)) = match op {
-            Op::SetReminder { keys, at } => (keys, &|f| f.reminder = *at),
-            Op::SetFollowUp { keys, due } => (keys, &|f| f.follow_up_due = due.map(|d| d.day)),
-            _ => return,
-        };
-        let keys: HashSet<&MessageKey> = keys.iter().collect();
-        for list in self.todo.read.values_mut() {
-            for m in list.iter_mut().filter(|m| keys.contains(&m.key)) {
-                change(&mut SharedSummary::make_mut(m).flags);
-            }
-        }
-    }
 }

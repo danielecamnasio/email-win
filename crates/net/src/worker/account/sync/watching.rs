@@ -108,15 +108,6 @@ impl Worker {
                 return Vec::new();
             }
         };
-        // The calendar (or contacts, tasks, notes) changed elsewhere, an appointment made in OWA
-        // (issue #388): that folder read next, not at the next full sync, ten minutes and more on;
-        // by the pass under way, if it read it already ([`crate::ews_pim::Pass::again`]).
-        let pim = self.ews_watch.as_ref().map(|w| w.pim.as_slice()).unwrap_or_default();
-        let changed: Vec<crate::ews::PimFolder> = pim.iter().filter(|(_, id)| ids.contains(id)).map(|(f, _)| *f).collect();
-        if !changed.is_empty() {
-            log::info!("{}: the calendars or contacts changed on the server: {changed:?}", self.acc.id);
-            self.pim_changes(&changed);
-        }
         let mut paths: Vec<String> = Vec::new();
         for id in ids {
             let Some(path) = self.jstate.mailboxes.iter().find(|(_, v)| **v == id).map(|(p, _)| p.clone()) else { continue };
@@ -128,42 +119,5 @@ impl Worker {
             log::info!("{}: {} folders changed on the server", self.acc.id, paths.len());
         }
         paths
-    }
-
-    /// Note that the mailbox's own `folders` changed (issue #388): read by the next pass.
-    pub(crate) fn pim_changes(&mut self, folders: &[crate::ews::PimFolder]) {
-        for f in folders {
-            if !self.pim_changed.contains(f) {
-                self.pim_changed.push(*f);
-            }
-        }
-    }
-
-    /// Between two steps of an Exchange account's calendars and contacts: what's opened or
-    /// changed here served, a Send / Receive asked meanwhile done for the mail (the calendars go
-    /// on after), and the look for new mail when it's due.
-    pub(crate) fn between_pim_steps(&mut self, rx: Option<&Receiver<Job>>) {
-        if let Some(rx) = rx {
-            self.serve_between_folders(rx);
-            let asked = self.queue.iter().any(|j| matches!(j, Job::SyncAll { .. }));
-            if asked {
-                let (send_receive, rest): (VecDeque<Job>, VecDeque<Job>) =
-                    std::mem::take(&mut self.queue).into_iter().partition(|j| matches!(j, Job::SyncAll { .. }));
-                self.queue = rest;
-                for j in send_receive {
-                    self.handle(j);
-                }
-                // Send / Receive reads the calendar and contacts too (issue #388): the pass under
-                // way reads again those it read already.
-                self.pim_changes(&crate::ews::PimFolder::ALL);
-                if self.conn.is_some() && !self.closed {
-                    self.sync_all(rx);
-                }
-                return;
-            }
-        }
-        if self.conn.is_some() && Instant::now() >= self.look_due() {
-            self.look_for_mail();
-        }
     }
 }

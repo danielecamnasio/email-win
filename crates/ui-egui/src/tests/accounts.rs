@@ -41,17 +41,6 @@ pub(super) fn pop_form() -> Dialog {
     d
 }
 
-pub(super) fn calendar_form() -> Dialog {
-    let mut d = Dialog::add_account();
-    if let Dialog::AddAccount(f) = &mut d {
-        f.calendar_only = true;
-        f.dav_url = " https://cloud.example.org/remote.php/dav ".into();
-        f.email = "zoe@example.org".into();
-        f.password = "app-pw".into();
-    }
-    d
-}
-
 pub(super) fn graph_form() -> Dialog {
     let mut d = Dialog::add_account_with("ana@contoso.example", true);
     if let Dialog::AddAccount(f) = &mut d {
@@ -164,48 +153,6 @@ fn automatic_replies_keep_who_outside_gets_one() {
         assert_eq!(p["outside"], sent, "{kept:?}");
         assert_eq!(p.get("external").is_some(), sent != "none", "{kept:?}");
     }
-}
-
-/// Issue #61: calendars and contacts only, from a Nextcloud or Radicale address, with no email.
-#[test]
-fn the_account_form_adds_calendar_only_accounts() {
-    let (mut a, _) = app("calendar-form");
-    let p = match calendar_form() {
-        Dialog::AddAccount(f) => f.calendar_params(),
-        _ => serde_json::Value::Null,
-    };
-    assert_eq!(
-        (p["dav"].clone(), p["email"].clone(), p["username"].clone()),
-        (json!("https://cloud.example.org/remote.php/dav"), json!("zoe@example.org"), json!(""))
-    );
-    a.act(crate::Action::Submit("account.add", p));
-    let added = a.session.accounts.iter().find(|x| x.config.email == "zoe@example.org").unwrap();
-    assert!(added.config.is_calendar_only());
-    assert_eq!(added.config.username, "zoe@example.org", "signs in with the address when no user name is given");
-    let id = added.config.id.clone();
-    // Issue #86: it has no mailbox, so the folder pane doesn't list it; File › Info does.
-    a.run("view.module", json!({"name": "mail"}));
-    let ctx = egui::Context::default();
-    let size = egui::vec2(1280.0, 800.0);
-    drawn_text(&ctx, &mut a, size);
-    let pane: Vec<String> = drawn_strings(&ctx, &mut a, size);
-    assert!(pane.iter().any(|t| t.contains("(sample)")), "{pane:?}");
-    assert!(!pane.iter().any(|t| t.contains("zoe@example.org") || t == "Calendars and contacts"), "{pane:?}");
-    assert!(!pane.iter().any(|t| t == "All Inboxes"), "one mailbox: nothing to gather, {pane:?}");
-    a.act(crate::Action::Backstage(crate::backstage::Page::Info));
-    // (Picked in the page's list of accounts.)
-    if let Some(page) = a.ui.backstage.as_mut() {
-        page.account = Some(id);
-    }
-    drawn_text(&ctx, &mut a, size);
-    let info: Vec<String> = drawn_strings(&ctx, &mut a, size);
-    assert!(info.iter().any(|t| t.contains("zoe@example.org")), "{info:?}");
-    // With no mailbox at all, the pane says where what there is can be found.
-    a.ui.backstage = None;
-    a.session.accounts.retain(|x| x.config.is_calendar_only());
-    drawn_text(&ctx, &mut a, size);
-    let pane: Vec<String> = drawn_strings(&ctx, &mut a, size);
-    assert!(pane.iter().any(|t| t == "Calendars and contacts") && !pane.iter().any(|t| t.contains("zoe@example.org")), "{pane:?}");
 }
 
 #[test]

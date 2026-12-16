@@ -103,9 +103,6 @@ fn account_picker(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, b: &mu
 fn servers(a: &AccountState) -> String {
     if a.is_data_file() {
         tl!("Opened from an Outlook data file, kept on this computer only").to_string()
-    } else if let Some(d) = a.config.dav.as_ref().filter(|_| a.config.is_calendar_only()) {
-        let at = if d.caldav.is_empty() { &d.carddav } else { &d.caldav };
-        tf!("Server: {url} (CalDAV and CardDAV)", url = readable_url(at))
     } else if a.is_local() {
         tl!("Sample mailbox, kept on this computer only").to_string()
     } else if let Some(u) = &a.config.graph {
@@ -155,11 +152,6 @@ fn account_settings(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts
         let exchange = a.config.ews.is_some() || a.config.graph.is_some();
         if exchange {
             shared_mailboxes(t, ui, a, acts);
-        }
-        // Calendars and contacts: where they were found, or the addresses given by hand (the
-        // desktop app's: the browser doesn't sync calendars).
-        if !cfg!(target_arch = "wasm32") && a.config.has_server() && a.config.graph.is_none() && a.config.ews.is_none() {
-            calendars(s, t, ui, a, acts);
         }
         setting_row(ui, t, false, name(t, tl!("Signature")), None, |ui| {
             if ui.button(tl!("Signature…")).clicked() {
@@ -251,30 +243,6 @@ fn shared_mailboxes(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Ac
                     }
                 }
             });
-        }
-    });
-}
-
-/// Where the account's calendars and contacts were found, or that they weren't; the calendar
-/// server's address given by hand.
-fn calendars(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Action>) {
-    let pim = s.pim.get(&a.config.id);
-    let found = pim.and_then(|p| p.caldav_home.clone());
-    let about = match found {
-        Some(h) if !h.is_empty() => tf!("Calendars at {url}", url = readable_url(&h)),
-        Some(_) if a.config.dav.as_ref().is_some_and(|d| !d.caldav.is_empty()) => {
-            tl!("No calendars were found at the address given: check it, and its sign-in").to_string()
-        }
-        Some(_) => tl!("Your provider's calendar server wasn't found: give its address").to_string(),
-        None if a.config.oauth.is_some() && a.config.dav.is_none() => {
-            tl!("Calendars come from a server of their own: give its address and sign-in").to_string()
-        }
-        None => tl!("Looked for when the account syncs").to_string(),
-    };
-    setting_row(ui, t, false, name(t, tl!("Calendars and contacts")), Some(note(t, &about)), |ui| {
-        if ui.button(tl!("Calendar server…")).clicked() {
-            let found = pim.map_or((None, None), |p| (p.caldav_home.clone(), p.carddav_home.clone()));
-            acts.push(Action::Dialog(Dialog::Dav(crate::dialogs::DavForm::of(&a.config, found))));
         }
     });
 }

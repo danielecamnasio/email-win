@@ -180,7 +180,6 @@ fn replayed_by_the_worker_with_what_came_after() {
     let st = server();
     let port = serve_tcp(&st);
     let store = store("subject-worker");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -209,7 +208,6 @@ fn a_change_naming_the_message_as_it_was_lands_on_its_copy() {
     let st = server();
     let port = serve_tcp(&st);
     let store = store("subject-worker-late");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -229,7 +227,6 @@ fn a_refusal_puts_the_subject_back_here() {
     st.lock().unwrap().refuse_on = Some("STORE 1 ");
     let port = serve_tcp(&st);
     let store = store("subject-worker-refused");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -248,7 +245,6 @@ fn two_changes_refused_leave_the_servers_subject() {
     st.lock().unwrap().refuse_on = Some("STORE 1 ");
     let port = serve_tcp(&st);
     let store = store("subject-worker-refused-twice");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
@@ -297,7 +293,6 @@ fn a_folder_numbered_anew_lists_the_servers_subject() {
     let st = server();
     let port = serve_tcp(&st);
     let store = store("subject-worker-validity");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: imap_account(port, 1), password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));

@@ -91,7 +91,7 @@ fn an_answer_on_exchange_waits_for_the_server() {
         ]
     );
     assert!(p.events.iter().all(|e| !e.dirty), "the events themselves don't change");
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { account } if *account == id)), "the server is told at once");
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     // The same occurrence answered again replaces its answer.
     s.clock.now += 300;
     let daily = reminder_key(&s, "daily");
@@ -125,7 +125,7 @@ fn a_dismissal_on_caldav_acknowledges_the_alarm() {
     let written = ical::write_for_server(std::slice::from_ref(&e.event), NOW);
     assert!(written.contains("BEGIN:VALARM") && written.contains("ACKNOWLEDGED:"), "{written}");
     assert!(s.pim.get(&id).unwrap().reminder_answers.is_empty());
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { account } if *account == id)));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
 
     // Dismissed in another program: its copy comes acknowledged after the alarm, and isn't due.
     let mut elsewhere = with_reminder("three", "/cal/three.ics", false);
@@ -161,7 +161,7 @@ fn a_tasks_reminder_stays_here_and_an_event_with_its_uid_is_told() {
     s.run("reminders.dismiss", &json!({"key": of_task})).unwrap();
     let (_, e) = s.find_event("same").unwrap();
     assert!(!e.dirty && ical::acknowledged(&e.event).is_none(), "the task's: not the event's server's");
-    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { .. })));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
     s.run("reminders.dismiss", &json!({"key": of_event})).unwrap();
     let (_, e) = s.find_event("same").unwrap();
     assert!(e.dirty && ical::acknowledged(&e.event) == Some(s.clock.now), "the event's: told");
@@ -177,7 +177,7 @@ fn a_uid_with_a_bar_is_told_to_the_server() {
     s.run("reminders.dismiss", &json!({"key": k})).unwrap();
     let (_, e) = s.find_event("one|two|").unwrap();
     assert!(e.dirty && ical::acknowledged(&e.event) == Some(s.clock.now));
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { account } if *account == id)));
+    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
 }
 
 /// Acknowledging replaces an alarm's earlier `ACKNOWLEDGED`, takes out snooze alarms, leaves the

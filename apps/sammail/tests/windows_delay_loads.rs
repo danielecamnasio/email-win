@@ -1,4 +1,4 @@
-//! `opengl32.dll` isn't a load-time import of `sammail.exe`. wgpu's OpenGL backend names it, so
+//! `opengl32.dll` isn't a load-time import of `E-mail.exe`. wgpu's OpenGL backend names it, so
 //! every binary that links wgpu loaded it as it started; SamMail draws with DirectX 12 and never
 //! calls it, and a process that has loaded it takes about 60 ms longer to end (as PhotoCraft
 //! measured): every start and close of SamMail, and every test process. `.cargo/config.toml`
@@ -11,7 +11,7 @@
 fn opengl_is_delay_loaded() {
     // The run-time variable first: a run from a nextest archive points it at the extracted exe,
     // while the compile-time path names the folder the archive was built in.
-    let path = std::env::var("CARGO_BIN_EXE_sammail").unwrap_or_else(|_| env!("CARGO_BIN_EXE_sammail").to_string());
+    let path = std::env::var("CARGO_BIN_EXE_E-mail").unwrap_or_else(|_| env!("CARGO_BIN_EXE_E-mail").to_string());
     let exe = std::fs::read(path).unwrap();
     let pe = Pe::parse(&exe);
     let imports = pe.dll_names(1, 20, 12);

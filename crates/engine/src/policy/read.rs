@@ -305,8 +305,6 @@ fn domain_servers(v: &Value, at: &str, ignored: &mut Vec<String>) -> Option<Doma
             "imap" => s.imap = server(val, &here, (993, "tls"), ignored),
             "pop" => s.pop = server(val, &here, (995, "tls"), ignored),
             "smtp" => s.smtp = server(val, &here, (465, "tls"), ignored),
-            "caldav" => s.caldav = web_address(Some(val), &here, ignored),
-            "carddav" => s.carddav = web_address(Some(val), &here, ignored),
             "ews" => s.ews = web_address(Some(val), &here, ignored),
             "jmap" => s.jmap = web_address(Some(val), &here, ignored),
             "graph" => s.graph = flag(Some(val), &here, ignored).unwrap_or(false),

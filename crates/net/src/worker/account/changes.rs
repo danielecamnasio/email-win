@@ -131,15 +131,13 @@ impl Worker {
             Job::FlushOutbox { .. } => self.flush_outbox(),
             // The pool raises the account's flag itself, whatever its thread is doing.
             Job::CancelTransfers { .. } => {}
-            Job::SyncDav { .. } => self.sync_dav(None),
-            Job::ReadShared { people, .. } => self.read_shared(people),
+            Job::ReadShared { .. } => {}
             Job::SearchDirectory { query, .. } => self.search_directory(query),
             Job::FetchPhoto { email, .. } => self.fetch_photo(email),
             Job::ExpandGroups { addresses, .. } => self.expand_groups(addresses),
             Job::GetServerRules { .. } => self.server_rules(None, &[]),
             Job::SetServerRules { ops, drop_outlook_list, keywords, .. } => self.server_rules(Some((ops, drop_outlook_list)), &keywords),
-            Job::FreeBusy { people, from, to, .. } => self.free_busy(people, from, to),
-            Job::FindRooms { .. } => self.find_rooms(),
+            Job::FreeBusy { .. } | Job::FindRooms { .. } | Job::WorkTime { .. } => {}
             // Only a JMAP server keeps the addresses its mail is sent from where a mail
             // program can ask for them.
             Job::FindIdentities { .. } => {
@@ -172,7 +170,6 @@ impl Worker {
                     }
                 }
             }
-            Job::WorkTime { request, set, seen, .. } => self.work_time(request, set.as_ref(), seen.as_ref()),
             Job::FetchUrl { .. }
             | Job::FetchCalendar { .. }
             | Job::Discover { .. }
@@ -209,7 +206,6 @@ impl Worker {
             | Job::StopSearch => {}
             Job::Start { .. }
             | Job::SmtpPassword { .. }
-            | Job::DavPassword { .. }
             | Job::Remember { .. }
             | Job::Remove { .. }
             | Job::WorkOffline { .. }

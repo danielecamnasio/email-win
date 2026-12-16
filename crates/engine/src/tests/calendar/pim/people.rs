@@ -79,9 +79,8 @@ fn people_in_the_address_book() {
         .to_string();
     assert!(s.run("contact.create", &json!({"name": "Bad", "emails": ["not an address"]})).is_err());
     assert!(s.run("contact.create", &json!({})).is_err(), "a name or address is needed");
-    // Saved people are suggested before people only seen in mail.
-    let top: Vec<String> = s.suggest_contacts("mi", 2).into_iter().map(|c| c.address.email).collect();
-    assert!(top.contains(&"mira@colour.example".to_string()), "{top:?}");
+    // A card alone is not evidence of mail correspondence.
+    assert!(s.suggest_contacts("mira@colour.example", 10).is_empty());
     s.run("contact.update", &json!({"uid": uid, "phones": ["+1 555 0101"], "title": "Colourist"})).unwrap();
     let p = s.find_person(&uid).unwrap();
     assert_eq!((p.card.phones[0].value.as_str(), p.card.title.as_str(), p.card.emails.len()), ("+1 555 0101", "Colourist", 2));

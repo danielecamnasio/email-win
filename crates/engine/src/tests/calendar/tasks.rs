@@ -4,7 +4,6 @@
 use super::*;
 use sammail_model::pim::{TaskPriority, TaskStatus};
 
-mod caldav;
 mod grouping;
 
 fn day(y: i64, m: u32, d: u32) -> i64 {
@@ -298,10 +297,9 @@ fn an_exchange_accounts_tasks_go_to_its_tasks_folder() {
     let old = Task { uid: "t-old".into(), title: "Old one".into(), ..Default::default() };
     s.pim_mut(&id).tasks.push(StoredTask { task: old, ..Default::default() });
     s.take_jobs();
-    let synced = |s: &mut Session| s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { account } if *account == id));
     let uid = s.run("task.create", &json!({"title": "Book the sound stage", "account": id})).unwrap()["uid"].as_str().unwrap().to_string();
     let stored = |s: &Session, uid: &str| s.pim[&id].tasks.iter().find(|t| t.task.uid == uid).cloned();
-    assert!(stored(&s, &uid).unwrap().dirty && synced(&mut s), "made: to send");
+    assert!(stored(&s, &uid).unwrap().dirty);
 
     // Stored there, and the folder read: the server's ones in, the old one to send now.
     let mut pushed = stored(&s, &uid).unwrap();
@@ -320,13 +318,14 @@ fn an_exchange_accounts_tasks_go_to_its_tasks_folder() {
     let titles: Vec<String> = s.pim[&id].tasks.iter().map(|t| t.task.title.clone()).collect();
     assert_eq!(titles.len(), 3, "{titles:?}");
     assert!(titles.contains(&"From Outlook".to_string()) && titles.contains(&"Book the sound stage".to_string()));
-    assert!(stored(&s, "t-old").unwrap().dirty && synced(&mut s), "made before: sent now");
+    assert!(stored(&s, "t-old").unwrap().dirty);
 
     // Changed here: to send. Deleted here: deleted there.
     s.run("task.complete", &json!({"uid": "task:B2"})).unwrap();
-    assert!(stored(&s, "task:B2").unwrap().dirty && synced(&mut s));
+    assert!(stored(&s, "task:B2").unwrap().dirty);
     s.run("task.delete", &json!({"uid": "task:B2"})).unwrap();
-    assert!(s.pim[&id].deleted.iter().any(|t| t.href == "task:B2") && synced(&mut s));
+    assert!(s.pim[&id].deleted.iter().any(|t| t.href == "task:B2"));
+    assert!(s.take_jobs().is_empty());
     // One kept here alone (never sent) leaves nothing to delete there.
     s.run("task.delete", &json!({"uid": "t-old"})).unwrap();
     assert_eq!(s.pim[&id].deleted.len(), 1);

@@ -17,7 +17,6 @@ use crate::waiting::until_within;
 fn a_new_message_shows_before_its_download() {
     let st = State::new();
     let store = crate::fake::store("listed-first");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 40;
     let account = AccountConfig { smtp: no_smtp(), ..imap_account("a1", serve_tcp(&st)) };

@@ -97,9 +97,6 @@ pub enum Job {
     /// Keep the outgoing server's own password (an account whose SMTP sign-in isn't the incoming
     /// server's: `smtp_username`), in the system keychain apart from the account's password.
     SmtpPassword { account: AccountConfig, password: Secret },
-    /// Keep the password of an account's calendar and contacts server (its [`crate::DavSettings`]'s
-    /// own user name) in the keychain.
-    DavPassword { account: AccountConfig, password: Secret },
     /// A portable copy's choice for an account's sign-in (issue #260): kept in this computer's
     /// keychain too (`on`), so the next start here doesn't ask for it, or held in memory only,
     /// what this computer kept of it forgotten. Sent before the [`Job::Start`] with the password
@@ -189,9 +186,6 @@ pub enum Job {
     /// rules, which the server won't change them beside.
     /// `keywords`: each category's keyword by its name, for rules written as Sieve (issue #243).
     SetServerRules { account: String, ops: Vec<crate::organize::ServerRuleOp>, drop_outlook_list: bool, keywords: Vec<(String, String)> },
-    /// Sync the account's calendars and address books with its CalDAV / CardDAV server (changes
-    /// made here first).
-    SyncDav { account: String },
     /// Read the calendars of these people just opened (Open shared calendar, a calendar group;
     /// addresses, lower-case) on their own, not with the whole calendar pass (issue #208: they
     /// came minutes later, after it); answered by [`Event::DavSynced`] with only theirs.
@@ -388,9 +382,18 @@ pub enum PgpSignature {
 }
 
 impl Job {
+    /// Calendar requests excluded from the mail queue. Directory searches and
+    /// distribution list expansion are needed by the recipient picker.
+    pub fn requires_calendar(&self) -> bool {
+        matches!(
+            self,
+            Self::ReadShared { .. } | Self::FetchCalendar { .. } | Self::FreeBusy { .. } | Self::WorkTime { .. } | Self::FindRooms { .. }
+        )
+    }
+
     pub fn account(&self) -> &str {
         match self {
-            Job::Start { account, .. } | Job::SmtpPassword { account, .. } | Job::DavPassword { account, .. } | Job::Remember { account, .. } => {
+            Job::Start { account, .. } | Job::SmtpPassword { account, .. } | Job::Remember { account, .. } => {
                 &account.id
             }
             Job::FetchBody { key } => &key.account,
@@ -410,7 +413,6 @@ impl Job {
             | Job::WorkTime { account, .. }
             | Job::GetServerRules { account }
             | Job::SetServerRules { account, .. }
-            | Job::SyncDav { account }
             | Job::ReadShared { account, .. }
             | Job::SearchDirectory { account, .. }
             | Job::FetchPhoto { account, .. }
@@ -476,4 +478,18 @@ pub struct DirectoryPerson {
     pub title: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub department: String,
+}
+
+#[cfg(test)]
+mod mail_queue_tests {
+    use super::Job;
+
+    #[test]
+    fn mail_keeps_recipient_lookup_but_excludes_scheduling() {
+        let account = String::from("a");
+        assert!(!Job::SyncAll { account: account.clone() }.requires_calendar());
+        assert!(!Job::SearchDirectory { account: account.clone(), query: "Ana".into() }.requires_calendar());
+        assert!(!Job::ExpandGroups { account: account.clone(), addresses: vec![] }.requires_calendar());
+        assert!(Job::FindRooms { account }.requires_calendar());
+    }
 }
