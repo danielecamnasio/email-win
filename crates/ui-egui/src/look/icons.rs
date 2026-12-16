@@ -145,11 +145,13 @@ impl Pen<'_> {
     }
     fn line(&self, pts: &[(f32, f32)]) {
         let v: Vec<Pos2> = pts.iter().map(|&(x, y)| self.pt(x, y)).collect();
-        self.p.add(egui::Shape::line(v, self.s));
+        self.p.add(egui::Shape::line(v.clone(), self.s));
+        for p in v { self.p.circle_filled(p, self.s.width / 2.0, self.s.color); }
     }
     fn closed(&self, pts: &[(f32, f32)]) {
         let v: Vec<Pos2> = pts.iter().map(|&(x, y)| self.pt(x, y)).collect();
-        self.p.add(egui::Shape::closed_line(v, self.s));
+        self.p.add(egui::Shape::closed_line(v.clone(), self.s));
+        for p in v { self.p.circle_filled(p, self.s.width / 2.0, self.s.color); }
     }
     fn filled(&self, pts: &[(f32, f32)], c: Color32) {
         let v: Vec<Pos2> = pts.iter().map(|&(x, y)| self.pt(x, y)).collect();
@@ -284,12 +286,17 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(9.5, 4.0), (9.5, 10.5)]);
         }
         Icon::Gear => {
-            pen.circle(8.0, 8.0, 2.4);
-            for i in 0..8 {
-                let a = i as f32 * PI / 4.0;
-                pen.line(&[(8.0 + 4.3 * a.cos(), 8.0 + 4.3 * a.sin()), (8.0 + 6.2 * a.cos(), 8.0 + 6.2 * a.sin())]);
+            // Rounded six-tooth outline with a circular centre, on the shared icon grid.
+            let mut outline = Vec::new();
+            for i in 0..6 {
+                let a = i as f32 * PI / 3.0 - PI / 2.0;
+                for (offset, radius) in [(-0.49, 5.2), (-0.29, 5.2), (-0.20, 6.6), (0.20, 6.6), (0.29, 5.2), (0.49, 5.2)] {
+                    let angle = a + offset;
+                    outline.push((8.0 + radius * angle.cos(), 8.0 + radius * angle.sin()));
+                }
             }
-            pen.circle(8.0, 8.0, 4.4);
+            pen.closed(&outline);
+            pen.circle(8.0, 8.0, 2.45);
         }
         Icon::Sun => {
             pen.circle(8.0, 8.0, 3.2);

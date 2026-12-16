@@ -7,7 +7,7 @@ use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke,
 mod dark_mail;
 
 /// SamMail's One UI-inspired blue accent.
-pub const APP_COLOR: Color32 = Color32::from_rgb(0x25, 0x64, 0xD9);
+pub const APP_COLOR: Color32 = Color32::from_gray(0x20);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tokens {
@@ -60,24 +60,24 @@ impl Tokens {
     pub fn light() -> Tokens {
         Tokens {
             dark: false,
-            bg: Color32::from_rgb(0xF4, 0xF4, 0xF8),
+            bg: Color32::WHITE,
             surface: Color32::WHITE,
-            chrome: Color32::from_rgb(0xF4, 0xF4, 0xF8),
-            border: Color32::from_rgb(0xD5, 0xD9, 0xDF),
-            text: Color32::from_rgb(0x1F, 0x23, 0x28),
-            dim: Color32::from_rgb(0x5B, 0x63, 0x6E),
-            faint: Color32::from_rgb(0x84, 0x8B, 0x95),
+            chrome: Color32::WHITE,
+            border: Color32::from_gray(0xDC),
+            text: Color32::from_gray(0x18),
+            dim: Color32::from_gray(0x59),
+            faint: Color32::from_gray(0x76),
             accent: APP_COLOR,
             on_accent: Color32::WHITE,
-            accent_soft: Color32::from_rgb(0xE2, 0xEB, 0xFC),
-            hover: Color32::from_rgb(0xE9, 0xE9, 0xEF),
-            hover_row: Color32::from_rgb(0xEC, 0xF2, 0xFF),
+            accent_soft: Color32::from_gray(0xE5),
+            hover: Color32::from_gray(0xED),
+            hover_row: Color32::from_gray(0xF1),
             danger: Color32::from_rgb(0xC4, 0x2B, 0x1C),
             flag: Color32::from_rgb(0xC5, 0x3B, 0x2F),
             ok: Color32::from_rgb(0x1E, 0x8E, 0x3E),
             warn: Color32::from_rgb(0xB2, 0x6B, 0x00),
-            bar: Color32::from_rgb(0xF4, 0xF4, 0xF8),
-            on_bar: Color32::from_rgb(0x20, 0x22, 0x28),
+            bar: Color32::WHITE,
+            on_bar: Color32::from_gray(0x18),
         }
     }
 
@@ -86,24 +86,24 @@ impl Tokens {
             dark: true,
             // Panes, chrome and the lines between them told apart (issue #8): the panes a step
             // lighter than the folder pane and ribbon, the borders plain to see.
-            bg: Color32::from_rgb(0x12, 0x13, 0x16),
-            surface: Color32::from_rgb(0x25, 0x28, 0x2C),
-            chrome: Color32::from_rgb(0x19, 0x1A, 0x1D),
-            border: Color32::from_rgb(0x4A, 0x4F, 0x57),
-            text: Color32::from_rgb(0xE8, 0xEA, 0xED),
-            dim: Color32::from_rgb(0xA9, 0xAF, 0xB7),
-            faint: Color32::from_rgb(0x7C, 0x83, 0x8C),
-            accent: Color32::from_rgb(0x8B, 0xB4, 0xFF),
-            on_accent: Color32::from_rgb(0x0B, 0x1E, 0x21),
-            accent_soft: Color32::from_rgb(0x28, 0x3D, 0x60),
-            hover: Color32::from_rgb(0x36, 0x3A, 0x41),
-            hover_row: Color32::from_rgb(0x29, 0x34, 0x49),
+            bg: Color32::BLACK,
+            surface: Color32::from_gray(0x17),
+            chrome: Color32::BLACK,
+            border: Color32::from_gray(0x40),
+            text: Color32::from_gray(0xF3),
+            dim: Color32::from_gray(0xB6),
+            faint: Color32::from_gray(0x90),
+            accent: Color32::WHITE,
+            on_accent: Color32::BLACK,
+            accent_soft: Color32::from_gray(0x35),
+            hover: Color32::from_gray(0x2D),
+            hover_row: Color32::from_gray(0x25),
             danger: Color32::from_rgb(0xF0, 0x6A, 0x5C),
             flag: Color32::from_rgb(0xF0, 0x6A, 0x5C),
             ok: Color32::from_rgb(0x5C, 0xC9, 0x7B),
             warn: Color32::from_rgb(0xE8, 0xA8, 0x3C),
             // The light accent with white on it read 2.3:1 (issue #8): a deep teal instead.
-            bar: Color32::from_rgb(0x20, 0x21, 0x25),
+            bar: Color32::BLACK,
             on_bar: Color32::WHITE,
         }
     }

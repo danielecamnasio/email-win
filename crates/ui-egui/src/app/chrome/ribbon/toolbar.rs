@@ -20,7 +20,12 @@ pub(super) fn row(
     mut draw: impl FnMut(&mut Ui, &ToolbarItem, &mut Vec<Action>),
     acts: &mut Vec<Action>,
 ) {
-    let items: Vec<ToolbarItem> = toolbar_shown(module, s.prefs.toolbars.get(toolbar_code(module))).into_iter().filter(|i| shows(i)).collect();
+    let mut items: Vec<ToolbarItem> = toolbar_shown(module, s.prefs.toolbars.get(toolbar_code(module))).into_iter().filter(|i| shows(i)).collect();
+    // Keep commands of the same kind together, retaining their relative order within each group.
+    if module == Module::Mail {
+        let groups = ["New", "Delete", "Move", "Respond", "Tags", "Find", "Send & Receive"];
+        items.sort_by_key(|item| groups.iter().position(|g| *g == item.group).unwrap_or(groups.len()));
+    }
     // Nothing on it: the way to put something there, in its place.
     if items.is_empty() {
         if widgets::tool_button(ui, Icon::Plus, "Customize toolbar…", t, true).clicked() {

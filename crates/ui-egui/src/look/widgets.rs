@@ -648,11 +648,8 @@ pub fn switch(ui: &mut Ui, t: &Tokens, on: &mut bool, label: &str) -> Response {
 }
 
 pub fn group_sep(ui: &mut Ui, t: &Tokens) {
-    ui.add_space(4.0);
-    let h = if classic(ui) { CLASSIC_BUTTON_H + CLASSIC_CAPTION_H } else { 26.0 };
-    let (r, _) = ui.allocate_exact_size(vec2(1.0, h), Sense::hover());
-    ui.painter().rect_filled(r, 0.0, t.border);
-    ui.add_space(4.0);
+    let _ = t;
+    ui.add_space(12.0);
     start_group(ui);
 }
 

@@ -46,15 +46,9 @@ impl MailApp {
                 super::caption::mark(ui, &t);
             }
             let t = self.ui.tokens;
-            ui.label(egui::RichText::new("SamMail").font(theme::semibold(crate::sizes::SUBTITLE)).color(t.on_bar));
+            ui.label(egui::RichText::new("E-mail").font(theme::semibold(crate::sizes::SUBTITLE)).color(t.on_bar));
             ui.add_space(6.0);
-            let tip = if self.ui.one_ui_tools_open { "Hide toolbar" } else { "Show toolbar" };
-            if widgets::bar_icon_button(ui, Icon::Layout, tip, &t).clicked() {
-                self.ui.one_ui_tools_open = !self.ui.one_ui_tools_open;
-            }
-            if self.ui.one_ui_tools_open || self.ui.keytips.prefix().is_some() {
-                self.ribbon_tabs(ui, acts);
-            }
+            self.ribbon_tabs(ui, acts);
             controls.push(ui.min_rect());
             ui.spacing_mut().item_spacing.x = 4.0;
             // The room between the tabs and the controls at the end.
@@ -90,11 +84,11 @@ impl MailApp {
     fn top_search(&mut self, ui: &mut Ui, search_w: f32, acts: &mut Vec<Action>) -> egui::Rect {
         let t = self.ui.tokens;
         // On a plain bar the box needs its own edge to stand out.
-        let edge = if t.bar == t.chrome { egui::Stroke::new(1.0, t.border) } else { egui::Stroke::NONE };
+        let edge = egui::Stroke::NONE;
         let frame = egui::Frame::new()
-            .fill(if t.dark { t.surface } else { Color32::WHITE })
+            .fill(if t.dark { Color32::from_gray(0x27) } else { Color32::from_gray(0xEF) })
             .stroke(edge)
-            .corner_radius(crate::sizes::SURFACE_RADIUS)
+            .corner_radius(100)
             .inner_margin(Margin::symmetric(12, 3));
         frame
             .show(ui, |ui| {

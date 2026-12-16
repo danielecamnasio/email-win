@@ -138,7 +138,7 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: SamMail-OneUI-shell-Windows-x64-portable-${{ github.run_number }}
+          name: E-mail-OneUI-Windows-x64-portable-${{ github.run_number }}
           path: dist/portable/
           if-no-files-found: error
 

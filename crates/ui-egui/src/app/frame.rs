@@ -2,7 +2,7 @@
 
 use crate::*;
 
-use super::ribbon::{RIBBON_H, RIBBON_H_CLASSIC, module_switch, module_switch_vertical};
+use super::ribbon::{RIBBON_H, module_switch, module_switch_vertical};
 
 mod guard;
 mod reminding;
@@ -372,7 +372,7 @@ impl MailApp {
             ctx.set_zoom_factor(zoom);
         }
         // The theme: light or dark, with the accent colour and top bar chosen (issue #8).
-        let want = Tokens::themed(dark, sammail_engine::accent_rgb(&self.session.prefs.accent), self.session.prefs.plain_top_bar);
+        let want = Tokens::themed(dark, None, true);
         if want != self.ui.tokens || ctx.global_style().visuals.panel_fill != self.ui.tokens.surface {
             self.ui.tokens = want;
             theme::apply(&ctx, &self.ui.tokens);
@@ -397,7 +397,7 @@ impl MailApp {
         // The File page has the window to itself, under the window's own title bar (as Outlook's).
         if self.ui.backstage.is_none() {
             let height = if self.ui.bar_two_rows { TOP_BAR_H + super::bars::BAR_ROW_H + 6.0 } else { TOP_BAR_H };
-            let bar = egui::Panel::top("topbar")
+            let bar = egui::Panel::top("topbar").show_separator_line(false)
                 .exact_size(height)
                 .frame(egui::Frame::new().fill(t.bar).inner_margin(Margin::symmetric(TOP_BAR_MARGIN.0, TOP_BAR_MARGIN.1)))
                 .show(ui, |ui| {
@@ -411,7 +411,7 @@ impl MailApp {
                 self.ui.ribbon_peek = false;
             }
             if self.ribbon_shown() {
-                egui::Panel::top("ribbon")
+                egui::Panel::top("ribbon").show_separator_line(false)
                     .frame(
                         // No frame of its own: the panel's line under it is its one edge (with
                         // the frame's, it had four within 47 points).
@@ -421,8 +421,8 @@ impl MailApp {
                         // Too wide for the window: its last buttons lose their labels, as few as it
                         // takes (worked out from this frame for the next).
                         // One height on every tab: switching tabs doesn't nudge the window below.
-                        let classic = self.session.prefs.classic_ribbon;
-                        ui.set_min_height(if classic { RIBBON_H_CLASSIC } else { RIBBON_H });
+                        let classic = false;
+                        ui.set_min_height(RIBBON_H);
                         let id = widgets::ribbon_fit_id();
                         let start = widgets::RibbonFit {
                             active: true,
