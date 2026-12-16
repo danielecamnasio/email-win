@@ -137,7 +137,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
     let was = current_row(&ctx).filter(|id| ctx.memory(|m| m.focused()) == Some(*id));
     ctx.data_mut(|d| d.remove::<egui::Id>(egui::Id::unique(CURRENT_ROW)));
     egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 1.0;
+        ui.spacing_mut().item_spacing.y = 3.0;
         rows::set_density(ui, s.prefs.folder_density);
         let top = ui.cursor().min.y;
         ui.data_mut(|d| {
