@@ -25,6 +25,7 @@ pub(super) fn row(
     if module == Module::Mail {
         let groups = ["New", "Delete", "Move", "Respond", "Tags", "Find", "Send & Receive"];
         items.sort_by_key(|item| groups.iter().position(|g| *g == item.group).unwrap_or(groups.len()));
+        items.retain(|item| item.id != "mail.sync");
     }
     // Nothing on it: the way to put something there, in its place.
     if items.is_empty() {
@@ -39,6 +40,15 @@ pub(super) fn row(
         for group in items.chunk_by(|a, b| a.group == b.group) {
             if group[0].group == "New" {
                 for item in group { draw(ui, item, acts); }
+            } else if matches!(group[0].group, "Tags" | "Find" | "Send & Receive") {
+                let label = group[0].group;
+                let icon = match label { "Tags" => Icon::Tag, "Find" => Icon::Search, _ => Icon::Sync };
+                let menu = widgets::menu_tool_button(ui, icon, label, t, true);
+                crate::menus::drop_down(&menu).show(|ui| {
+                    for item in group {
+                        ui.horizontal(|ui| draw(ui, item, acts));
+                    }
+                });
             } else {
                 egui::Frame::new()
                     .corner_radius(16)

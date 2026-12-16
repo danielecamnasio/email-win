@@ -190,16 +190,16 @@ fn along_the_text(icon: Icon) -> bool {
 
 /// Paint `icon` into `rect` (square works best) in `color`.
 pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
-    let w = (rect.width() / 16.0 * 1.55).clamp(1.0, 2.6);
+    let w = (rect.width() / 16.0 * 1.4).clamp(1.0, 2.4);
     let flip = along_the_text(icon) && crate::i18n::current().rtl();
     let pen = Pen { p, r: rect, s: Stroke::new(w, color), flip };
     use std::f32::consts::PI;
     match icon {
         Icon::NewMail => {
-            pen.line(&[(9.0, 4.0), (2.0, 4.0), (2.0, 13.0), (14.0, 13.0), (14.0, 9.0)]);
-            pen.line(&[(2.0, 4.5), (8.0, 9.0), (10.0, 7.5)]);
-            pen.line(&[(13.0, 1.5), (13.0, 6.5)]);
-            pen.line(&[(10.5, 4.0), (15.5, 4.0)]);
+            // Original One UI-inspired compose symbol: envelope and pencil.
+            pen.line(&[(9.0, 3.5), (3.0, 3.5), (2.0, 4.5), (2.0, 12.5), (3.0, 13.5), (13.0, 13.5), (14.0, 12.5), (14.0, 9.5)]);
+            pen.line(&[(2.4, 4.7), (7.5, 8.7)]);
+            pen.closed(&[(8.7, 9.1), (9.5, 6.2), (13.2, 2.5), (15.0, 4.3), (11.3, 8.0)]);
         }
         Icon::Unread => {
             pen.rect(2.0, 4.0, 14.0, 13.0);
@@ -213,8 +213,8 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(2.5, 4.0), (13.5, 4.0)]);
             pen.line(&[(6.0, 4.0), (6.5, 2.0), (9.5, 2.0), (10.0, 4.0)]);
             pen.closed(&[(3.8, 4.0), (4.8, 14.0), (11.2, 14.0), (12.2, 4.0)]);
-            pen.line(&[(6.8, 6.5), (7.0, 11.5)]);
-            pen.line(&[(9.2, 6.5), (9.0, 11.5)]);
+            pen.line(&[(6.5, 6.5), (6.7, 11.5)]);
+            pen.line(&[(9.5, 6.5), (9.3, 11.5)]);
         }
         Icon::Archive => {
             pen.rect(1.5, 2.5, 14.5, 5.5);

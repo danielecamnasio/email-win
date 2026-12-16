@@ -132,17 +132,19 @@ impl MailApp {
         // keeps its own place (one shared place opened View scrolled as far as Home was, which
         // gridcraft's ribbon found).
         // Right to left it starts scrolled to the right, where the row starts.
-        let rtl = i18n::current().rtl();
         // Its bar's line over the buttons' lower edge, as before: room for it made the ribbon taller
         // in a narrow window than in a wide one.
         ui.spacing_mut().scroll.floating_allocated_width = 0.0;
         ui.horizontal(|ui| {
             // Keep synchronization and the overflow accessible outside the scrolling commands.
             let sync_width = if ui.available_width() >= 900.0 { 144.0 } else { 34.0 };
-            let tools_width = (ui.available_width() - sync_width - 52.0).max(80.0);
+            let tools_width = (ui.available_width() - sync_width - 120.0).max(80.0);
+            let offset_id = egui::Id::unique(("one-ui-toolbar-offset", ust.tab));
+            let mut offset = ui.ctx().data(|d| d.get_temp::<f32>(offset_id)).unwrap_or(0.0);
+            let mut max_offset = 0.0;
             ui.allocate_ui_with_layout(vec2(tools_width, 34.0), Layout::top_down(Align::Min), |ui| {
                 ui.set_max_width(tools_width);
-                egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).stick_to_right(rtl).show(ui, |ui| {
+                let scrolled = egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).horizontal_scroll_offset(offset).show(ui, |ui| {
                     widgets::scrolled_row(ui, |ui| {
                         ui.spacing_mut().item_spacing.x = 3.0;
                         widgets::start_group(ui);
@@ -154,6 +156,8 @@ impl MailApp {
                         }
                     });
                 });
+                max_offset = (scrolled.content_size.x - scrolled.inner_rect.width()).max(0.0);
+                offset = scrolled.state.clamped_offset().x.clamp(0.0, max_offset);
             });
             let can_sync = s.registry().get("mail.sync").is_some_and(|c| (c.enabled)(s).is_none()) && s.command_locked("mail.sync").is_none();
             let sync_label = if sync_width > 34.0 { tl!("Send / Receive") } else { "" };
@@ -172,6 +176,18 @@ impl MailApp {
             if sync.on_hover_text(tl!("Send / Receive all folders (F9)")).clicked() && can_sync {
                 acts.push(Action::Run("mail.sync", json!({})));
             }
+            for (icon, direction, label) in [(Icon::ChevronLeft, -1.0, "Previous"), (Icon::ChevronRight, 1.0, "Next")] {
+                let enabled = if direction < 0.0 { offset > 0.5 } else { offset < max_offset - 0.5 };
+                let (rect, response) = ui.allocate_exact_size(vec2(24.0, 32.0), if enabled { Sense::click() } else { Sense::hover() });
+                widgets::named(ui, &response, tl!(label), enabled, None);
+                if enabled && response.hovered() { ui.painter().rect_filled(rect, 12, t.hover); }
+                icons::paint(ui.painter(), icons::centered(rect, 16.0), icon, if enabled { t.text } else { t.faint });
+                if enabled && response.on_hover_text(tl!(label)).clicked() {
+                    offset = (offset + direction * (tools_width - 60.0).max(80.0)).clamp(0.0, max_offset);
+                    ui.ctx().request_repaint();
+                }
+            }
+            ui.ctx().data_mut(|d| d.insert_temp(offset_id, offset));
             let more = ui.add(egui::Button::new("⋯").min_size(vec2(32.0, 30.0)).frame_when_inactive(false)).on_hover_text(tl!("More"));
             crate::menus::drop_down(&more).show(|ui| {
                 ui.menu_button(tl!("File"), |ui| {
