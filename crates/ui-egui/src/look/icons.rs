@@ -156,7 +156,9 @@ impl Pen<'_> {
         self.p.add(egui::Shape::convex_polygon(v, c, Stroke::NONE));
     }
     fn rect(&self, x0: f32, y0: f32, x1: f32, y1: f32) {
-        self.closed(&[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]);
+        let bounds = Rect::from_two_pos(self.pt(x0, y0), self.pt(x1, y1));
+        let radius = (self.r.width() / 16.0 * 1.6).min(bounds.width().min(bounds.height()) / 2.0);
+        self.p.rect_stroke(bounds, radius, self.s, egui::StrokeKind::Middle);
     }
     fn circle(&self, x: f32, y: f32, rad: f32) {
         self.p.circle_stroke(self.pt(x, y), rad / 16.0 * self.r.width(), self.s);
@@ -186,7 +188,7 @@ fn along_the_text(icon: Icon) -> bool {
 
 /// Paint `icon` into `rect` (square works best) in `color`.
 pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
-    let w = (rect.width() / 16.0 * 1.35).clamp(1.0, 2.6);
+    let w = (rect.width() / 16.0 * 1.55).clamp(1.0, 2.6);
     let flip = along_the_text(icon) && crate::i18n::current().rtl();
     let pen = Pen { p, r: rect, s: Stroke::new(w, color), flip };
     use std::f32::consts::PI;
