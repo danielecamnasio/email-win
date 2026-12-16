@@ -86,7 +86,7 @@ impl MailApp {
             .fill(if t.dark { t.surface } else { Color32::WHITE })
             .stroke(edge)
             .corner_radius(crate::sizes::SURFACE_RADIUS)
-            .inner_margin(Margin::symmetric(8, 3));
+            .inner_margin(Margin::symmetric(12, 3));
         frame
             .show(ui, |ui| {
                 // Keep the search icon and field on the language's reading edge.
