@@ -535,7 +535,13 @@ impl MailApp {
                 .size_range(170.0..=most_nav)
                 // The folders close to the edge, as their rows are; the other modules' side panes
                 // (a month, the calendars, people) 12 points in (6, against the panes' 14).
-                .frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(if module == Module::Mail { 14 } else { 12 }, 12)));
+                .frame(if module == Module::Mail {
+                    egui::Frame::new().fill(t.surface).corner_radius(crate::sizes::SURFACE_RADIUS)
+                        .outer_margin(Margin { left: 4, right: 4, top: 4, bottom: 0 })
+                        .inner_margin(Margin::symmetric(10, 12))
+                } else {
+                    egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(12, 12))
+                });
             let nav = egui::Panel::show_switched(ui, &mut expanded, strip, full, |ui, wide| {
                 if !wide {
                     ui.vertical_centered(|ui| {

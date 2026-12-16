@@ -200,6 +200,16 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
         }
         for (at, sec) in sections.iter().enumerate() {
             let Some(a) = s.account(&sec.account) else { continue };
+            if at > 0 {
+                ui.add_space(5.0);
+                let (rule, _) = ui.allocate_exact_size(vec2(ui.available_width(), 2.0), Sense::hover());
+                let mut x = rule.left() + 8.0;
+                while x < rule.right() - 8.0 {
+                    ui.painter().circle_filled(egui::pos2(x, rule.center().y), 0.9, t.border);
+                    x += 5.0;
+                }
+                ui.add_space(5.0);
+            }
             if let Some(top) = sec.mailbox.as_ref().and_then(|p| a.folders.iter().find(|f| &f.path == p)) {
                 shared_section(s, t, ui, acts, a, top, &sections, at);
                 continue;

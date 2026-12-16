@@ -86,9 +86,9 @@ impl Tokens {
             dark: true,
             // Panes, chrome and the lines between them told apart (issue #8): the panes a step
             // lighter than the folder pane and ribbon, the borders plain to see.
-            bg: Color32::from_gray(0x12),
+            bg: Color32::BLACK,
             surface: Color32::from_gray(0x17),
-            chrome: Color32::from_gray(0x12),
+            chrome: Color32::BLACK,
             border: Color32::from_gray(0x40),
             text: Color32::from_gray(0xF3),
             dim: Color32::from_gray(0xB6),
@@ -103,7 +103,7 @@ impl Tokens {
             ok: Color32::from_rgb(0x5C, 0xC9, 0x7B),
             warn: Color32::from_rgb(0xE8, 0xA8, 0x3C),
             // The light accent with white on it read 2.3:1 (issue #8): a deep teal instead.
-            bar: Color32::from_gray(0x12),
+            bar: Color32::BLACK,
             on_bar: Color32::WHITE,
         }
     }

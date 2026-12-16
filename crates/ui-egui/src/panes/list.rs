@@ -530,6 +530,21 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
                 Row::Message { index, count, unread } => {
                     let Some(m) = s.list.get(*index) else { continue };
                     let r = Rect::from_min_size(origin + vec2(0.0, top), vec2(width, mh));
+                    // A continuous rounded card for each visible date/group, even when
+                    // the top of the group has scrolled out of view.
+                    if s.prefs.groups && !s.prefs.single_line {
+                        let first_in_group = i == 0 || !matches!(rows.get(i - 1), Some(Row::Message { .. }));
+                        let last_in_group = !matches!(rows.get(i + 1), Some(Row::Message { .. }));
+                        let radius = egui::CornerRadius {
+                            nw: if first_in_group { 16 } else { 0 },
+                            ne: if first_in_group { 16 } else { 0 },
+                            sw: if last_in_group { 16 } else { 0 },
+                            se: if last_in_group { 16 } else { 0 },
+                        };
+                        let card = r.shrink2(vec2(5.0, 0.0));
+                        let fill = if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xF5) };
+                        ui.painter().rect_filled(card, radius, fill);
+                    }
                     let drafting = drafted.marks(m);
                     let of = RowOf {
                         m,

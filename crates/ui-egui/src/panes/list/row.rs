@@ -190,7 +190,8 @@ impl MessageRow<'_> {
         if self.unread {
             p.circle_filled(mr.pos(r.min + vec2(10.0, 15.0)), 3.0, t.accent);
         }
-        let rule = [mr.pos(r.left_bottom() + vec2(14.0, 0.0)), mr.pos(r.right_bottom() - vec2(8.0, 0.0))];
+        // A quiet internal divider, inset from the rounded card's edges.
+        let rule = [mr.pos(r.left_bottom() + vec2(18.0, -0.5)), mr.pos(r.right_bottom() - vec2(18.0, 0.5))];
         p.line_segment(rule, egui::Stroke::new(1.0, t.border.gamma_multiply(0.3)));
     }
 
