@@ -148,9 +148,14 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 d.remove::<f32>(corner_top());
             }
         });
-        // Hidden altogether (View › Favorites), or collapsed to its heading.
-        let favorites_open = s.prefs.show_favorites && !s.prefs.collapsed.contains("favorites");
-        if s.prefs.show_favorites {
+        // Do not reserve a heading or space for an empty Favorites section.
+        // Unified inbox/sent rows are favorites too, when multiple mailboxes exist.
+        let favorites = s.favorites();
+        let has_favorites = favorites.iter().any(|fav| s.folder(&fav.account, &fav.folder).is_some())
+            || (several_mailboxes(s) && (s.prefs.all_inboxes || s.prefs.all_sent));
+        let favorites_visible = s.prefs.show_favorites && has_favorites;
+        let favorites_open = favorites_visible && !s.prefs.collapsed.contains("favorites");
+        if favorites_visible {
             let heading = section_header(ui, t, "Favorites", favorites_open);
             if heading.clicked() {
                 acts.push(Action::Run("view.collapse", json!({"key": "favorites"})));
@@ -159,7 +164,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 all_accounts(s, t, ui, acts, &heading, favorites_open);
             }
         }
-        for fav in s.favorites().into_iter().filter(|_| favorites_open) {
+        for fav in favorites.into_iter().filter(|_| favorites_open) {
             if let Some(f) = s.folder(&fav.account, &fav.folder) {
                 folder_row(s, t, ui, acts, f, 0, true, None);
             }
