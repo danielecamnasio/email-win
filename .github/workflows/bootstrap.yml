@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ui]
-    paths: ['.github/workflows/bootstrap.yml']
+    paths: ['.github/workflows/bootstrap.yml', 'crates/ui-egui/**']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,8 @@ jobs:
           shared-key: sammail-startup-tests
       - name: Test constructors, preferences and offline archives
         run: cargo +stable test -p sammail-engine --test mail_startup
+      - name: Provider badge domain tests
+        run: cargo +stable test -p sammail-ui-egui --lib look::providers::tests::recognized_domains_only
       - name: Mail engine regression tests
         shell: pwsh
         run: |
