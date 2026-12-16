@@ -130,7 +130,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
         // It scrolls in a short window: Options' parts under it took the rest past the
         // window's bottom, out of reach (About, Exit and the last parts, at the smallest).
         egui::ScrollArea::vertical().id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.spacing_mut().item_spacing.y = 4.0;
             let r = rail_item(ui, &t, Icon::Back, "Back", false);
             if r.clicked() {
                 close = true;
@@ -321,7 +321,7 @@ fn card(ui: &mut Ui, t: &Tokens, title: &str, about: Option<&str>, body: impl Fn
         // A surface's corners, as every dialog's and menu's (10, it was); its title the type
         // ramp's subtitle, which stands over its rows' names (15 points against their 14).
         .corner_radius(crate::sizes::SURFACE_RADIUS)
-        .inner_margin(Margin { left: 20, right: 20, top: 16, bottom: 10 })
+        .inner_margin(Margin { left: 24, right: 24, top: 20, bottom: 14 })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new(title).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text));
@@ -368,7 +368,7 @@ fn setting_row_at(
     let full = ui.available_width();
     let gap = 24.0;
     let text = |ui: &mut Ui, label: RichText, about: Option<egui::WidgetText>| {
-        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.spacing_mut().item_spacing.y = 4.0;
         match about {
             Some(about) => {
                 ui.add(egui::Label::new(label).wrap());
