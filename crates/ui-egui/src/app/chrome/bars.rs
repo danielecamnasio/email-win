@@ -140,7 +140,11 @@ impl MailApp {
         let can_sync = self.session.registry().get("mail.sync").is_some_and(|c| (c.enabled)(&self.session).is_none());
         let can_undo = !self.session.undo.is_empty();
         ui.with_layout(bidi::row_from_end(Align::Center), |ui| {
-            if widgets::bar_icon_button(ui, Icon::Gear, "Accounts and settings", &t).clicked() {
+            let (gear_rect, gear) = ui.allocate_exact_size(vec2(34.0, BAR_ROW_H), Sense::click());
+            widgets::named(ui, &gear, tl!("Accounts and settings"), true, None);
+            if gear.hovered() { ui.painter().rect_filled(gear_rect.shrink(2.0), 12, widgets::bar_wash(&t)); }
+            icons::paint(ui.painter(), icons::centered(gear_rect, 20.0), Icon::Gear, t.on_bar);
+            if gear.on_hover_text(tl!("Accounts and settings")).clicked() {
                 acts.push(Action::Backstage(backstage::Page::Info));
             }
             // Quick access, as Outlook's title bar: Send / Receive all folders, and Undo the

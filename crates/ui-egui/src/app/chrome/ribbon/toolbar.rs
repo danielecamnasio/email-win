@@ -33,6 +33,28 @@ pub(super) fn row(
         }
         return;
     }
+    // One UI: related actions share an outlined, rounded container rather than a divider.
+    // Keep New mail as its own filled pill.
+    if module == Module::Mail {
+        for group in items.chunk_by(|a, b| a.group == b.group) {
+            if group[0].group == "New" {
+                for item in group { draw(ui, item, acts); }
+            } else {
+                egui::Frame::new()
+                    .corner_radius(16)
+                    .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
+                    .inner_margin(egui::Margin::symmetric(4, 1))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            for item in group { draw(ui, item, acts); }
+                        });
+                    });
+            }
+            ui.add_space(3.0);
+        }
+        return;
+    }
     for (n, item) in items.iter().enumerate() {
         if let Some(before) = n.checked_sub(1).and_then(|b| items.get(b))
             && before.group != item.group

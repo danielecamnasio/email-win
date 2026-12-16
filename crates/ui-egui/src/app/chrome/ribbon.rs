@@ -155,10 +155,24 @@ impl MailApp {
             });
             let more = ui.add(egui::Button::new("⋯").min_size(vec2(32.0, 30.0)).frame_when_inactive(false)).on_hover_text(tl!("More"));
             crate::menus::drop_down(&more).show(|ui| {
-                if ui.button(tl!("File")).clicked() {
-                    acts.push(Action::Backstage(backstage::Page::Info));
-                    ui.close();
-                }
+                ui.menu_button(tl!("File"), |ui| {
+                    if ui.button(tl!("Open & Export")).clicked() {
+                        acts.push(Action::Backstage(backstage::Page::Open));
+                        ui.close();
+                    }
+                    let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
+                    let attachments = message.is_some_and(|p| !p.attachments.is_empty());
+                    for (label, enabled, action) in [
+                        ("Save as", message.is_some(), Action::SaveMessage),
+                        ("Save attachments", attachments, Action::SaveAll),
+                        ("Print", message.is_some(), Action::Print),
+                    ] {
+                        if ui.add_enabled(enabled, egui::Button::new(tl!(label))).clicked() {
+                            acts.push(action);
+                            ui.close();
+                        }
+                    }
+                });
                 for (tab, label) in [(RibbonTab::Home, "Home"), (RibbonTab::SendReceive, "Send / Receive"), (RibbonTab::View, "View"), (RibbonTab::Search, "Search")] {
                     if ui.selectable_label(ust.tab == tab, tl!(label)).clicked() {
                         ust.tab = tab;
