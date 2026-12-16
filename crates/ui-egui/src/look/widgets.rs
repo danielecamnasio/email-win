@@ -487,16 +487,17 @@ fn accent_button_drawn(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled
         named(ui, &resp, label, enabled, None);
         return resp;
     }
-    let font = theme::semibold(crate::sizes::BODY);
+    // Match the regular UI typeface rather than the heavier emphasis face.
+    let font = theme::regular(crate::sizes::BODY);
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, t.on_accent);
-    let size = vec2(galley.size().x + 40.0, 30.0);
+    let size = vec2(galley.size().x + 46.0, 32.0);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     named(ui, &resp, label, enabled, None);
     ui.painter().rect_filled(rect, (rect.height() / 2.0).min(24.0), accent_fill(t, enabled, resp.hovered()));
     let m = crate::bidi::Mirror::new(rect);
-    let ir = m.rect(egui::Rect::from_min_size(rect.min + vec2(10.0, 7.0), vec2(16.0, 16.0)));
+    let ir = m.rect(egui::Rect::from_min_size(rect.min + vec2(12.0, 8.0), vec2(16.0, 16.0)));
     icons::paint(ui.painter(), ir, icon, t.on_accent);
-    let at = egui::pos2(m.start(rect.min.x + 32.0, galley.size().x), rect.min.y + (30.0 - galley.size().y) / 2.0);
+    let at = egui::pos2(m.start(rect.min.x + 34.0, galley.size().x), rect.center().y - galley.size().y / 2.0);
     ui.painter().galley_with_override_text_color(at, galley, t.on_accent);
     resp
 }

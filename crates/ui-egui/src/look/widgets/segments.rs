@@ -26,14 +26,20 @@ fn segments(ui: &mut Ui, t: &Tokens, id: &str, options: &[&str], whole: &[&str],
     let font = theme::regular(crate::sizes::BODY);
     let labels: Vec<String> = options.iter().map(|o| o.to_string()).collect();
     let widths: Vec<f32> = labels.iter().map(|l| ui.painter().layout_no_wrap(l.clone(), font.clone(), t.text).size().x + 24.0).collect();
-    let total: f32 = widths.iter().sum::<f32>() + 4.0;
-    let (rect, _) = ui.allocate_exact_size(vec2(total, 28.0), Sense::hover());
-    ui.painter().rect(rect, f32::from(crate::sizes::CONTROL_RADIUS), t.bg, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    // A pill inside a pill, with even clearance at every edge. The same geometry
+    // applies to every single- and multi-select control in Settings.
+    let inset = 3.0;
+    let gap = 2.0;
+    let height = 34.0;
+    let total: f32 = widths.iter().sum::<f32>() + 2.0 * inset + gap * widths.len().saturating_sub(1) as f32;
+    let (rect, _) = ui.allocate_exact_size(vec2(total, height), Sense::hover());
+    let track = if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xE9) };
+    ui.painter().rect(rect, height / 2.0, track, Stroke::NONE, egui::StrokeKind::Inside);
     let m = crate::bidi::Mirror::new(rect);
-    let mut x = rect.left() + 2.0;
+    let mut x = rect.left() + inset;
     let mut clicked = None;
     for (i, (label, w)) in labels.iter().zip(&widths).enumerate() {
-        let r = m.rect(egui::Rect::from_min_size(egui::pos2(x, rect.top() + 2.0), vec2(*w, 24.0)));
+        let r = m.rect(egui::Rect::from_min_size(egui::pos2(x, rect.top() + inset), vec2(*w, height - 2.0 * inset)));
         let resp = ui.interact(r, ui.scope_id().with(("segment", id, i)), Sense::click());
         let on = is_on(i);
         let name = whole.get(i).copied().unwrap_or(label);
@@ -44,12 +50,12 @@ fn segments(ui: &mut Ui, t: &Tokens, id: &str, options: &[&str], whole: &[&str],
         // The chosen one in the soft accent, its words in the accent (white on a light grey track,
         // barely lifted in the dark theme, it was hard to tell).
         if on {
-            ui.painter().rect_filled(r, 4.0, t.accent_soft);
+            ui.painter().rect_filled(r, r.height() / 2.0, t.accent_soft);
         } else if resp.hovered() {
             // A faint look of the chosen one's, never more than it: the hover's own colour was
             // lighter than the chosen segment's in the dark theme, so the one under the pointer
             // looked chosen.
-            ui.painter().rect_filled(r, 4.0, t.surface.gamma_multiply(0.5));
+            ui.painter().rect_filled(r, r.height() / 2.0, t.hover);
         }
         let color = if on {
             t.accent
@@ -58,11 +64,11 @@ fn segments(ui: &mut Ui, t: &Tokens, id: &str, options: &[&str], whole: &[&str],
         } else {
             t.dim
         };
-        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, label, if on { theme::semibold(crate::sizes::BODY) } else { font.clone() }, color);
+        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, label, font.clone(), color);
         if resp.clicked() {
             clicked = Some(i);
         }
-        x += w;
+        x += w + gap;
     }
     clicked
 }
