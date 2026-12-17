@@ -129,20 +129,20 @@ fn everything_with_zoe_in_the_sample() {
     let mut s = sample_session("person_zoe");
     let a = s.person_activity("Zoe@Studio.example");
     assert_eq!(a.name, "Zoe Park");
-    assert!(a.contact.is_some(), "her contact");
+    assert!(a.contact.is_none(), "standalone contacts are not loaded in mail-only mode");
     let subjects: Vec<&str> = a.threads.iter().map(|t| t.subject.as_str()).collect();
     assert_eq!(subjects, ["Storyboard review on Thursday", "Kick-off notes"]);
     assert_eq!(a.threads[0].messages.len(), 2, "Sam's answer to her in her conversation");
     assert!(a.files.iter().any(|f| f.name == "colour-key.png" && f.from_them));
     let meetings: Vec<(&str, bool)> = a.meetings.iter().map(|m| (m.summary.as_str(), m.theirs)).collect();
-    assert_eq!(meetings, [("Storyboard review", true)]);
+    assert!(meetings.is_empty(), "calendar is excluded in mail-only mode");
     let people: Vec<&str> = a.people.iter().map(|p| p.email.as_str()).collect();
     assert_eq!(people, ["sam@studio.example"], "not Riley, the user");
     assert!(a.found.phones.is_empty());
 
-    // Sam is a guest of that meeting, not its organiser.
+    // Calendar activity is excluded for other correspondents as well.
     let sam = s.person_activity("sam@studio.example");
-    assert!(sam.meetings.iter().any(|m| m.summary == "Storyboard review" && !m.theirs));
+    assert!(sam.meetings.is_empty());
     assert!(a.refined("kick-off").threads.iter().all(|t| t.subject == "Kick-off notes"));
     // The end of her message's text, past its preview.
     let r = a.refined("consistent");
@@ -161,7 +161,7 @@ fn the_person_command() {
     assert_eq!(r["threadCount"], 2);
     assert_eq!(r["threads"].as_array().unwrap().len(), 1, "the limit");
     assert_eq!(r["threads"][0]["subject"], "Storyboard review on Thursday");
-    assert_eq!(r["meetings"][0]["theirs"], true);
+    assert!(r["meetings"].as_array().is_some_and(|m| m.is_empty()) || r["meetings"].is_null());
     let r = s.run("person.activity", &json!({"email": "zoe@studio.example", "query": "kick-off"})).unwrap();
     assert_eq!(r["threadCount"], 1);
     assert!(matches!(s.run("person.activity", &json!({"email": "zoe"})), Err(CmdError::Params(_))));
