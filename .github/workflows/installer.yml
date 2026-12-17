@@ -1,9 +1,9 @@
-name: E-mail Inno Setup beta
+name: E-mail Inno Setup
 run-name: "E-mail installer · #${{ github.run_number }}"
 on:
   workflow_dispatch:
   push:
-    branches: [beta]
+    branches: [main, beta]
     paths:
       - 'installer/inno/**'
       - 'apps/**'
@@ -43,7 +43,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: sammail-windows-x64
-      - name: Build current beta
+      - name: Build current branch
         shell: pwsh
         env:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
