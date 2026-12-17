@@ -1,9 +1,7 @@
-//! An account's worker: syncing folders, calendars and contacts (`calendars.rs`), searching the
-//! server (`searching.rs`), and waiting for new mail.
+//! Mail folder sync, search and new mail notifications.
 
 use super::*;
 
-mod calendars;
 mod searching;
 mod waiting;
 mod watching;
@@ -141,13 +139,6 @@ impl Worker {
         // Counts are said as folders are synced, once a second at most: each time writes them
         // into the account's folder list, and says all of it.
         let mut said = Instant::now();
-        // An account whose calendars and contacts were never read has them read once its first
-        // folder (the Inbox) is in, not after every folder: a big mailbox's first sync takes
-        // hours, and its calendar stayed empty until then (issue #80). Only on the first full
-        // sync after connecting: an account with no calendars to find is looked at after its
-        // mail, as ever.
-        let mut calendars_due = self.last_full.is_none() && !self.calendars_read_before();
-        let mut calendars_read = false;
         // An IMAP or Exchange (EWS, issue #231) account's Send / Receive: its folders, one by one
         // (a POP account says its download as it goes, `transfers.rs`).
         let told = matches!(self.conn, Some(Conn::Imap(_) | Conn::Ews(_)));
@@ -197,16 +188,8 @@ impl Worker {
                 self.counts_unsaid.push(path);
             }
             going.folders_done = going.folders_done.saturating_add(1);
-            if std::mem::take(&mut calendars_due) && !self.closed && self.conn.is_some() && !self.in_pim {
-                self.say_counts();
-                said = Instant::now();
-                self.calendars_and_contacts(rx);
-                calendars_read = true;
-            }
         }
-        // What came during the last folder doesn't wait for the calendars and contacts either: a
-        // folder renamed here meanwhile has its counts said under its new name now (found in
-        // review: the old name's, said first, were lost, and it showed empty until then).
+        // Report any folder renamed during the last sync under its current name.
         if !self.closed && self.conn.is_some() {
             self.serve_between_folders(rx);
         }
@@ -219,8 +202,6 @@ impl Worker {
         if self.closed {
             return;
         }
-        // Report Online after mail; CalDAV/EWS calendars and contacts can take far longer and
-        // shouldn't hold the status bar on the last folder name.
         if self.conn.is_some() {
             self.report_quota();
             self.prune_jmap_numbers();
@@ -235,17 +216,6 @@ impl Worker {
             log::info!("{}: synced {} folders in {:.1} s", self.acc.id, self.folders.len(), began.elapsed().as_secs_f32());
             self.status(SyncStatus::Online { at: now() });
         }
-        // Not while they're being read already: this is a Send / Receive between two of their steps.
-        if self.conn.is_some() && !calendars_read && !self.in_pim {
-            self.calendars_and_contacts(rx);
-        }
-    }
-
-    /// The account's calendars and contacts, synced with their server now.
-    fn calendars_and_contacts(&mut self, rx: &Receiver<Job>) {
-        let began = Instant::now();
-        self.sync_dav(Some(rx));
-        log::info!("{}: PIM pass took {:?}", self.acc.id, began.elapsed());
     }
 
     /// Between two folders of a full sync: body fetches and local edits served, ahead of the rest,

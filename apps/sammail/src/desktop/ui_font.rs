@@ -45,7 +45,15 @@ impl System {
 /// The interface's font on this computer.
 pub(crate) fn ui_font() -> UiFont {
     let windows = super::windows_fonts_dir();
-    choose(System::this(), &windows, &|path| super::fonts::first_readable([(path.to_path_buf(), 0)]).map(|(bytes, _)| bytes))
+    let read = |path: &Path| super::fonts::first_readable([(path.to_path_buf(), 0)]).map(|(bytes, _)| bytes);
+    if cfg!(target_os = "windows") {
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            let dir = PathBuf::from(local).join("Microsoft").join("Windows").join("Fonts");
+            let local_font = choose(System::Windows, &dir, &read);
+            if local_font.regular.is_some() { return local_font; }
+        }
+    }
+    choose(System::this(), &windows, &read)
 }
 
 /// The font for `system`, its files read with `read` (`None`: missing or not a font egui reads);
@@ -60,7 +68,21 @@ pub(crate) fn choose(system: System, windows: &Path, read: &dyn Fn(&Path) -> Opt
         regular.map(|r| UiFont { regular: Some(r), semibold, bold, ..UiFont::default() })
     };
     let found = match system {
-        System::Windows => variable(windows.join("SegUIVar.ttf"), None, &windows.join("segoeuib.ttf"))
+        System::Windows => [
+            ["SamsungSans-Regular.ttf", "SamsungSans-Medium.ttf", "SamsungSans-Bold.ttf"],
+            ["SamsungSansRegular.ttf", "SamsungSansMedium.ttf", "SamsungSansBold.ttf"],
+            ["SamsungSans.ttf", "SamsungSans-Medium.ttf", "SamsungSans-Bold.ttf"],
+            ["Samsung Sans Regular.ttf", "Samsung Sans Medium.ttf", "Samsung Sans Bold.ttf"],
+            ["SamsungSans_Regular.ttf", "SamsungSans_Medium.ttf", "SamsungSans_Bold.ttf"],
+        ].into_iter().find_map(|names| {
+            let paths = names.map(|name| windows.join(name));
+            faces([&paths[0], &paths[1], &paths[2]])
+        }).map(|mut font| {
+            // Keep the Samsung family consistent when only Regular is installed.
+            if font.semibold.is_none() { font.semibold = font.regular.clone(); }
+            if font.bold.is_none() { font.bold = font.semibold.clone(); }
+            font
+        }).or_else(|| variable(windows.join("SegUIVar.ttf"), None, &windows.join("segoeuib.ttf")))
             .or_else(|| faces([&windows.join("segoeui.ttf"), &windows.join("seguisb.ttf"), &windows.join("segoeuib.ttf")])),
         // At the interface's size (its optical-size axis): left at its default, a larger size's,
         // SF's small letters were drawn squeezed together (seen on macOS 26).

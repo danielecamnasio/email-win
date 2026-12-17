@@ -1,0 +1,86 @@
+name: E-mail Inno Setup beta
+run-name: "E-mail installer · #${{ github.run_number }}"
+on:
+  workflow_dispatch:
+  push:
+    branches: [beta]
+    paths:
+      - 'installer/inno/**'
+      - 'apps/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/installer.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Inno Setup 6.7.4
+        shell: pwsh
+        run: |
+          $download = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $download
+          $expected = 'A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C'
+          if ((Get-FileHash $download -Algorithm SHA256).Hash -ne $expected) { throw 'Inno Setup SHA256 mismatch' }
+          $sig = Get-AuthenticodeSignature $download
+          if ($sig.Status -ne 'Valid') { throw 'Inno Setup signature verification failed' }
+          $dir = Join-Path $env:RUNNER_TEMP 'InnoSetup674'
+          $p = Start-Process $download -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="' + $dir + '"')) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Inno Setup installation failed' }
+          $compiler = Join-Path $dir 'ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) { throw "ISCC missing at $compiler" }
+          "INNO_COMPILER=$compiler" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Installed compiler: $compiler"
+      - name: Install Rust
+        run: |
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-windows-x64
+      - name: Build current beta
+        shell: pwsh
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+        run: ./BUILD-E-mail.ps1
+      - name: Stage application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force payload | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/E-mail.exe payload/
+          git rev-parse HEAD | Set-Content payload/commit.txt
+      - name: Compile functional installer
+        shell: pwsh
+        run: ./installer/inno/Build-Installer.ps1 -SourceRoot . -PayloadDir payload -CompilerPath $env:INNO_COMPILER
+      - name: Smoke test installation and removal
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'EmailSetupSmoke'
+          $setup = (Resolve-Path installer/inno/output/E-mail-Setup-x64.exe).Path
+          $p = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $dest 'E-mail.exe'))) { throw 'Install test failed' }
+          $un = Get-ChildItem $dest -Filter 'unins*.exe' | Select-Object -First 1
+          if (!$un) { throw 'Uninstaller missing' }
+          # Reinstall over the same AppId and directory to exercise the update path.
+          $p = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Update installation failed' }
+          $log = Join-Path (Resolve-Path installer/inno/output).Path 'uninstall-smoke.log'
+          $p = Start-Process $un.FullName -WorkingDirectory $env:RUNNER_TEMP -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="' + $log + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $dest 'E-mail.exe'))) { throw 'Uninstall test failed' }
+          # The self-deleting uninstaller can finish asynchronously.
+          for ($i = 0; $i -lt 30 -and (Test-Path $dest); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $dest) {
+            $remaining = Get-ChildItem -LiteralPath $dest -Force -Recurse | Select-Object -ExpandProperty FullName
+            throw "Uninstall left the installation directory: $remaining"
+          }
+          Copy-Item payload/commit.txt installer/inno/output/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-mail-Inno-Setup-x64-test-${{ github.run_number }}
+          path: installer/inno/output/
+          if-no-files-found: error

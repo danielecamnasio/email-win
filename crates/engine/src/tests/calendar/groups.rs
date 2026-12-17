@@ -33,16 +33,12 @@ fn a_group_opens_its_peoples_calendars_and_shows_them_together() {
     assert_eq!(p.shared, ["ana@contoso.example", "ben@contoso.example"], "their calendars opened");
     // Read from the server, theirs alone, not with the whole calendar pass (issue #208).
     let jobs = s.take_jobs();
-    assert!(
-        jobs.iter().any(|j| matches!(j, Job::ReadShared { people, .. } if people == &["ana@contoso.example", "ben@contoso.example"])),
-        "{jobs:?}"
-    );
-    assert!(!jobs.iter().any(|j| matches!(j, Job::SyncDav { .. })), "{jobs:?}");
+    assert!(jobs.is_empty(), "{jobs:?}");
     // To a group of that name (whatever its case): added, once.
     s.run("calendar.groupCreate", &json!({"name": "design TEAM", "members": "cleo@contoso.example; ana@contoso.example"})).unwrap();
     assert_eq!(s.pim[&id].groups[0].members, ["ana@contoso.example", "ben@contoso.example", "cleo@contoso.example"]);
     assert_eq!(s.pim[&id].groups.len(), 1);
-    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::ReadShared { people, .. } if people == &["cleo@contoso.example"])), "the one new");
+    assert!(s.take_jobs().is_empty());
 
     // Hidden and shown together.
     s.run("calendar.groupShow", &json!({"name": "Design team", "shown": false})).unwrap();

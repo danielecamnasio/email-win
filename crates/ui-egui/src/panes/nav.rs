@@ -136,8 +136,8 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
     // The keyboard on the folder shown, last frame.
     let was = current_row(&ctx).filter(|id| ctx.memory(|m| m.focused()) == Some(*id));
     ctx.data_mut(|d| d.remove::<egui::Id>(egui::Id::unique(CURRENT_ROW)));
-    egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 1.0;
+    egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
         rows::set_density(ui, s.prefs.folder_density);
         let top = ui.cursor().min.y;
         ui.data_mut(|d| {
@@ -148,9 +148,14 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 d.remove::<f32>(corner_top());
             }
         });
-        // Hidden altogether (View › Favorites), or collapsed to its heading.
-        let favorites_open = s.prefs.show_favorites && !s.prefs.collapsed.contains("favorites");
-        if s.prefs.show_favorites {
+        // Do not reserve a heading or space for an empty Favorites section.
+        // Unified inbox/sent rows are favorites too, when multiple mailboxes exist.
+        let favorites = s.favorites();
+        let has_favorites = favorites.iter().any(|fav| s.folder(&fav.account, &fav.folder).is_some())
+            || (several_mailboxes(s) && (s.prefs.all_inboxes || s.prefs.all_sent));
+        let favorites_visible = s.prefs.show_favorites && has_favorites;
+        let favorites_open = favorites_visible && !s.prefs.collapsed.contains("favorites");
+        if favorites_visible {
             let heading = section_header(ui, t, "Favorites", favorites_open);
             if heading.clicked() {
                 acts.push(Action::Run("view.collapse", json!({"key": "favorites"})));
@@ -159,7 +164,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 all_accounts(s, t, ui, acts, &heading, favorites_open);
             }
         }
-        for fav in s.favorites().into_iter().filter(|_| favorites_open) {
+        for fav in favorites.into_iter().filter(|_| favorites_open) {
             if let Some(f) = s.folder(&fav.account, &fav.folder) {
                 folder_row(s, t, ui, acts, f, 0, true, None);
             }
@@ -195,6 +200,16 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
         }
         for (at, sec) in sections.iter().enumerate() {
             let Some(a) = s.account(&sec.account) else { continue };
+            if at > 0 {
+                ui.add_space(5.0);
+                let (rule, _) = ui.allocate_exact_size(vec2(ui.available_width(), 2.0), Sense::hover());
+                let mut x = rule.left() + 8.0;
+                while x < rule.right() - 8.0 {
+                    ui.painter().circle_filled(egui::pos2(x, rule.center().y), 0.9, t.border);
+                    x += 5.0;
+                }
+                ui.add_space(5.0);
+            }
             if let Some(top) = sec.mailbox.as_ref().and_then(|p| a.folders.iter().find(|f| &f.path == p)) {
                 shared_section(s, t, ui, acts, a, top, &sections, at);
                 continue;
@@ -212,9 +227,17 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             let m = crate::bidi::Mirror::new(rect);
             let chev = m.rect(egui::Rect::from_min_size(egui::pos2(rect.min.x + 6.0, rect.center().y - 6.0), vec2(12.0, 12.0)));
             icons::paint(ui.painter(), chev, if open { Icon::ChevronDown } else { m.closed() }, t.dim);
-            ui.painter().circle_filled(m.pos(egui::pos2(rect.min.x + 26.0, rect.center().y)), 4.0, theme::account_color(a.config.color));
-            let label =
+            let provider = crate::look::providers::Provider::from_email(&a.config.email);
+            let marker = s.prefs.account_markers.get(&a.config.id).copied().unwrap_or(a.config.color);
+            ui.painter().circle_filled(m.pos(egui::pos2(rect.min.x + 23.0, rect.center().y)), 3.5, theme::account_color(marker));
+            let label_offset = if let Some(provider) = provider {
+                let badge = m.rect(egui::Rect::from_center_size(egui::pos2(rect.min.x + 39.0, rect.center().y), vec2(19.0, 19.0)));
+                crate::look::providers::paint(ui.painter(), badge, provider);
+                53.0
+            } else { 34.0 };
+            let original_label =
                 if a.is_local() && !a.is_data_file() { tf!("{email} (sample)", email = a.config.email) } else { a.mailbox_name().to_string() };
+            let label = s.prefs.account_labels.get(&a.config.id).cloned().unwrap_or_else(|| original_label.clone());
             // Updating: a ring at the row's end, how far Send / Receive has come when it says (the
             // Activity panel has the rest), and its words for a screen reader too.
             // Shown once it has lasted, a moment after it's done, and faded in and out, as the
@@ -250,14 +273,43 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                         .on_hover_text(words);
                 }
             }
-            let g = crate::widgets::one_line(ui, &label, theme::semibold(size.heading), t.text, rect.width() - 44.0 - inset - ring);
+            let g = crate::widgets::one_line(ui, &label, theme::semibold(size.heading), t.text, rect.width() - label_offset - 8.0 - inset - ring);
             let resp = if g.elided { resp.on_hover_text(&label) } else { resp };
-            ui.painter().galley(egui::pos2(m.start(rect.min.x + 36.0, g.size().x), rect.center().y - g.size().y / 2.0), g, t.text);
+            let text_top = rect.center().y - g.size().y / 2.0;
+            ui.painter().galley(egui::pos2(m.start(rect.min.x + label_offset, g.size().x), text_top - 1.0), g, t.text);
             if resp.clicked() {
                 acts.push(Action::Run("view.collapse", json!({"key": key})));
             }
             let config = &a.config;
             crate::menus::right_click(&resp, |ui| {
+                crate::menus::submenu(ui, tl!("Rename"), |ui| {
+                    let edit_id = egui::Id::unique(("account-display-name", &config.id));
+                    let mut name = ui.data(|d| d.get_temp::<String>(edit_id)).unwrap_or_else(|| label.clone());
+                    ui.set_min_width(236.0);
+                    let input = ui.add_sized([ui.available_width().max(236.0), 34.0], crate::widgets::line_edit(&mut name).margin(egui::Margin::symmetric(12, 6)));
+                    ui.data_mut(|d| d.insert_temp(edit_id, name.clone()));
+                    let enter = input.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    ui.add_space(4.0);
+                    let mut save = false;
+                    ui.horizontal(|ui| {
+                        save = crate::widgets::primary_button(ui, "Save", t, !name.trim().is_empty()).clicked();
+                    });
+                    if save || (enter && !name.trim().is_empty()) {
+                        acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "label": name})));
+                        ui.data_mut(|d| d.remove::<String>(edit_id));
+                        ui.close();
+                    }
+                    ui.add_space(4.0);
+                    if ui.button(tl!("Reset account name")).clicked() {
+                        acts.push(Action::Run("view.accountAppearance", json!({"account": config.id, "label": ""})));
+                        ui.data_mut(|d| d.remove::<String>(edit_id));
+                        ui.close();
+                    }
+                });
+                crate::menus::submenu(ui, tl!("Account color"), |ui| {
+                    crate::widgets::account_marker_choices(ui, marker, &config.id, acts);
+                });
+                ui.separator();
                 // This account's mail (issue #104: it was every account's).
                 if ui.button(tl!("Send / Receive")).clicked() {
                     acts.push(Action::Run("mail.sync", json!({"account": config.id})));
@@ -336,7 +388,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                 ui.add_space(6.0);
             }
         }
-        search_folders(s, t, ui, acts);
+        // Saved search folders are intentionally omitted from the mail sidebar.
         // Minimize at the end of the first row, drawn last so it takes the click over it; at
         // the top when nothing is there.
         if minimize {
@@ -394,57 +446,6 @@ fn all_accounts(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>, he
         crate::menus::right_click(&r, |ui| {
             if ui.add_enabled(free(id), egui::Button::new(tl!("Remove from Favorites"))).clicked() {
                 acts.push(Action::Run(id, json!({"on": false})));
-                ui.close();
-            }
-        });
-    }
-}
-
-/// Search Folders, after the mailboxes: each a saved search, opened with a click; New Search
-/// Folder from the heading's menu (or the row when there are none).
-fn search_folders(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
-    if s.accounts.is_empty() {
-        return;
-    }
-    let open = !s.prefs.collapsed.contains("searchFolders");
-    ui.add_space(2.0);
-    let new = |ui: &mut Ui, acts: &mut Vec<Action>| {
-        if ui.button(tl!("New Search Folder…")).clicked() {
-            acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))));
-            ui.close();
-        }
-    };
-    let resp = section_header(ui, t, "Search Folders", open);
-    if resp.clicked() {
-        acts.push(Action::Run("view.collapse", json!({"key": "searchFolders"})));
-    }
-    crate::menus::right_click(&resp, |ui| new(ui, acts));
-    if !open {
-        return;
-    }
-    if s.prefs.search_folders.is_empty() {
-        if row(ui, t, Icon::Plus, tl!("New Search Folder…"), Count::Unread(0), 0, RowIs::default()).clicked() {
-            acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))));
-        }
-        return;
-    }
-    let showing = s.open_search_folder_name();
-    for f in &s.prefs.search_folders {
-        let selected = showing == Some(f.name.as_str());
-        let r = row(ui, t, Icon::Search, &f.name, Count::Unread(0), 0, RowIs::selected(selected)).on_hover_text(&f.query);
-        if r.clicked() {
-            acts.push(Action::Run("searchFolder.open", json!({"name": f.name})));
-        }
-        crate::menus::right_click(&r, |ui| {
-            if ui.button(tl!("Customize this Search Folder…")).clicked() {
-                acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::edit(f)))));
-                ui.close();
-            }
-            new(ui, acts);
-            ui.separator();
-            // Only the search goes; its mail stays where it is, so no question is asked.
-            if ui.button(RichText::new(tl!("Delete Search Folder")).color(t.danger)).clicked() {
-                acts.push(Action::Run("searchFolder.delete", json!({"name": f.name})));
                 ui.close();
             }
         });

@@ -463,8 +463,8 @@ fn damaged_files_are_errors() {
 /// writes it again first.
 #[test]
 fn the_fuzz_seed_is_an_index() {
-    let seed = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/seeds/search_index/index");
-    if std::env::var_os("SAMMAIL_WRITE_SEED").is_some() {
+    // Construct the complete index seed in memory on every run.
+    let bytes = {
         let s = Store::memory();
         let mut w = Writer::open(&s, "a1").unwrap();
         for i in 0..12 {
@@ -478,9 +478,9 @@ fn the_fuzz_seed_is_an_index() {
         for n in meta.uses() {
             bytes.extend(s.files.read(&n.path(&base)).unwrap());
         }
-        std::fs::write(&seed, bytes).unwrap();
-    }
-    let s = hostile_index(&std::fs::read(&seed).unwrap());
+        bytes
+    };
+    let s = hostile_index(&bytes);
     let mut r = Reader::open(&s, "a1").unwrap().unwrap();
     assert_eq!(found(&mut r, &s, Field::Body, "common").len(), 11);
     assert_eq!(found(&mut r, &s, Field::Address, "ana@").len(), 11);

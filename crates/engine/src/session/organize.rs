@@ -161,14 +161,11 @@ impl Session {
         self.flush_due_outbox();
         self.undo_holds_due();
         self.read_when_due();
-        self.web_calendars_due();
-        self.free_busy_due();
         self.recipient_groups_due();
         self.archive_waits_due();
         self.auto_archive_due();
         // The sender check follows contacts saved, accounts and the directory (cheap when not).
         self.keep_senders_when(false);
-        self.held_invitations_due();
         // Messages being written saved in Drafts every few minutes while they change (#327).
         self.save_drafts_due();
         // A new day moves the list's date headings (before the snoozes' early return).
@@ -676,7 +673,8 @@ impl Session {
 
     /// Whether the list shows the Focused/Other split (an Inbox, with the option on).
     pub fn focus_split(&self) -> bool {
-        self.prefs.focused_inbox && self.search.is_none() && self.view_role() == Some(FolderRole::Inbox)
+        // E-mail intentionally has one inbox, irrespective of legacy preferences.
+        false
     }
 
     /// Always put the selection's senders in Focused (or Other).

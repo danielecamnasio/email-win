@@ -75,6 +75,7 @@ impl Session {
     /// `to` (one address, as typed in a recipient box): all of it, or its occurrence `at` alone
     /// (when it repeats; it must be in the calendar).
     pub fn delegate_meeting(&mut self, uid: &str, to: &str, at: Option<i64>) -> CmdResult {
+        self.require_calendar()?;
         let people = addr::parse_list(to).map_err(|bad| CmdError::Params(format!("`{bad}` isn't an address")))?;
         let [person] = people.as_slice() else {
             return Err(CmdError::Params("say the one person to go in your place".into()));

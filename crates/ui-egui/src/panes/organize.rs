@@ -142,13 +142,6 @@ pub fn context_items(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Action
         ui.close();
     }
     crate::menus::submenu(ui, tl!("Snooze"), |ui| snooze_menu(ui, s, t, acts));
-    if s.focus_split() {
-        let (id, label) = if s.focus_other { ("mail.moveToFocused", "Always move to Focused") } else { ("mail.moveToOther", "Always move to Other") };
-        if ui.button(tl!(label)).clicked() {
-            acts.push(Action::Run(id, json!({})));
-            ui.close();
-        }
-    }
     if let Some(m) = s.first_selected()
         && ui.button(tl!("Create rule…")).clicked()
     {

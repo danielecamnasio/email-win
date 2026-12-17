@@ -70,7 +70,6 @@ fn exchange_2010_marks_a_folder_read_without_mark_all() {
     let inbox = d.by_name("Inbox").unwrap().id.clone();
     let server = serve(d);
     let store = crate::fake::store("ews-2010-read");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store, Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: account("a1", &server.url), password: Some(Secret(PASSWORD.into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));

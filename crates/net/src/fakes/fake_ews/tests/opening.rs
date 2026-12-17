@@ -37,7 +37,6 @@ fn opened(pool: &crate::worker::Pool, key: &sammail_model::MessageKey) -> (Vec<V
 fn start(d: Data, name: &str) -> (Server, Store, crate::worker::Pool) {
     let server = serve(d);
     let store = crate::fake::store(name);
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     pool.submit(Job::Start { account: account("a1", &server.url), password: Some(Secret(PASSWORD.into())) });

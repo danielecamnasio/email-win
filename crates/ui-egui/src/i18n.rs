@@ -208,12 +208,30 @@ impl LangInfo {
                 log::warn!("{} catalog: {e} (shown in English)", self.code);
             }
             let mut catalog = Catalog::default();
+            // Keep the original localization keys and technical data paths, but use E-mail as the display name.
+            let display_brand = |value: &str| {
+                value.replace("SamMail", "E-mail")
+                    .replace("E-mailData", "SamMailData")
+                    .replace("E-mail Files", "SamMail Files")
+                    .replace("E-mail\\\\", "SamMail\\\\")
+            };
             for (key, translation) in entries {
+                let translation = display_brand(&translation);
                 let translation = if self.rtl { from_the_right(translation) } else { translation };
                 if let Some((ctx, s)) = key.split_once(CTX) {
                     catalog.contexted.entry(ctx.to_string()).or_default().insert(s.to_string(), translation.clone());
                 }
                 catalog.all.insert(key, translation);
+            }
+            // English normally uses the source keys directly. Cache branded versions of the
+            // existing localized keys as well, so no user-entered mail text is rewritten.
+            if self.code == "en" {
+                let (entries, _) = parse(include_str!("i18n/it.tsv"));
+                for (key, _) in entries {
+                    if key.contains("SamMail") && !key.contains(CTX) {
+                        catalog.all.insert(key.clone(), display_brand(&key));
+                    }
+                }
             }
             catalog
         })
@@ -472,7 +490,7 @@ pub fn tr(lang: Lang, s: &str) -> &str {
     if pseudo::on() {
         return pseudo::mark(s);
     }
-    lang.0.catalog().get(s).map_or(s, String::as_str)
+    lang.0.catalog().get(s).or_else(|| LANGUAGES[0].catalog().get(s)).map_or(s, String::as_str)
 }
 
 /// Fill `{name}` placeholders in one pass (values are never read as templates).

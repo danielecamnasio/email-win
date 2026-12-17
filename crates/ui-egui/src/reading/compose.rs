@@ -74,7 +74,7 @@ fn past_send(ui: &Ui) -> f32 {
     send_w(ui) + SEND_GAP + 8.0
 }
 
-const ROW_H: f32 = 30.0;
+const ROW_H: f32 = 34.0;
 
 /// Why a message can't be sent from its account, as the window says it.
 pub(crate) fn send_block_text(b: SendBlock) -> String {
@@ -237,7 +237,7 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     super::quote::select_all(st, ui, c, &mut ed, &mut quote_eds);
     // Whether the boxes of people take Esc (suggestions shown, chips selected).
     let mut held = false;
-    egui::Frame::new().inner_margin(Margin { left: 16, right: 16, top: 8, bottom: 12 }).show(ui, |ui| {
+    egui::Frame::new().inner_margin(Margin { left: 20, right: 20, top: 12, bottom: 16 }).show(ui, |ui| {
         // From the right in a right-to-left interface, its rows too (the message's own text goes
         // the way it's written).
         ui.with_layout(crate::bidi::column(), |ui| {
@@ -286,7 +286,7 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                 }
                 ui.add_space(8.0);
                 paste_picture(ui, c, acts);
-                egui::ScrollArea::vertical().auto_shrink(false).id_salt("compose-body").show(ui, |ui| {
+                egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("compose-body").show(ui, |ui| {
                     if light_page {
                         let light = theme::Tokens::light();
                         st.tokens = light;

@@ -4,3 +4,4 @@
 pub mod addr;
 pub mod contacts;
 pub mod lookalike;
+pub mod signature;

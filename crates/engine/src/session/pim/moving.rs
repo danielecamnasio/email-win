@@ -103,6 +103,7 @@ impl Session {
     /// With `edge`, that end of it alone (issue #318): it's made longer or shorter, its start kept
     /// before its end.
     pub fn move_event(&mut self, uid: &str, by: i64, occurrence: Option<i64>, edge: Option<Edge>) -> CmdResult {
+        self.require_calendar()?;
         if let Some(why) = self.why_not_movable_at(uid, occurrence) {
             return Err(CmdError::Params(why.into()));
         }

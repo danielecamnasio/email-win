@@ -17,7 +17,7 @@ pub(crate) struct Made {
 
 /// The session over `store`, as SamMail opens with it (made on the `data-open` thread).
 pub(crate) fn session(store: Option<Store>, Made { clock, portable, build_sha }: Made) -> Session {
-    let mut session = Session::open(store, clock);
+    let mut session = Session::open_mail(store, clock);
     session.oauth_available = sammail_net::oauth::available();
     // S/MIME signers are trusted through the roots this computer trusts.
     session.set_trust_roots(sammail_net::trust_roots());
@@ -57,7 +57,6 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
                     } else if flag("pop") {
                         f.kind = sammail_ui_egui::AccountKind::Pop;
                     }
-                    f.calendar_only = flag("calendarOnly");
                 }
                 app.ui.dialog = Some(d);
             }
@@ -65,29 +64,6 @@ pub(crate) fn commands(app: &mut MailApp, args: &[String]) {
             "ui.options" => app.ui.backstage = Some(Backstage::new(Page::Options)),
             "ui.openExport" => app.ui.backstage = Some(Backstage::new(Page::Open)),
             "ui.about" => app.ui.backstage = Some(Backstage::new(Page::About)),
-            "ui.newEvent" => app.ui.dialog = Some(sammail_ui_egui::Dialog::new_event(&app.session, None)),
-            "ui.newContact" => app.ui.dialog = Some(sammail_ui_egui::Dialog::new_contact()),
-            "ui.newTask" => app.ui.dialog = Some(sammail_ui_egui::Dialog::new_task(&app.session, None)),
-            // A task's form, by its uid (`{"uid": …}`).
-            "ui.openTask" => {
-                app.ui.dialog = sammail_ui_egui::Dialog::open_task(&app.session, p.get("uid").and_then(|v| v.as_str()).unwrap_or_default());
-            }
-            // A contact's form, by its uid (`{"uid": …}`).
-            "ui.openContact" => {
-                let uid = p.get("uid").and_then(|v| v.as_str()).unwrap_or_default();
-                app.ui.dialog = app.session.find_person(uid).map(|x| sammail_ui_egui::Dialog::edit_contact(x.card));
-            }
-            // Someone's details in People, by their uid (`{"uid": …}`), as a click on them shows.
-            "ui.showPerson" => {
-                app.ui.person = p.get("uid").and_then(|v| v.as_str()).map(str::to_string);
-                app.run("view.module", serde_json::json!({"name": "people"}));
-            }
-            // An event's form, by its uid (`{"uid": …}`): the whole of it, at its first start.
-            "ui.openEvent" => {
-                let uid = p.get("uid").and_then(|v| v.as_str()).unwrap_or_default();
-                let start = app.session.find_event(uid).map(|(_, e)| e.event.start);
-                app.ui.dialog = start.and_then(|at| sammail_ui_egui::Dialog::open_event(&app.session, uid, at));
-            }
             "ui.signature" => app.ui.dialog = sammail_ui_egui::Dialog::signature(&app.session),
             // Everything with a person (`{"email": …}`, issue #178).
             "ui.person" => {

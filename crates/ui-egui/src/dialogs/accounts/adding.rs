@@ -18,9 +18,7 @@ pub(super) fn add_account(ui: &mut Ui, f: &mut AccountForm, s: &Session, t: &Tok
         about(
             ui,
             t,
-            tl!(
-                "In the browser, SamMail works with JMAP providers. Your password stays in this tab only and is only ever sent to your mail server."
-            ),
+            tl!("In the browser, SamMail works with JMAP providers. Your password stays in this tab only and is only ever sent to your mail server."),
         );
     } else {
         about(
@@ -44,6 +42,13 @@ pub(super) fn add_account(ui: &mut Ui, f: &mut AccountForm, s: &Session, t: &Tok
     }
     let said = f.check.said(s, f.smtp_sign_in.own);
     basics(ui, f, s, &said, acts);
+    if let Some(provider) = crate::look::providers::Provider::from_email(&f.email) {
+        ui.horizontal(|ui| {
+            let (badge, _) = ui.allocate_exact_size(egui::vec2(32.0,32.0), egui::Sense::hover());
+            crate::look::providers::paint(ui.painter(), badge, provider);
+            ui.label(egui::RichText::new(provider.name()).color(t.text));
+        });
+    }
     // What looking the servers up found: only IMAP and POP have servers to look up.
     if f.kind.imap_or_pop() {
         found_note(ui, f, s, t);
@@ -112,14 +117,6 @@ pub(super) fn add_account(ui: &mut Ui, f: &mut AccountForm, s: &Session, t: &Tok
             checking::Chosen::Nothing => {}
         }
     }
-    if !s.jmap_only {
-        ui.add_space(8.0);
-        // The link on a line of its own, whole (it broke mid-phrase after a long question).
-        ui.label(RichText::new(tl!("Only calendars and contacts, with no email?")).color(t.dim).small());
-        if ui.link(RichText::new(tl!("Add a CalDAV and CardDAV account")).color(t.accent).small()).clicked() {
-            f.calendar_only = true;
-        }
-    }
     // The main button: signing in through the browser where that's the only way (Microsoft 365,
     // or Outlook.com where this copy can), else connecting with the password.
     let browser_only = f.kind == AccountKind::Graph || (consumer && provider.is_some());
@@ -179,10 +176,7 @@ fn basics(ui: &mut Ui, f: &mut AccountForm, s: &Session, said: &Said, acts: &mut
         }
         // Look the settings up once the address is typed (when the box is left).
         let email = f.email.trim().to_ascii_lowercase();
-        if !s.jmap_only
-            && (r.lost_focus() || f.advanced)
-            && sammail_engine::model::addr::is_valid_email(&email)
-            && !s.discovered.contains_key(&email)
+        if !s.jmap_only && (r.lost_focus() || f.advanced) && sammail_engine::model::addr::is_valid_email(&email) && !s.discovered.contains_key(&email)
         {
             acts.push(Action::Run("account.discover", json!({"email": email})));
         }
@@ -206,8 +200,6 @@ fn basics(ui: &mut Ui, f: &mut AccountForm, s: &Session, said: &Said, acts: &mut
                 None => f.guess_pop(),
             }
             f.username = if c.username.eq_ignore_ascii_case(&email) { String::new() } else { c.username.clone() };
-            let dav = c.dav.clone().unwrap_or_default();
-            (f.found_caldav, f.found_carddav) = (dav.caldav, dav.carddav);
             f.found_for = Some(email.clone());
             f.found_source = Some(source.clone());
         }

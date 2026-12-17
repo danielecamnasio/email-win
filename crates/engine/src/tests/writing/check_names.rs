@@ -1,6 +1,4 @@
-//! Issue #211: Check Names on the message being written: a name typed that's one person is put
-//! in, several are offered to pick from, none is said; one the organisation's directory is still
-//! asked about is said too, and found once it answers.
+//! Local recipient resolution and isolation from non-mail sources.
 
 use super::*;
 
@@ -40,36 +38,22 @@ fn names_are_put_in_offered_or_said_missing() {
 }
 
 #[test]
-fn a_directory_still_asked_is_said_then_found() {
+fn checking_names_does_not_query_exchange() {
     let mut s = sample_session("check-names-directory");
     let p = json!({"email": "riley@contoso.example", "password": "pw", "username": "CONTOSO\\riley", "ews": "mail.contoso.example"});
-    let account = s.run("account.add", &p).unwrap()["account"].as_str().unwrap().to_string();
+    s.run("account.add", &p).unwrap();
     s.take_jobs();
-    // Bo: no one known here. Park: Zoe Park alone, but the directory may know others by it, so
-    // she waits for it too. Zoe: her address's own name, put in at once.
-    writing(&mut s, "Bo; Park; zoe");
+    writing(&mut s, "unknownrecipient");
     let r = s.run("compose.checkNames", &json!({})).unwrap();
-    assert_eq!(r["pending"], json!([{"field": "to", "typed": "Bo"}, {"field": "to", "typed": "Park"}]), "{r}");
-    let asked: Vec<String> =
-        s.take_jobs().into_iter().filter_map(|j| if let Job::SearchDirectory { query, .. } = j { Some(query) } else { None }).collect();
-    assert!(asked.contains(&"bo".to_string()), "asked, short as it is: {asked:?}");
-    assert_eq!(to(&s), "Bo; Park; Zoe Park <zoe@studio.example>; ");
-    // Asked again before it answers: not asked twice.
-    s.run("compose.checkNames", &json!({})).unwrap();
+    assert_eq!(r["pending"], json!([]));
+    assert_eq!(r["none"], json!([{"field": "to", "typed": "unknownrecipient"}]));
+    assert_eq!(to(&s), "unknownrecipient");
     assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::SearchDirectory { .. })));
-    let people = vec![sammail_model::DirectoryPerson { name: "Bo Ek".into(), email: "bo.ek@contoso.example".into(), ..Default::default() }];
-    s.apply(Event::Directory { account: account.clone(), query: "bo".into(), people, error: None, consent: false });
-    s.apply(Event::Directory { account, query: "park".into(), people: Vec::new(), error: None, consent: false });
-    let r = s.run("compose.checkNames", &json!({})).unwrap();
-    assert_eq!((r["resolved"].as_u64(), r["pending"].as_array().map(Vec::len)), (Some(2), Some(0)), "{r}");
-    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::SearchDirectory { .. })), "answered lately: not asked again");
-    assert_eq!(to(&s), "Bo Ek <bo.ek@contoso.example>; Zoe Park <zoe@studio.example>; Zoe Park <zoe@studio.example>; ");
 }
 
-/// Issue #253: a meeting's guests are checked as a message's recipients are, and the guests of
-/// the meetings in the calendar are suggested, though no mail went to them.
+/// A calendar entry alone must not supply a mail recipient.
 #[test]
-fn a_meetings_guests_are_checked_and_suggested() {
+fn calendar_only_guests_are_not_mail_recipients() {
     let mut s = sample_session("check-names-guests");
     assert!(s.suggest_contacts("quinn", 5).is_empty());
     // A meeting made elsewhere (no invitation in Sent), as a server's calendar brings it.
@@ -86,11 +70,10 @@ fn a_meetings_guests_are_checked_and_suggested() {
     let p = s.pim_mut("sample");
     p.events.push(sammail_model::pim::StoredEvent { calendar: sammail_model::pim::LOCAL.into(), event, ..Default::default() });
     s.save_pim("sample");
-    let found = s.suggest_contacts("quinn", 5);
-    assert_eq!(found.iter().map(|c| c.address.to_string()).collect::<Vec<_>>(), ["Quinn Avery <quinn@lab.example>"]);
-    let r = s.run("names.check", &json!({"text": "quinn; zoe@studio.example; nobody-by-that-name"})).unwrap();
-    assert_eq!(r["text"], "Quinn Avery <quinn@lab.example>; zoe@studio.example; nobody-by-that-name; ", "{r}");
-    assert_eq!((r["resolved"].as_u64(), &r["none"]), (Some(1), &json!([{"typed": "nobody-by-that-name"}])));
+    assert!(s.suggest_contacts("quinn", 5).is_empty());
+    let r = s.run("names.check", &json!({"text": "quinn"})).unwrap();
+    assert_eq!(r["resolved"], 0);
+    assert_eq!(r["none"], json!([{"typed": "quinn"}]));
     // Several: offered, the text as it was.
     let r = s.run("names.check", &json!({"text": "studio"})).unwrap();
     assert_eq!((r["text"].as_str(), r["several"][0]["typed"].as_str()), (Some("studio"), Some("studio")), "{r}");
@@ -105,4 +88,12 @@ fn nothing_written_nothing_to_check() {
     writing(&mut s, "");
     let r = s.run("compose.checkNames", &json!({})).unwrap();
     assert_eq!((r["resolved"].as_u64(), r["several"].as_array().map(Vec::len)), (Some(0), Some(0)));
+}
+
+#[test]
+fn missing_saved_book_does_not_expose_mail_history() {
+    let mut s = sample_session("missing-book");
+    assert!(!s.address_book("all", "").is_empty());
+    assert!(s.address_book("book:missing:missing", "").is_empty());
+    assert!(!s.address_book("all", "").is_empty());
 }

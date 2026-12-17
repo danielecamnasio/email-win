@@ -21,6 +21,30 @@ pub(crate) use row_actions::row_actions;
 pub use segments::{segmented, toggle_segments};
 pub use welcome::welcome;
 
+/// Shared account marker selector, drawn inside the current menu.
+pub(crate) fn account_marker_choices(ui: &mut Ui, current: u8, account: &str, acts: &mut Vec<Action>) {
+    let t = Tokens::of(ui);
+    ui.set_min_width(164.0);
+    for (n, name) in ["Blue", "Coral", "Purple", "Green", "Cobalt", "Pink", "Olive", "Indigo"].into_iter().enumerate() {
+        let on = current == n as u8;
+        let label = tl!(name);
+        let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width().max(164.0), 32.0), Sense::click());
+        named(ui, &resp, label, true, Some(on));
+        if on || resp.hovered() {
+            ui.painter().rect_filled(r, 12, if on { t.accent_soft } else { t.hover });
+        }
+        let m = crate::bidi::Mirror::new(r);
+        ui.painter().circle_filled(m.pos(egui::pos2(r.left() + 19.0, r.center().y)), 6.0, theme::account_color(n as u8));
+        let g = ui.painter().layout_no_wrap(label.to_string(), theme::regular(crate::sizes::BODY), t.text);
+        ui.painter().galley(egui::pos2(m.start(r.left() + 36.0, g.size().x), r.center().y - g.size().y / 2.0), g, t.text);
+        if resp.clicked() {
+            acts.push(Action::Run("view.accountAppearance", serde_json::json!({"account": account, "color": n})));
+            ui.close();
+        }
+    }
+}
+
+
 /// The ribbon's buttons as it's drawn: those from `icons_from` on are icons alone, their labels
 /// tooltips (it didn't fit the window); how wide each label is, and how far right (and left, for
 /// a right-to-left ribbon) they reached.
@@ -54,6 +78,19 @@ impl RibbonFit {
         }
         from
     }
+}
+
+/// Keep labels in a fixed group and its menus even when other toolbar commands compact.
+pub(crate) fn with_full_toolbar_labels(ui: &mut Ui, draw: impl FnOnce(&mut Ui)) {
+    let id = ribbon_fit_id();
+    let before = ui.ctx().data_mut(|d| {
+        let fit = d.get_temp_mut_or_default::<RibbonFit>(id);
+        let before = fit.clone();
+        fit.active = false;
+        before
+    });
+    draw(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(id, before));
 }
 
 pub fn ribbon_fit_id() -> egui::Id {
@@ -133,7 +170,7 @@ fn big_button(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: bool, o
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     reached(ui, rect);
     if fill {
-        ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), accent_fill(t, enabled, resp.hovered()));
+        ui.painter().rect_filled(rect, (rect.height() / 2.0).min(24.0), accent_fill(t, enabled, resp.hovered()));
     } else if on {
         ui.painter().rect(
             rect,
@@ -487,16 +524,17 @@ fn accent_button_drawn(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled
         named(ui, &resp, label, enabled, None);
         return resp;
     }
-    let font = theme::semibold(crate::sizes::BODY);
+    // Match the regular UI typeface rather than the heavier emphasis face.
+    let font = theme::regular(crate::sizes::BODY);
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, t.on_accent);
-    let size = vec2(galley.size().x + 40.0, 30.0);
+    let size = vec2(galley.size().x + 46.0, 32.0);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     named(ui, &resp, label, enabled, None);
-    ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), accent_fill(t, enabled, resp.hovered()));
+    ui.painter().rect_filled(rect, (rect.height() / 2.0).min(24.0), accent_fill(t, enabled, resp.hovered()));
     let m = crate::bidi::Mirror::new(rect);
-    let ir = m.rect(egui::Rect::from_min_size(rect.min + vec2(10.0, 7.0), vec2(16.0, 16.0)));
+    let ir = m.rect(egui::Rect::from_min_size(rect.min + vec2(12.0, 8.0), vec2(16.0, 16.0)));
     icons::paint(ui.painter(), ir, icon, t.on_accent);
-    let at = egui::pos2(m.start(rect.min.x + 32.0, galley.size().x), rect.min.y + (30.0 - galley.size().y) / 2.0);
+    let at = egui::pos2(m.start(rect.min.x + 34.0, galley.size().x), rect.center().y - galley.size().y / 2.0);
     ui.painter().galley_with_override_text_color(at, galley, t.on_accent);
     resp
 }
@@ -648,11 +686,8 @@ pub fn switch(ui: &mut Ui, t: &Tokens, on: &mut bool, label: &str) -> Response {
 }
 
 pub fn group_sep(ui: &mut Ui, t: &Tokens) {
-    ui.add_space(4.0);
-    let h = if classic(ui) { CLASSIC_BUTTON_H + CLASSIC_CAPTION_H } else { 26.0 };
-    let (r, _) = ui.allocate_exact_size(vec2(1.0, h), Sense::hover());
-    ui.painter().rect_filled(r, 0.0, t.border);
-    ui.add_space(4.0);
+    let _ = t;
+    ui.add_space(12.0);
     start_group(ui);
 }
 

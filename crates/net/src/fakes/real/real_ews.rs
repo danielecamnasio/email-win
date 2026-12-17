@@ -604,7 +604,6 @@ fn real_ews_big_reply_comes_as_its_text_first() {
         .unwrap();
     let item = made.find("ItemId").and_then(|i| i.attr("Id")).map(str::to_string).expect("made");
     let store = crate::fake::store("real-ews-text-first");
-    crate::fakes::fake_dav::looked_for_today(&store, "x3");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { id: "x3".into(), email: user.clone(), username: user, ews: Some(url), ..Default::default() };

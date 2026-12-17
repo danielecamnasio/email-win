@@ -36,8 +36,8 @@ mod tests {
     #[test]
     fn the_menu_bar_speaks_the_windows_language() {
         set_current(Lang::from_code("de").expect("German"));
-        assert_eq!(app_menu_word("About SamMail"), "Über SamMail");
-        assert_eq!(app_menu_word("Quit SamMail"), "SamMail beenden");
+        assert_eq!(app_menu_word("About SamMail"), "Über E-mail");
+        assert_eq!(app_menu_word("Quit SamMail"), "E-mail beenden");
         assert_eq!(app_menu_word("Hide others"), "Andere ausblenden");
         assert_eq!(app_menu_word("Redo"), "Wiederholen");
         for english in [

@@ -68,9 +68,7 @@ impl MailApp {
                 self.ui.tab = tab;
                 self.ui.ribbon_peek = hidden && !on;
             }
-            if r.double_clicked() {
-                acts.push(Action::Run("view.hideRibbon", json!({})));
-            }
+
         }
         // The Search tab's room kept while it isn't shown (in Mail, where it comes and goes): the
         // search box after the tabs moved under the pointer as it came.
@@ -81,7 +79,7 @@ impl MailApp {
 
     /// Whether the ribbon's buttons are drawn: always, unless it's hidden and no tab was clicked.
     pub(crate) fn ribbon_shown(&self) -> bool {
-        !self.session.prefs.ribbon_hidden || self.ui.ribbon_peek
+        true
     }
 
     /// The hidden ribbon, shown by a click on a tab, goes again with a press anywhere but on it,
@@ -123,27 +121,93 @@ impl MailApp {
             });
             return;
         }
+        // Mail always has one toolbar. No separate ribbon tabs or overflow tab switcher.
+        if self.session.module == Module::Mail {
+            self.ui.tab = RibbonTab::Home;
+        }
         let s = &self.session;
         let ust = &mut self.ui;
         // A narrow window scrolls the ribbon sideways rather than cutting buttons off; each tab
         // keeps its own place (one shared place opened View scrolled as far as Home was, which
         // gridcraft's ribbon found).
         // Right to left it starts scrolled to the right, where the row starts.
-        let rtl = i18n::current().rtl();
         // Its bar's line over the buttons' lower edge, as before: room for it made the ribbon taller
         // in a narrow window than in a wide one.
         ui.spacing_mut().scroll.floating_allocated_width = 0.0;
-        egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).stick_to_right(rtl).show(ui, |ui| {
-            widgets::scrolled_row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                widgets::start_group(ui);
-                match ust.tab {
-                    RibbonTab::Home => mail_tabs::ribbon_home(ui, s, t, acts),
-                    RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
-                    RibbonTab::Search => mail_tabs::ribbon_search(ui, s, ust, t, acts),
-                    RibbonTab::View => mail_tabs::ribbon_view(ui, s, t, ust.dark, acts),
-                }
+        ui.horizontal(|ui| {
+            // Only the two scrolling arrows remain fixed at the end.
+            let tools_width = (ui.available_width() - 64.0).max(80.0);
+            let offset_id = egui::Id::unique(("one-ui-toolbar-offset", ust.tab));
+            let mut offset = ui.ctx().data(|d| d.get_temp::<f32>(offset_id)).unwrap_or(0.0);
+            let mut max_offset = 0.0;
+            ui.allocate_ui_with_layout(vec2(tools_width, 34.0), Layout::top_down(Align::Min), |ui| {
+                ui.set_max_width(tools_width);
+                let scrolled = egui::ScrollArea::horizontal().id_salt(("ribbon", ust.tab)).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).horizontal_scroll_offset(offset).show(ui, |ui| {
+                    widgets::scrolled_row(ui, |ui| {
+                        ui.spacing_mut().item_spacing.x = 3.0;
+                        widgets::start_group(ui);
+                        match ust.tab {
+                            RibbonTab::Home => {
+                                mail_tabs::ribbon_home(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts);
+                                let message = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
+                                let attachments = message.is_some_and(|p| !p.attachments.is_empty());
+                                // View, Print and Save share one horizontal pill.
+                                egui::Frame::new()
+                                    .corner_radius(18)
+                                    .stroke(egui::Stroke::new(1.0, t.border.gamma_multiply(0.65)))
+                                    .inner_margin(egui::Margin::symmetric(10, 2))
+                                    .show(ui, |ui| {
+                                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(false), |ui| {
+                                            widgets::with_full_toolbar_labels(ui, |ui| {
+                                                ui.spacing_mut().item_spacing.x = 6.0;
+                                                let view = widgets::menu_tool_button(ui, Icon::Layout, "View", &t, true);
+                                                crate::menus::drop_down(&view).show(|ui| {
+                                                    ui.set_min_width(240.0);
+                                                    egui::ScrollArea::vertical().max_height(380.0).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                                                        mail_tabs::ribbon_view(ui, s, t, ust.dark, acts);
+                                                    });
+                                                });
+                                                if widgets::tool_button(ui, Icon::Print, "Print", &t, message.is_some()).clicked() {
+                                                    acts.push(Action::Print);
+                                                }
+                                                let save = widgets::menu_tool_button(ui, Icon::Save, "Save", &t, message.is_some());
+                                                crate::menus::drop_down(&save).show(|ui| {
+                                                    for (label, enabled, action) in [
+                                                        ("Save as", message.is_some(), Action::SaveMessage),
+                                                        ("Save attachments", attachments, Action::SaveAll),
+                                                    ] {
+                                                        if ui.add_enabled(enabled, egui::Button::new(tl!(label))).clicked() {
+                                                            acts.push(action);
+                                                            ui.close();
+                                                        }
+                                                    }
+                                                });
+                                            });
+                                        });
+                                    });
+                            },
+                            RibbonTab::SendReceive => mail_tabs::ribbon_send_receive(ui, s, t, ust.has_files, &mut ust.send_receive.open, acts),
+                            RibbonTab::Search => mail_tabs::ribbon_search(ui, s, ust, t, acts),
+                            RibbonTab::View => mail_tabs::ribbon_view(ui, s, t, ust.dark, acts),
+                        }
+                    });
+                });
+                max_offset = (scrolled.content_size.x - scrolled.inner_rect.width()).max(0.0);
+                offset = scrolled.state.clamped_offset().x.clamp(0.0, max_offset);
             });
+            for (icon, direction, label) in [(Icon::ChevronLeft, -1.0, "Previous"), (Icon::ChevronRight, 1.0, "Next")] {
+                let enabled = if direction < 0.0 { offset > 0.5 } else { offset < max_offset - 0.5 };
+                let (rect, response) = ui.allocate_exact_size(vec2(24.0, 32.0), if enabled { Sense::click() } else { Sense::hover() });
+                widgets::named(ui, &response, tl!(label), enabled, None);
+                if enabled && response.hovered() { ui.painter().rect_filled(rect, 12, t.hover); }
+                icons::paint(ui.painter(), icons::centered(rect, 16.0), icon, if enabled { t.text } else { t.faint });
+                if enabled && response.on_hover_text(tl!(label)).clicked() {
+                    offset = (offset + direction * (tools_width - 60.0).max(80.0)).clamp(0.0, max_offset);
+                    ui.ctx().request_repaint();
+                }
+            }
+            ui.ctx().data_mut(|d| d.insert_temp(offset_id, offset));
+
         });
     }
 }
@@ -194,7 +258,7 @@ pub(crate) fn card_under_ribbon(ui: &Ui, t: &Tokens, room: egui::Rect) {
         return;
     }
     let rect = egui::Rect::from_min_max(egui::pos2(room.left() - 5.0, top), egui::pos2(room.right() + 5.0, bottom));
-    let fill = if t.dark { t.surface } else { egui::Color32::WHITE };
+    let fill = t.chrome;
     // Its fill alone, no outline: the line under the ribbon is its one edge (the card's outline
     // and the panel's made four edges within 47 points).
     ui.painter()

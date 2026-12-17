@@ -185,7 +185,7 @@ fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
         let line = ui.available_rect_before_wrap();
         ui.painter().line_segment([egui::pos2(line.left() + 24.0, edge), egui::pos2(line.right() - 24.0, edge)], egui::Stroke::new(1.0, t.border));
     }
-    egui::ScrollArea::vertical().auto_shrink(false).id_salt(("reading", in_window, r.key.to_id(), viewing)).show(ui, |ui| {
+    egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt(("reading", in_window, r.key.to_id(), viewing)).show(ui, |ui| {
         // Scrolled by a key of the user's own (issue #414); a page keeps a line or two in sight. At
         // once: a press while egui still animated the last one cut that one short.
         if !in_window && let Some((_, steps, pages)) = s.reading_scroll.take().filter(|(k, ..)| *k == r.key) {

@@ -48,67 +48,10 @@ const MAIL: &[ToolbarItem] = &[
     off("mail.sync", "Send / Receive all folders", "Send & Receive"),
     off("folder.sync", "Update folder", "Send & Receive"),
     off("outbox.send", "Send all", "Send & Receive"),
-    off("event.create", "New event", "New"),
-    off("task.create", "New task", "New"),
-    off("contact.create", "New contact", "New"),
-    off("note.create", "New note", "New"),
 ];
 
-const CALENDAR: &[ToolbarItem] = &[
-    on("event.create", "New event", "New"),
-    on("calendar.findFree", "Meeting length", "Free time"),
-    on("calendar.sideBySide", "Side by side", "Free time"),
-    on("calendar.exportPdf", "Print", "Print"),
-    off("calendar.view", "Calendar views", "Views"),
-    off("mail.new", "New mail", "New"),
-    off("task.create", "New task", "New"),
-    off("contact.create", "New contact", "New"),
-    off("note.create", "New note", "New"),
-    off("mail.sync", "Send / Receive all folders", "Send & Receive"),
-];
-
-const PEOPLE: &[ToolbarItem] = &[
-    on("contact.create", "New contact", "New"),
-    on("contact.update", "Edit", "Contact"),
-    on("contact.delete", "Delete", "Contact"),
-    on("people.exportPdf", "Print", "Print"),
-    on("view.people", "People views", "Views"),
-    off("mail.new", "New mail", "New"),
-    off("event.create", "New event", "New"),
-    off("task.create", "New task", "New"),
-    off("note.create", "New note", "New"),
-    off("mail.sync", "Send / Receive all folders", "Send & Receive"),
-];
-
-const TASKS: &[ToolbarItem] = &[
-    on("task.create", "New task", "New"),
-    on("task.update", "Open", "Task"),
-    on("task.complete", "Mark complete", "Task"),
-    on("task.delete", "Delete", "Task"),
-    on("tasks.exportPdf", "Print", "Print"),
-    on("task.arrange", "Arrange by", "Views"),
-    off("mail.new", "New mail", "New"),
-    off("event.create", "New event", "New"),
-    off("contact.create", "New contact", "New"),
-    off("note.create", "New note", "New"),
-    off("mail.sync", "Send / Receive all folders", "Send & Receive"),
-];
-
-const NOTES: &[ToolbarItem] = &[
-    on("note.create", "New note", "New"),
-    on("note.delete", "Delete", "Note"),
-    on("note.update", "Color", "Note"),
-    on("note.arrange", "Arrange by", "Views"),
-    off("mail.new", "New mail", "New"),
-    off("event.create", "New event", "New"),
-    off("task.create", "New task", "New"),
-    off("contact.create", "New contact", "New"),
-    off("mail.sync", "Send / Receive all folders", "Send & Receive"),
-];
-
-/// Every module with a toolbar, as `view.module` names them.
-pub const TOOLBAR_MODULES: [(Module, &str); 5] =
-    [(Module::Mail, "mail"), (Module::Calendar, "calendar"), (Module::People, "people"), (Module::Tasks, "tasks"), (Module::Notes, "notes")];
+/// Only the mail toolbar is configurable.
+pub const TOOLBAR_MODULES: [(Module, &str); 1] = [(Module::Mail, "mail")];
 
 /// How many buttons a toolbar holds at most (more than any module has to offer).
 pub const TOOLBAR_MAX: usize = 64;
@@ -117,14 +60,11 @@ pub const TOOLBAR_MAX: usize = 64;
 pub fn toolbar_items(module: Module) -> &'static [ToolbarItem] {
     match module {
         Module::Mail => MAIL,
-        Module::Calendar => CALENDAR,
-        Module::People => PEOPLE,
-        Module::Tasks => TASKS,
-        Module::Notes => NOTES,
+        _ => &[],
     }
 }
 
-/// The module `code` names (`mail`, `calendar`…).
+/// The module named by a saved toolbar code.
 pub fn toolbar_module(code: &str) -> Option<Module> {
     TOOLBAR_MODULES.iter().find(|(_, c)| *c == code).map(|(m, _)| *m)
 }

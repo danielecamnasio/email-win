@@ -1,12 +1,4 @@
-//! Invitations as they arrive: into the calendar as tentative before they're answered (issue
-//! #20), in the account's calendar on its server once that's known (issue #30).
-//!
-//! An account's calendars are found after its mail (the first sync, or again when the user gives
-//! the calendar server's address), so an invitation can arrive before there's anywhere on the
-//! server to put it. It's held until the account's calendars are found, then put there; one
-//! that waited too long (the server is slow, refuses, or is never reached) goes to the calendar
-//! on this computer, and moves to the server's calendar once there is one. Nothing is lost
-//! either way: held invitations are kept with the calendar (`pim.json`), not just in memory.
+//! Handle invitations in mail without waiting for calendar discovery.
 
 use sammail_model::pim::{HeldInvite, LOCAL, is_server_calendar};
 
@@ -14,12 +6,6 @@ use super::*;
 
 /// Most arrived messages waiting for their bodies to be looked at for an invitation.
 const MAX_ARRIVED_INVITES: usize = 200;
-/// Most invitations held per account; more are put in the calendar on this computer at once.
-const MAX_HELD: usize = 200;
-/// The largest invitation held (its calendar is kept as text until it's put in the calendar).
-const MAX_HELD_ICS: usize = 256 << 10;
-/// Most bytes of invitations held per account (they are kept in the calendar's file).
-const MAX_HELD_BYTES: usize = 2 << 20;
 /// How long an invitation waits for the account's calendars to be found before it goes to the
 /// calendar on this computer (it moves to the server's once that's found).
 pub(crate) const HOLD_SECS: i64 = 180;
@@ -30,6 +16,9 @@ impl Session {
     /// New mail that may hold an invitation (issue #20), or a guest's answer to the user's
     /// meeting (issue #236): looked at now when its body is here, else when it comes.
     pub(crate) fn invitations_arrived(&mut self, arrived: &[Summary]) {
+        if !self.personal_data_enabled {
+            return;
+        }
         if !self.prefs.tentative_invites && !self.prefs.record_answers {
             return;
         }
@@ -44,28 +33,20 @@ impl Session {
 
     /// An arrived message's body came: its invitation, if it has one, into the calendar.
     pub(crate) fn invitation_body(&mut self, key: &MessageKey) {
+        if !self.personal_data_enabled {
+            return;
+        }
         if let Some(i) = self.arrived_invites.iter().position(|k| k == key) {
             self.arrived_invites.remove(i);
             self.take_invitation(key);
         }
     }
 
-    /// Whether an account's calendars are still to be found (issue #30): it has a server that
-    /// is asked for them (CalDAV, Exchange), and hasn't answered yet. An OAuth account without
-    /// a calendar sign-in of its own is never asked, so never waits.
-    pub fn calendars_pending(&self, account: &str) -> bool {
-        let Some(a) = self.account(account) else { return false };
-        let c = &a.config;
-        let asked = c.graph.is_some() || c.ews.is_some() || c.oauth.is_none() || c.dav.as_ref().is_some_and(|d| d.username.is_some());
-        c.has_server() && asked && self.pim.get(account).is_none_or(|p| p.dav_checked.is_none())
-    }
-
-    /// An arrived invitation into the calendar; held while the account's calendars are still to
-    /// be found (issue #30). Only an invitation or a cancellation is held (a calendar sent for
-    /// reading, or a guest's answer, has nothing to put in the calendar), and only so much of
-    /// them: past that, one goes to the calendar on this computer at once (it moves to the
-    /// server's later), so the calendar's file stays small. Whether anything changed.
+    /// Process the message locally. Legacy held invitations can still be recovered.
     pub(crate) fn take_invitation(&mut self, key: &MessageKey) -> bool {
+        if !self.personal_data_enabled {
+            return false;
+        }
         let Some((ics, sender)) = self.message_ics(key, None) else { return false };
         // A guest's answer to the user's meeting: recorded as it comes (issue #236).
         let cal = ical::parse_in(&ics, self.clock.local_zone());
@@ -75,27 +56,15 @@ impl Session {
         if !self.prefs.tentative_invites {
             return false;
         }
-        let account = key.account.clone();
-        let invitation = || matches!(ical::parse_in(&ics, self.clock.local_zone()).method.as_deref(), Some("REQUEST" | "CANCEL"));
-        if self.calendars_pending(&account) && ics.len() <= MAX_HELD_ICS && invitation() {
-            let now = self.clock.now;
-            let p = self.pim_mut(&account);
-            if p.held.iter().any(|h| &h.key == key) {
-                return false;
-            }
-            let bytes = p.held.iter().map(|h| h.ics.len()).fold(ics.len(), usize::saturating_add);
-            if p.held.len() < MAX_HELD && bytes <= MAX_HELD_BYTES {
-                p.held.push(HeldInvite { key: key.clone(), since: now, ics, from: sender });
-                self.save_pim(&account);
-                return false;
-            }
-        }
-        self.take_calendar(&account, &ics, &sender)
+        self.take_calendar(&key.account, &ics, &sender)
     }
 
     /// Put an account's held invitations in its calendar, in the order they came: all of them
     /// (its calendars were found), or those that waited long enough.
     pub(crate) fn release_held(&mut self, account: &str, all: bool) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let now = self.clock.now;
         let gone = self.account(account).is_none();
         let Some(p) = self.pim.get_mut(account) else { return };
@@ -145,6 +114,9 @@ impl Session {
     /// Invitations that waited too long for their account's calendars: into the calendar on
     /// this computer (called from [`Session::tick`]; cheap when nothing waits).
     pub(crate) fn held_invitations_due(&mut self) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let now = self.clock.now;
         let due: Vec<String> =
             self.pim.iter().filter(|(_, p)| p.held.iter().any(|h| now.saturating_sub(h.since) >= HOLD_SECS)).map(|(a, _)| a.clone()).collect();
@@ -156,6 +128,9 @@ impl Session {
     /// The user's answers to the invitations SamMail put on this computer (uid, answer), those
     /// answered.
     pub(crate) fn answered_here(&self, account: &str) -> Vec<(String, String)> {
+        if !self.personal_data_enabled {
+            return Vec::new();
+        }
         let mine = self.my_addresses();
         let Some(p) = self.pim.get(account) else { return Vec::new() };
         p.placed
@@ -179,6 +154,9 @@ impl Session {
     /// already (CalDAV scheduling put it there) keeps the server's copy, with the answer given
     /// here (`answered`, read before the sync's copy took its place). Those held go in now.
     pub(crate) fn calendars_found(&mut self, account: &str, answered: &[(String, String)]) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let mine = self.my_addresses();
         let me = self.account(account).map(|a| a.config.email.clone()).unwrap_or_default();
         let p = self.pim_mut(account);
@@ -232,6 +210,9 @@ impl Session {
     /// Whether `account`'s calendar is on Exchange (on premises through EWS, or Microsoft 365
     /// through Graph), whose server puts the invitations it delivers in the calendar itself.
     pub(crate) fn exchange_places_invites(&self, account: &str) -> bool {
+        if !self.personal_data_enabled {
+            return false;
+        }
         self.account(account).is_some_and(|a| a.config.ews.is_some() || a.config.graph.is_some())
     }
 
@@ -256,16 +237,15 @@ impl Session {
     /// sent: the organizer hears only the user's own answer. One the server put in the calendar
     /// already (CalDAV scheduling) isn't added twice. Whether anything changed.
     pub(super) fn take_calendar(&mut self, account: &str, ics: &str, sender: &str) -> bool {
+        if !self.personal_data_enabled {
+            return false;
+        }
         let cal = ical::parse_in(ics, self.clock.local_zone());
         // Exchange puts an invitation in the calendar itself as it's delivered, and changes or
         // cancels it there as its organizer does, as Outlook finds it (issue #364): a copy made
         // here beside the server's had the meeting in the calendar twice. Its calendar is read
         // again instead, so the server's copy shows soon.
         if self.exchange_places_invites(account) {
-            let job = Job::SyncDav { account: account.to_string() };
-            if !self.jobs.contains(&job) {
-                self.jobs.push(job);
-            }
             return false;
         }
         let Some(uid) = cal.events.first().map(|e| e.uid.clone()).filter(|u| !u.trim().is_empty()) else { return false };

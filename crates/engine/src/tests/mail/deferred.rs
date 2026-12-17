@@ -256,8 +256,7 @@ fn a_body_arriving_during_the_cache_read_wins() {
     assert!(!r.text_first && r.parsed.as_ref().unwrap().subject == "Colour notes", "the full body is shown");
 }
 
-/// Commands that only change the list or the view (typing in the search box, the Focused tab,
-/// a filter, the sort) leave the open message's body being got ready on the other thread.
+/// Commands that only change the list or the view (typing in the search box, a filter, the sort) leave the open message's body being got ready on the other thread.
 #[test]
 fn list_and_view_commands_leave_the_body_waiting() {
     let mut s = sample_session("deferred-list-view");
@@ -267,7 +266,7 @@ fn list_and_view_commands_leave_the_body_waiting() {
     let parsed = s.bodies_parsed_here();
     let registry = s.registry();
     let leaves = |id: &str| registry.get(id).is_some_and(|c| c.leaves_body);
-    for id in ["list.filter", "list.focusTab", "search.run", "search.clear", "view.reverseSort", "view.arrange", "view.folderPane", "dataFile.idle"] {
+    for id in ["list.filter", "search.run", "search.clear", "view.reverseSort", "view.arrange", "view.folderPane", "dataFile.idle"] {
         assert!(leaves(id), "{id}");
     }
     s.run("view.reverseSort", &json!({})).unwrap();
@@ -311,7 +310,6 @@ fn the_commands_that_leave_the_body_waiting_are_these() {
         "folder.open",
         "folder.unified",
         "list.filter",
-        "list.focusTab",
         "list.messages",
         "search.run",
         "search.clear",

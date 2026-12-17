@@ -147,12 +147,13 @@ impl Session {
     /// those a meeting's form shows (issue #277). Called each tick: nothing unless the calendar
     /// is shown with such a calendar ticked, or a meeting's guests were asked for lately.
     pub(crate) fn free_busy_due(&mut self) {
-        if let Some((account, guests, day, until)) = self.free_busy.assisting.clone() {
+        let Some(cache) = self.free_busy.as_mut() else { return };
+        if let Some((account, guests, day, until)) = cache.assisting.clone() {
             if self.clock.now < until {
                 let shown = (self.clock.midnight(day), self.clock.midnight(day + 1));
                 self.ask_times(&account, guests, self.free_busy_window((day, day + 1)), shown, Asker::Guests);
             } else {
-                self.free_busy.assisting = None;
+                cache.assisting = None;
             }
         }
         if self.module != Module::Calendar {
@@ -173,12 +174,13 @@ impl Session {
     /// Ask `account`'s server for `people`'s times over `from..to`, those not known as far as
     /// `shown_from..shown_to` reaches, or known a while, for `asker`.
     fn ask_times(&mut self, account: &str, people: Vec<String>, (from, to): (i64, i64), (shown_from, shown_to): (i64, i64), asker: Asker) {
+        let Some(cache) = self.free_busy.as_mut() else { return };
         let now = self.clock.now;
         let account = account.to_string();
         let ask: Vec<String> = people
             .into_iter()
             .filter(|email| {
-                let Some(k) = self.free_busy.of(asker).get(&(account.clone(), email.clone())) else { return true };
+                let Some(k) = cache.of(asker).get(&(account.clone(), email.clone())) else { return true };
                 if k.waiting.is_some_and(|(_, _, at)| now < at.saturating_add(WAIT_MAX)) {
                     return false;
                 }
@@ -192,7 +194,7 @@ impl Session {
             return;
         }
         for email in &ask {
-            self.free_busy.of_mut(asker).entry((account.clone(), email.clone())).or_default().waiting = Some((from, to, now));
+            cache.of_mut(asker).entry((account.clone(), email.clone())).or_default().waiting = Some((from, to, now));
         }
         self.jobs.push(Job::FreeBusy { account, people: ask, from, to });
     }
@@ -200,6 +202,9 @@ impl Session {
     /// A meeting's guests (their addresses) whose times its Scheduling Assistant shows around
     /// `day` (issue #277): asked for of `account`'s server now, and kept fresh while it's open.
     pub fn want_guest_times(&mut self, account: &str, guests: &[String], day: i64) {
+        if self.free_busy.is_none() {
+            return;
+        }
         let mine = self.my_addresses();
         let mut people: Vec<String> =
             guests.iter().map(|g| g.trim().to_ascii_lowercase()).filter(|g| sammail_model::addr::is_valid_email(g) && !mine.contains(g)).collect();
@@ -207,17 +212,22 @@ impl Session {
         people.dedup();
         people.truncate(GUESTS_MAX);
         if people.is_empty() {
-            self.free_busy.assisting = None;
+            if let Some(cache) = &mut self.free_busy {
+                cache.assisting = None;
+            }
             return;
         }
         let shown = (self.clock.midnight(day), self.clock.midnight(day + 1));
         self.ask_times(account, people.clone(), self.free_busy_window((day, day + 1)), shown, Asker::Guests);
-        self.free_busy.assisting = Some((account.to_string(), people, day, self.clock.now.saturating_add(ASSIST_FOR)));
+        if let Some(cache) = &mut self.free_busy {
+            cache.assisting = Some((account.to_string(), people, day, self.clock.now.saturating_add(ASSIST_FOR)));
+        }
     }
 
     /// What's known of a guest's times through `account` (issue #277).
     pub fn guest_times(&self, account: &str, email: &str) -> GuestTimes {
-        match self.free_busy.guests.get(&(account.to_string(), email.trim().to_ascii_lowercase())) {
+        let Some(cache) = &self.free_busy else { return GuestTimes::Unknown(String::new()) };
+        match cache.guests.get(&(account.to_string(), email.trim().to_ascii_lowercase())) {
             Some(k) if k.answered.is_some() && k.error.is_some() => GuestTimes::Unknown(k.error.clone().unwrap_or_default()),
             Some(k) if k.answered.is_some() => GuestTimes::Known { from: k.from, to: k.to, busy: k.busy.clone(), work: k.work.clone() },
             _ => GuestTimes::Asking,
@@ -229,20 +239,21 @@ impl Session {
     /// as before they were kept apart (an answer to a window asked before the one waited for now
     /// is kept too, but the wait goes on).
     pub(crate) fn free_busy_answered(&mut self, account: &str, from: i64, to: i64, answers: Vec<FreeBusyAnswer>) {
+        let Some(cache) = self.free_busy.as_mut() else { return };
         let now = self.clock.now;
         for a in answers {
             let key = (account.to_string(), a.email.trim().to_ascii_lowercase());
             let waits = |k: &Known| k.waiting.is_some_and(|(f, t, _)| (f, t) == (from, to));
             let askers: Vec<Asker> =
-                [Asker::Calendar, Asker::Guests].into_iter().filter(|w| self.free_busy.of(*w).get(&key).is_some_and(waits)).collect();
+                [Asker::Calendar, Asker::Guests].into_iter().filter(|w| cache.of(*w).get(&key).is_some_and(waits)).collect();
             let askers = if askers.is_empty() {
-                let guests = self.free_busy.guests.contains_key(&key);
+                let guests = cache.guests.contains_key(&key);
                 if guests { vec![Asker::Calendar, Asker::Guests] } else { vec![Asker::Calendar] }
             } else {
                 askers
             };
             for asker in askers {
-                let k = self.free_busy.of_mut(asker).entry(key.clone()).or_default();
+                let k = cache.of_mut(asker).entry(key.clone()).or_default();
                 if waits(k) {
                     k.waiting = None;
                 }
@@ -258,17 +269,19 @@ impl Session {
     /// When the owner of a calendar shared for its free/busy time alone works, when their server
     /// said (issue #185): `None` for any other calendar, or when it didn't.
     pub fn calendar_work(&self, account: &str, calendar: &str) -> Option<&sammail_model::pim::work_hours::WorkHours> {
+        let cache = self.free_busy.as_ref()?;
         let free_busy = self.pim.get(account)?.calendars.iter().any(|c| c.id == calendar && c.free_busy);
         let email = shared_calendar_owner(calendar).filter(|_| free_busy)?;
-        self.free_busy.known.get(&(account.to_string(), email.to_string()))?.work.as_ref()
+        cache.known.get(&(account.to_string(), email.to_string()))?.work.as_ref()
     }
 
     /// What's known of a calendar shared for its free/busy time alone, whose owner it is: `None`
     /// for any other calendar.
     pub(crate) fn free_busy_covered(&self, account: &str, calendar: &str) -> Option<(String, Covered)> {
+        let cache = self.free_busy.as_ref()?;
         let free_busy = self.pim.get(account)?.calendars.iter().any(|c| c.id == calendar && c.free_busy);
         let email = shared_calendar_owner(calendar).filter(|_| free_busy)?.to_string();
-        let covered = match self.free_busy.known.get(&(account.to_string(), email.clone())) {
+        let covered = match cache.known.get(&(account.to_string(), email.clone())) {
             // Asked for again (further on, or as they're refreshed): what comes is waited for.
             Some(k) if k.waiting.is_some() => Covered::Asking,
             Some(k) if k.answered.is_some() && k.error.is_some() => Covered::Unknown,
@@ -280,9 +293,10 @@ impl Session {
 
     /// What a calendar shared for its free/busy time alone shows: `None` for any other.
     pub fn free_busy_state(&self, account: &str, calendar: &str) -> Option<FreeBusyState<'_>> {
+        let cache = self.free_busy.as_ref()?;
         let free_busy = self.pim.get(account)?.calendars.iter().any(|c| c.id == calendar && c.free_busy);
         let email = shared_calendar_owner(calendar).filter(|_| free_busy)?;
-        let Some(k) = self.free_busy.known.get(&(account.to_string(), email.to_string())).filter(|k| k.answered.is_some()) else {
+        let Some(k) = cache.known.get(&(account.to_string(), email.to_string())).filter(|k| k.answered.is_some()) else {
             return Some(FreeBusyState::Asking);
         };
         Some(match &k.error {
@@ -294,11 +308,12 @@ impl Session {
     /// The free/busy times of the calendars shown that have only those, overlapping
     /// `[from, to)`, as agenda items (their subject when shared; [`AgendaItem::busy_only`]).
     pub(crate) fn free_busy_items(&self, from: i64, to: i64, out: &mut Vec<AgendaItem>) {
+        let Some(cache) = &self.free_busy else { return };
         for (account, p) in &self.pim {
             let Some(acc) = self.account(account) else { continue };
             for cal in p.calendars.iter().filter(|c| c.free_busy && self.calendar_shown(account, &c.id)) {
                 let Some(email) = shared_calendar_owner(&cal.id) else { continue };
-                let Some(k) = self.free_busy.known.get(&(account.clone(), email.to_string())) else { continue };
+                let Some(k) = cache.known.get(&(account.clone(), email.to_string())) else { continue };
                 for b in k.busy.iter().filter(|b| b.start < to && b.end.max(b.start.saturating_add(1)) > from) {
                     // A whole day or more from midnight to midnight is a day's: drawn as one.
                     let midnight = |t: i64| self.clock.local(t).rem_euclid(86_400) == 0;

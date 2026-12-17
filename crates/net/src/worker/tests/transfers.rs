@@ -26,7 +26,6 @@ fn a_pop_accounts_send_receive_says_how_it_goes_and_stops_when_cancelled() {
     let drop: Vec<(String, Vec<u8>)> = (0..4).map(|i| (format!("u{i}"), mail(i))).collect();
     let server = crate::pop::fake::serve(drop);
     let store = crate::fake::store("transfers");
-    crate::fakes::fake_dav::looked_for_today(&store, "p1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     let account = AccountConfig { smtp: no_smtp(), ..pop_account(server.port) };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
@@ -78,7 +77,6 @@ fn an_imap_accounts_send_receive_says_its_folders() {
     st.lock().unwrap().add("INBOX", "hello", &[]);
     let port = crate::fake::serve_tcp(&st);
     let store = crate::fake::store("transfers-imap");
-    crate::fakes::fake_dav::looked_for_today(&store, "i1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let account = AccountConfig { smtp: no_smtp(), ..imap_account("i1", port) };
@@ -102,7 +100,6 @@ fn a_big_pop_download_shows_its_mail_as_it_comes() {
         (0..3).map(|i| (format!("u{i}"), format!("Subject: B{i}\r\nMessage-ID: <b{i}@x>\r\n\r\n{big}\r\n").into_bytes())).collect();
     let server = crate::pop::fake::serve(drop);
     let store = crate::fake::store("transfers-batches");
-    crate::fakes::fake_dav::looked_for_today(&store, "p1");
     let mut pool = Pool::new(store.clone(), std::sync::Arc::new(MemoryCredentials::default()));
     let account = AccountConfig { smtp: no_smtp(), ..pop_account(server.port) };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });

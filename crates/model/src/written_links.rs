@@ -6,6 +6,9 @@ use std::ops::Range;
 use crate::work::steps;
 
 mod mail;
+mod web;
+pub(crate) use web::MAX_LINKS;
+pub use web::links_in;
 
 /// An address in a text: where it's written (bytes), and what it opens.
 #[derive(Clone, Debug, PartialEq, Eq)]

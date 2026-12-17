@@ -87,6 +87,7 @@ impl Session {
 
     /// Move the calendar: to a date, today, or by `step` days, weeks or months (its mode).
     pub fn cal_goto(&mut self, date: Option<&str>, step: i64) -> CmdResult {
+        self.require_calendar()?;
         let mut d = self.cal_day();
         match date.map(str::trim) {
             Some("today") | Some("") => d = sammail_model::dates::today(&self.clock),
@@ -124,11 +125,17 @@ impl Session {
 
     /// Whether a calendar is shown (ticked) in the calendar.
     pub fn calendar_shown(&self, account: &str, calendar: &str) -> bool {
+        if !self.personal_data_enabled {
+            return false;
+        }
         !self.prefs.hidden_calendars.contains(&Session::calendar_key(account, calendar))
     }
 
     /// The calendars shown, in the order the side pane lists them: (account, id, name, colour).
     pub fn shown_calendars(&self) -> Vec<(String, String, String, CalColor)> {
+        if !self.personal_data_enabled {
+            return Vec::new();
+        }
         self.accounts
             .iter()
             .filter_map(|a| self.pim.get(&a.config.id).map(|p| (a, p)))
@@ -165,6 +172,7 @@ impl Session {
     /// computer, as which calendars are shown is: a calendar can be someone else's, or shared
     /// with others who'd see its colour change on the server.
     pub fn set_calendar_color(&mut self, account: &str, calendar: &str, color: Option<u8>) -> CmdResult {
+        self.require_calendar()?;
         if let Some(c) = color.filter(|c| *c >= CALENDAR_COLORS) {
             return Err(CmdError::Params(format!("`color` is 0 to {} (not {c})", CALENDAR_COLORS - 1)));
         }
@@ -191,6 +199,9 @@ impl Session {
     /// The events between `from` and `to` of the calendars `keep` takes (an account's id, the
     /// calendar), unsorted.
     pub(crate) fn agenda_where(&self, from: i64, to: i64, keep: impl Fn(&str, &sammail_model::pim::CalendarInfo) -> bool) -> Vec<AgendaItem> {
+        if !self.personal_data_enabled {
+            return Vec::new();
+        }
         // Every address of the accounts' (their others too: an invitation to one needs its
         // answer like any).
         let mine = self.my_addresses();

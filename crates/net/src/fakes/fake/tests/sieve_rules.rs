@@ -37,7 +37,6 @@ fn rules_run_on_an_imap_server_through_sieve() {
         log: Vec::new(),
     });
     let store = store("sieve-rules");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.sieve_port = sieve_port;
     pool.submit(Job::Start { account: imap_account(imap_port, 1), password: Some(Secret("pw".into())) });
@@ -136,7 +135,6 @@ fn another_programs_reply_is_shown_and_never_doubled() {
         log: Vec::new(),
     });
     let store = store("sieve-theirs");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.sieve_port = sieve_port;
     pool.submit(Job::Start { account: imap_account(imap_port, 1), password: Some(Secret("pw".into())) });
@@ -200,7 +198,6 @@ fn a_rule_by_a_folders_role_is_written_before_the_folders_are_listed() {
         log: Vec::new(),
     });
     let store = store("sieve-unlisted");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.sieve_port = sieve_port;
     let account = AccountConfig { check_by_hand: true, ..imap_account(imap_port, 1) };

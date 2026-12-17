@@ -31,12 +31,12 @@ pub(super) fn header(s: &Session, st: &mut UiState, ui: &mut Ui, o: &Open<'_>, p
             conversation(ui, acts);
         } else {
             subject_line(s, &t, ui, o, acts);
-            ui.add_space(10.0);
+            ui.add_space(16.0);
             if part == Part::All {
                 conversation(ui, acts);
             }
             let beside = sender_card(s, st, ui, o, acts);
-            ui.add_space(8.0);
+            ui.add_space(12.0);
             follow_up_line(s, &t, ui, o.summary);
             if let Some(w) = &r.warning {
                 sender_warning(&t, ui, w);

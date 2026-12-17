@@ -21,6 +21,7 @@ impl Session {
     /// Subscribe to the calendar at `url` (iCal, `webcal://`) in an account (else the one on
     /// screen), named `name` (else the calendar's own name, else the link's host); read at once.
     pub fn subscribe_calendar(&mut self, account: Option<&str>, url: &str, name: Option<&str>) -> CmdResult {
+        self.require_calendar()?;
         let account = self.account_or_shown(account)?;
         let link = calendar_link(url)
             .ok_or_else(|| CmdError::Params(format!("not a calendar link: {}", url.trim().chars().take(80).collect::<String>())))?;
@@ -57,6 +58,7 @@ impl Session {
 
     /// Stop subscribing to a calendar (by its id or link): it and its events go.
     pub fn unsubscribe_calendar(&mut self, calendar: &str) -> CmdResult {
+        self.require_calendar()?;
         let id =
             if is_web_calendar(calendar) { calendar.to_string() } else { calendar_link(calendar).map(|l| web_calendar_id(&l)).unwrap_or_default() };
         let account = self.pim.iter().find(|(_, p)| p.subscribed.iter().any(|w| w.id == id)).map(|(a, _)| a.clone());
@@ -72,6 +74,7 @@ impl Session {
 
     /// Read subscribed calendars again now: one (by id), or all.
     pub fn refresh_web_calendars(&mut self, calendar: Option<&str>) -> CmdResult {
+        self.require_calendar()?;
         let all: Vec<(String, String)> = self
             .pim
             .iter()
@@ -92,6 +95,9 @@ impl Session {
 
     /// Calendars due to be read again (each frame: cheap when none is).
     pub(crate) fn web_calendars_due(&mut self) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let now = self.clock.now;
         let due: Vec<(String, String)> = self
             .pim
@@ -139,6 +145,9 @@ impl Session {
     /// What reading a subscribed calendar came to: its events replace what was kept (unless
     /// unchanged); a failure keeps them, and says why.
     pub(crate) fn apply_web_calendar(&mut self, account: &str, id: &str, read: WebRead) {
+        if !self.personal_data_enabled {
+            return;
+        }
         let now = self.clock.now;
         let zone = self.clock.local_zone();
         let p = self.pim_mut(account);

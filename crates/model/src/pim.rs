@@ -265,13 +265,13 @@ pub struct Tombstone {
 /// An account's calendars and address books.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pim {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub calendars: Vec<CalendarInfo>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<StoredEvent>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub books: Vec<BookInfo>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cards: Vec<StoredCard>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deleted: Vec<Tombstone>,
@@ -749,3 +749,31 @@ mod default_calendar_tests;
 mod shared_uid_tests;
 #[cfg(test)]
 mod web_calendar_tests;
+
+#[cfg(test)]
+mod document_tests {
+    use super::*;
+
+    #[test]
+    fn empty_collections_are_optional_in_legacy_documents() -> Result<(), serde_json::Error> {
+        let old = r#"{"calendars":[],"events":[],"books":[],"cards":[]}"#;
+        let data: Pim = serde_json::from_str(old)?;
+        assert_eq!(data, Pim::default());
+        let compact = serde_json::to_string(&data)?;
+        assert_eq!(compact, "{}");
+        assert_eq!(serde_json::from_str::<Pim>(&compact)?, data);
+        Ok(())
+    }
+
+    #[test]
+    fn populated_collections_survive_round_trip() -> Result<(), serde_json::Error> {
+        let mut data = Pim::default();
+        data.calendars.push(CalendarInfo { id: "local".into(), ..Default::default() });
+        data.books.push(BookInfo { id: "contacts".into(), ..Default::default() });
+        let value = serde_json::to_value(&data)?;
+        assert_eq!(value["calendars"][0]["id"], "local");
+        assert_eq!(value["books"][0]["id"], "contacts");
+        assert_eq!(serde_json::from_value::<Pim>(value)?, data);
+        Ok(())
+    }
+}

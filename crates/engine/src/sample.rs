@@ -9,12 +9,10 @@ use sammail_store::{FolderState, Store, StoreError};
 mod attachments;
 #[cfg(any(test, feature = "test-fixtures"))]
 pub mod big;
-mod pim;
 pub use attachments::{sample_banner_png, sample_docx, sample_pdf, sample_png, sample_xlsx};
-pub use pim::sample_pim;
 
 pub const SAMPLE_ACCOUNT: &str = "sample";
-/// The sample's second calendar (the studio's), beside the personal one.
+#[cfg(test)]
 pub const STUDIO_CALENDAR: &str = "studio";
 
 struct Mail {
@@ -39,8 +37,6 @@ enum Attach {
     Png,
     Text(&'static str),
     Pdf,
-    /// An invitation (`METHOD:REQUEST`) to the sample event with this uid.
-    Invite(&'static str),
     /// A Word document and an Excel workbook, written here (an order confirmation).
     Docx,
     Xlsx,
@@ -103,11 +99,11 @@ fn mails() -> Vec<Mail> {
             to: &[ME],
             cc: &[],
             subject: "Sound mix, version 3",
-            body: "Riley,\n\nVersion 3 of the mix is up on the shared drive. I lowered the music under the dialogue in the café scene and added the rain ambience you asked for.\n\nCan you come and hear it in the lab tomorrow? I sent an invitation.\n\nLet me know what you think!\nAna",
+            body: "Riley,\n\nVersion 3 of the mix is up on the shared drive. I lowered the music under the dialogue in the café scene and added the rain ambience you asked for.\n\nCan you come and hear it in the lab tomorrow? I attached the session notes.\n\nLet me know what you think!\nAna",
             ago: 60 * 26,
             seen: false,
             flagged: false,
-            attachments: &[("invite.ics", Attach::Invite("mix@sample.sammail"))],
+            attachments: &[("session.txt", Attach::Text("Version 3: dialogue, rain ambience and music balance."))],
             reply_to_index: None,
             html: None,
         },
@@ -262,9 +258,8 @@ pub fn seed_if_empty(store: &Store, now: i64) -> Result<bool, StoreError> {
     seed_if_empty_at(store, now, 0)
 }
 
-/// [`seed_if_empty`] with the local UTC offset (seconds), so the sample's events fall in local
-/// working hours.
-pub fn seed_if_empty_at(store: &Store, now: i64, offset: i64) -> Result<bool, StoreError> {
+/// Existing callers may supply a time offset. Message timestamps are stored in UTC.
+pub fn seed_if_empty_at(store: &Store, now: i64, _offset: i64) -> Result<bool, StoreError> {
     let accounts = store.load_accounts()?;
     let hollow = matches!(accounts.as_slice(), [a] if a.id == SAMPLE_ACCOUNT) && store.load_folders(SAMPLE_ACCOUNT).unwrap_or_default().is_empty();
     if !accounts.is_empty() && !hollow {
@@ -323,15 +318,6 @@ pub fn seed_if_empty_at(store: &Store, now: i64, offset: i64) -> Result<bool, St
                     data: sample_xlsx(),
                     ..Default::default()
                 },
-                Attach::Invite(uid) => {
-                    let events: Vec<_> = sample_pim(now, offset).events.into_iter().map(|e| e.event).filter(|e| e.uid == *uid).collect();
-                    OutAttachment {
-                        name: (*name).into(),
-                        mime: "text/calendar; method=REQUEST".into(),
-                        data: sammail_model::ical::write(&events, Some("REQUEST"), date).into_bytes(),
-                        ..Default::default()
-                    }
-                }
             })
             .collect();
         let d = Draft {
@@ -403,6 +389,5 @@ pub fn seed_if_empty_at(store: &Store, now: i64, offset: i64) -> Result<bool, St
     }
     store.save_folders(SAMPLE_ACCOUNT, &folders)?;
     store.save_accounts(&[account])?;
-    store.save_account_doc(SAMPLE_ACCOUNT, crate::session::pim::PIM_DOC, &sample_pim(now, offset))?;
     Ok(true)
 }

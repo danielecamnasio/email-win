@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::JunkList;
 use crate::session::{ListFilter, MoveTarget, ReadingPane, SearchScope, View, parse_key};
-use crate::{CmdError, CmdResult, CommandSpec, Registry, Session, p, parse_local};
+use crate::{CmdError, CmdResult, CommandSpec, Registry, Session, p};
 
 fn has_selection(s: &Session) -> Option<&'static str> {
     if s.selection.is_empty() { Some("no message selected") } else { None }
@@ -90,11 +90,6 @@ fn set_module(s: &mut Session, module: crate::Module) -> CmdResult {
     if module != crate::Module::Mail {
         return Err(crate::CmdError::Disabled("E-mail supports only mail".into()));
     }
-    // Leaving Mail ends a search of mail, as Outlook's does (issue #187): it went on behind the
-    // calendar, its words still in the box on the way back. A Search Folder's isn't one typed.
-    if module != crate::Module::Mail && s.search.is_some() && s.open_search_folder_name().is_none() {
-        s.run_search("", crate::SearchScope::All);
-    }
     s.module = module;
     Ok(json!({"module": s.module}))
 }
@@ -115,7 +110,6 @@ mod printing;
 mod security;
 mod signatures;
 pub(crate) use signatures::signature_param;
-mod tasks;
 mod templates;
 mod view;
 
@@ -126,9 +120,10 @@ pub fn registry() -> Registry {
     all.extend(navigation::commands());
     all.extend(compose::commands());
     all.extend(view::commands());
+    // Mail-only command surface: retain navigation and recipient lookup while
+    // removing calendar, contact editing, notes, tasks and meeting commands.
+    all.push(CommandSpec::new("view.mail", "Mail", "Navigation", |s, _| set_module(s, crate::Module::Mail)).key("Mod+1"));
     all.extend(pim::commands());
-    all.extend(tasks::commands());
-    all.extend(meetings::commands());
     all.extend(files::commands());
     all.extend(printing::commands());
     all.extend(security::commands());
@@ -143,35 +138,6 @@ pub fn registry() -> Registry {
 /// `account` from the params, else the account of the folder on screen.
 fn account_param(s: &Session, v: &Value) -> Result<String, CmdError> {
     s.account_or_shown(p::str(v, "account"))
-}
-
-/// The `categories` of an event or a task (a text split at `,` and `;`, or a list): trimmed,
-/// each once whatever its letters (`Vec::dedup` kept a repeat that wasn't next to the first), at
-/// most 20 of 100 characters. `None` when none are given.
-fn categories_param(v: &Value) -> Option<Vec<String>> {
-    let given: Vec<&str> = match v.get("categories")? {
-        Value::String(x) => x.split([',', ';']).collect(),
-        Value::Array(a) => a.iter().filter_map(Value::as_str).collect(),
-        _ => return None,
-    };
-    let mut seen = std::collections::HashSet::new();
-    // Cut before they're compared: two that differ only past the cut are one once kept.
-    let cut = |c: &str| c.trim().chars().take(100).collect::<String>().trim_end().to_string();
-    let list = given.into_iter().map(cut).filter(|c| !c.is_empty()).filter(|c| seen.insert(c.to_lowercase()));
-    Some(list.take(20).collect())
-}
-
-/// The `repeat` of an event or a task: `Some(None)` for none, `Some(Some(rule))`, `None` when it
-/// isn't given. A rule of its own (`FREQ=…`) can't hold a line break, which would end the line it
-/// goes into (an event's was let through, and made safe only as it was written).
-fn repeat_param(v: &Value) -> Result<Option<Option<String>>, CmdError> {
-    Ok(match p::str(v, "repeat").map(str::trim) {
-        None => None,
-        Some("" | "none" | "never") => Some(None),
-        Some(r @ ("daily" | "weekly" | "monthly" | "yearly")) => Some(Some(format!("FREQ={}", r.to_ascii_uppercase()))),
-        Some(r) if r.to_ascii_uppercase().starts_with("FREQ=") && r.len() < 500 && !r.contains(['\r', '\n']) => Some(Some(r.to_string())),
-        Some(r) => return Err(CmdError::Params(format!("`{r}` is not a repeat"))),
-    })
 }
 
 fn key_param(s: &Session, v: &Value) -> Result<sammail_model::MessageKey, CmdError> {

@@ -126,7 +126,6 @@ fn a_change_after_a_rename_outlives_a_failed_listing() {
     let dir = std::env::temp_dir().join(format!("sammail-jmap-relist-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let store = Store::open(&dir).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
     let account = account("a1", &server.base);
     pool.submit(Job::Start { account, password: Some(Secret(PASSWORD.into())) });
@@ -166,7 +165,6 @@ fn a_jmap_account_syncs_changes_and_sends() {
 
     let dir = crate::data_files::scratch::scratch("jmap-e2e");
     let store = Store::open(&dir).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
     let account = AccountConfig { name: "Me".into(), ..account("a1", &server.base) };
     assert!(!account.is_local());
@@ -330,7 +328,6 @@ fn an_account_with_no_identity_gets_one_and_sends() {
     let data = server.data.clone();
     let dir = crate::data_files::scratch::scratch("jmap-identity");
     let store = Store::open(&dir).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
     let account = AccountConfig { name: "Me".into(), ..account("a1", &server.base) };
     pool.submit(Job::Start { account, password: Some(Secret(PASSWORD.into())) });

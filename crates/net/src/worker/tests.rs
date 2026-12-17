@@ -1,7 +1,6 @@
 use super::*;
 use crate::waiting::{events_until, eventually, until};
 
-mod calendar_only;
 mod check_every;
 mod counts;
 mod drafts;
@@ -57,12 +56,6 @@ fn a_folder_waiting_to_be_read_isnt_queued_twice() {
     push_job(&mut q, Job::GetVacation { account: "a".into() });
     push_job(&mut q, Job::GetVacation { account: "a".into() });
     assert_eq!(q.len(), 4, "only the folder read is merged");
-    // A calendar sync waiting already: the second would send the first one's new items again
-    // before its results were merged (found testing issue #30 against Radicale).
-    push_job(&mut q, Job::SyncDav { account: "a".into() });
-    push_job(&mut q, Job::SyncDav { account: "a".into() });
-    push_job(&mut q, Job::SyncDav { account: "b".into() });
-    assert_eq!(q.len(), 6);
 }
 
 #[test]
@@ -158,10 +151,7 @@ fn a_sammail_data_file_is_imported() {
             && f.error.is_none()),
         "{facts:?}"
     );
-    assert!(
-        facts.iter().any(|f| f.path.ends_with("gone.pst") && f.kind == sammail_model::job::DataFileKind::Pst && f.error.is_some()),
-        "{facts:?}"
-    );
+    assert!(facts.iter().any(|f| f.path.ends_with("gone.pst") && f.kind == sammail_model::job::DataFileKind::Pst && f.error.is_some()), "{facts:?}");
     p.submit(Job::ImportPst { account: "p1".into(), path, resume: false });
     let seen = until(&p, "the import to end", |e| matches!(e, Event::Imported { done: true, .. }));
     assert!(seen.iter().any(|e| matches!(e, Event::Imported { messages: 1, done: true, error: None, .. })), "{seen:?}");

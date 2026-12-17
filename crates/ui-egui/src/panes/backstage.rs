@@ -118,6 +118,49 @@ fn kind(a: &AccountState) -> &'static str {
 /// What the File page's rail lists, top to bottom.
 pub(crate) const RAIL_LABELS: [&str; 9] = ["Back", "Info", "Open & Export", "Save as", "Save attachments", "Print", "Options", "About", "Exit"];
 
+/// Settings and account management in a centered modal, with the mail workspace behind it.
+/// The existing pages and actions are reused; nested account dialogs are drawn above this one.
+pub(crate) fn show_popup(s: &Session, st: &mut UiState, ctx: &egui::Context, acts: &mut Vec<Action>) {
+    if st.backstage.is_none() {
+        return;
+    }
+    let t = st.tokens;
+    let available = ctx.content_rect().size();
+    let width = (available.x - 76.0).clamp(280.0, 920.0);
+    let height = (available.y - 96.0).clamp(180.0, 640.0);
+    let frame = egui::Frame::new()
+        .fill(if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xF5) })
+        .stroke(egui::Stroke::new(1.0, t.border))
+        .corner_radius(crate::sizes::SURFACE_RADIUS)
+        .inner_margin(Margin::same(18));
+    let mut close = false;
+    let modal = egui::Modal::new(egui::Id::unique("email-settings-popup"))
+        .frame(frame)
+        .show(ctx, |ui| {
+            ui.set_width(width);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(tl!("Settings")).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if widgets::tiny_icon_button(ui, Icon::Close, "Close", &t).clicked() {
+                        close = true;
+                    }
+                });
+            });
+            ui.add_space(12.0);
+            let (rect, _) = ui.allocate_exact_size(vec2(width, (height - 118.0).max(80.0)), Sense::hover());
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
+            child.set_clip_rect(rect);
+            show(s, st, &mut child, acts);
+            ui.add_space(8.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if widgets::secondary_button(ui, "Close", &t, true).clicked() { close = true; }
+            });
+        });
+    if close || modal.response.should_close() {
+        st.backstage = None;
+    }
+}
+
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let Some(mut b) = st.backstage.take() else { return };
@@ -126,11 +169,11 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     // Where the interface's lines start, as the folder pane is: the right in Arabic and Hebrew
     // (it stayed at the left there, its names against its left edge).
     let side = if crate::i18n::current().rtl() { egui::Panel::right("backstage-rail") } else { egui::Panel::left("backstage-rail") };
-    side.exact_size(rail).frame(egui::Frame::new().fill(t.chrome).inner_margin(Margin::symmetric(0, 10))).show(ui, |ui| {
+    side.exact_size(rail).show_separator_line(false).frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).corner_radius(18).inner_margin(Margin::symmetric(4, 10))).show(ui, |ui| {
         // It scrolls in a short window: Options' parts under it took the rest past the
         // window's bottom, out of reach (About, Exit and the last parts, at the smallest).
-        egui::ScrollArea::vertical().id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
+        egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
             let r = rail_item(ui, &t, Icon::Back, "Back", false);
             if r.clicked() {
                 close = true;
@@ -142,22 +185,10 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                     b.page = page;
                 }
             }
-            // The open message, as Outlook's File › Save As, Save Attachments and Print.
             rail_divider(ui, &t);
-            let open = s.reading.as_ref().and_then(|r| r.parsed.as_ref());
-            let attachments = open.is_some_and(|p| !p.attachments.is_empty());
-            for (icon, label, on, action) in [
-                (Icon::File, "Save as", open.is_some(), Action::SaveMessage),
-                (Icon::Attach, "Save attachments", attachments, Action::SaveAll),
-                (Icon::Print, "Print", open.is_some(), Action::Print),
-            ] {
-                let r = ui.add_enabled_ui(on, |ui| rail_item(ui, &t, icon, label, false)).inner;
-                if on && r.clicked() {
-                    acts.push(action);
-                    close = true;
-                }
+            if rail_item(ui, &t, Icon::Ribbon, "Customize toolbar…", false).clicked() {
+                acts.push(Action::Dialog(Dialog::customize_toolbar(sammail_engine::Module::Mail)));
             }
-            rail_divider(ui, &t);
             for (page, icon, label) in [(Page::Options, Icon::Gear, "Options"), (Page::About, Icon::Unread, "About")] {
                 if rail_item(ui, &t, icon, label, b.page == page).clicked() {
                     b.page = page;
@@ -185,9 +216,11 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             }
         });
     });
-    egui::CentralPanel::default().frame(egui::Frame::new().fill(t.bg)).show(ui, |ui| {
-        egui::ScrollArea::vertical().auto_shrink(false).id_salt("backstage").show(ui, |ui| {
-            egui::Frame::new().inner_margin(Margin { left: 36, right: 36, top: 24, bottom: 32 }).show(ui, |ui| {
+    egui::CentralPanel::default().frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).inner_margin(Margin::same(8)).corner_radius(18)).show(ui, |ui| {
+        let content_width = ui.available_width();
+        egui::ScrollArea::both().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("backstage").show(ui, |ui| {
+            ui.set_width(content_width.max(360.0));
+            egui::Frame::new().inner_margin(Margin { left: 10, right: 12, top: 8, bottom: 16 }).show(ui, |ui| {
                 // Against the side the text starts on, as every row on the page: in Arabic and
                 // Hebrew its headings and cards were at the left.
                 crate::bidi::vertical(ui, |ui| {
@@ -316,12 +349,12 @@ fn heading(ui: &mut Ui, t: &Tokens, text: &str) {
 /// A card on a File page: its title and a line about it, then its rows.
 fn card(ui: &mut Ui, t: &Tokens, title: &str, about: Option<&str>, body: impl FnOnce(&mut Ui)) {
     egui::Frame::new()
-        .fill(t.surface)
-        .stroke(egui::Stroke::new(1.0, t.border))
+        .fill(if t.dark { egui::Color32::from_gray(0x2C) } else { egui::Color32::WHITE })
+        .stroke(egui::Stroke::NONE)
         // A surface's corners, as every dialog's and menu's (10, it was); its title the type
         // ramp's subtitle, which stands over its rows' names (15 points against their 14).
         .corner_radius(crate::sizes::SURFACE_RADIUS)
-        .inner_margin(Margin { left: 20, right: 20, top: 16, bottom: 10 })
+        .inner_margin(Margin { left: 14, right: 14, top: 12, bottom: 12 })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new(title).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text));
@@ -368,7 +401,7 @@ fn setting_row_at(
     let full = ui.available_width();
     let gap = 24.0;
     let text = |ui: &mut Ui, label: RichText, about: Option<egui::WidgetText>| {
-        ui.spacing_mut().item_spacing.y = 2.0;
+        ui.spacing_mut().item_spacing.y = 4.0;
         match about {
             Some(about) => {
                 ui.add(egui::Label::new(label).wrap());
@@ -728,7 +761,7 @@ fn about(
             egui::CollapsingHeader::new(RichText::new(format!("{} {} · {}", f.family, f.style, f.licence)).color(t.dim))
                 .id_salt(("craft-font", f.family, f.style))
                 .show(ui, |ui| {
-                    egui::ScrollArea::vertical().max_height(220.0).id_salt(("craft-font-licence", f.family, f.style)).show(ui, |ui| {
+                    egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).max_height(220.0).id_salt(("craft-font-licence", f.family, f.style)).show(ui, |ui| {
                         ui.label(RichText::new(f.licence_text).small().color(t.dim));
                     });
                 });
@@ -741,7 +774,7 @@ fn about(
         ui.add_space(12.0);
         ui.label(RichText::new(tl!("Spelling dictionaries")).font(theme::semibold(crate::sizes::BODY)).color(t.text));
         egui::CollapsingHeader::new(RichText::new("SCOWL · LicenseRef-SCOWL AND BSD-3-Clause").color(t.dim)).id_salt("scowl").show(ui, |ui| {
-            egui::ScrollArea::vertical().max_height(220.0).id_salt("scowl-notice").show(ui, |ui| {
+            egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).max_height(220.0).id_salt("scowl-notice").show(ui, |ui| {
                 ui.label(RichText::new(notice).small().color(t.dim));
             });
         });

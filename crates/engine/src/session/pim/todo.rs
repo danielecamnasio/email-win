@@ -6,17 +6,12 @@
 //! read from the cache one at a time ([`Session::todo_step`], a folder a frame while the bar
 //! shows), and a folder is read again when its mail changes.
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use sammail_model::{Flag, FolderRole, MessageKey, Op, SharedSummary};
 use serde::{Deserialize, Serialize};
 
 use super::*;
 
 mod flag_reminders;
 
-/// Flagged messages kept of one folder, at most (the newest).
-const FLAGGED_PER_FOLDER: usize = 500;
 /// The bar's width, at least and at most.
 pub const TODO_BAR_WIDTH: std::ops::RangeInclusive<u16> = 200..=480;
 /// The appointments' share of the height under the month when the tasks are under them, in
@@ -111,143 +106,12 @@ pub struct TodoItem {
     pub group: TodoGroup,
 }
 
-/// The flagged mail of every folder, as read from the cache.
-#[derive(Default)]
-pub struct TodoMail {
-    read: BTreeMap<(String, String), Vec<SharedSummary>>,
-    /// Folders to read, or to read again.
-    stale: BTreeSet<(String, String)>,
-    /// Every folder has been asked for once.
-    begun: bool,
-}
-
 impl Session {
-    /// A folder's mail changed: its flagged mail is read again.
-    pub(crate) fn todo_folder_changed(&mut self, account: &str, folder: &str) {
-        if self.todo.begun {
-            self.todo.stale.insert((account.to_string(), folder.to_string()));
-        }
-    }
-
-    /// A change made here to messages: what it takes off the task list goes at once, and what it
-    /// puts there comes when it's already in the list on screen. A local account's folders are
-    /// read again (they're changed on disk by now); a server's, when the server answers.
-    pub(crate) fn todo_op(&mut self, account: &str, op: &Op) {
-        if !self.todo.begun {
-            return;
-        }
-        self.todo_follow_up_op(op);
-        let gone: &[MessageKey] = match op {
-            Op::SetFlag { keys, flag: Flag::Flagged, on: false } | Op::Move { keys, .. } | Op::Expunge { keys } => keys,
-            Op::SetFlag { keys, flag: Flag::Flagged, on: true } => {
-                // The list walked once, and each folder's kept list once (select all and Flag
-                // in a list of 20,000 looked each key up in all of it: 470 ms); the newest kept of
-                // each folder, however the list is arranged, as many as reading the folder keeps.
-                let flagged: HashSet<&MessageKey> = keys.iter().collect();
-                let mut new: BTreeMap<(String, String), Vec<SharedSummary>> = BTreeMap::new();
-                for m in self.list.iter().filter(|m| flagged.contains(&m.key)) {
-                    let mut m = (**m).clone();
-                    m.flags.flagged = true;
-                    new.entry((m.key.account.clone(), m.key.folder.clone())).or_default().push(SharedSummary::new(m));
-                }
-                for (folder, mut add) in new {
-                    let kept = self.todo.read.entry(folder).or_default();
-                    let there: HashSet<&MessageKey> = kept.iter().map(|m| &m.key).collect();
-                    add.retain(|m| !there.contains(&m.key));
-                    add.append(kept);
-                    add.sort_by_key(|m| std::cmp::Reverse(m.when()));
-                    add.truncate(FLAGGED_PER_FOLDER);
-                    *kept = add;
-                }
-                &[]
-            }
-            _ => &[],
-        };
-        let gone: HashSet<&MessageKey> = gone.iter().collect();
-        let folders: BTreeSet<(&str, &str)> = gone.iter().map(|k| (k.account.as_str(), k.folder.as_str())).collect();
-        for (account, folder) in folders {
-            if let Some(kept) = self.todo.read.get_mut(&(account.to_string(), folder.to_string())) {
-                kept.retain(|m| !gone.contains(&m.key));
-            }
-        }
-        if self.account(account).is_none_or(AccountState::is_local) {
-            let folders: BTreeSet<String> =
-                op.keys().iter().map(|k| k.folder.clone()).chain(if let Op::Move { to, .. } = op { Some(to.clone()) } else { None }).collect();
-            for f in folders {
-                self.todo_folder_changed(account, &f);
-            }
-        }
-    }
-
-    /// Read one folder's flagged mail from the cache; whether more folders wait. The first call
-    /// asks for every folder of every account but the ones mail is thrown away or written in.
-    pub fn todo_step(&mut self) -> bool {
-        if !self.todo.begun {
-            self.todo.begun = true;
-            for a in &self.accounts {
-                for f in a.folders.iter().filter(|f| f.selectable && !matches!(f.look(), FolderRole::Trash | FolderRole::Junk | FolderRole::Drafts)) {
-                    self.todo.stale.insert((a.config.id.clone(), f.path.clone()));
-                }
-            }
-        }
-        // A folder whose marks are still being written is read once they're on disk, as the
-        // window reads no such folder (`Store::marks_waiting_for`): reading it now held the frame
-        // up to ten seconds for them on a slow disk, then read the folder as it was, a message
-        // just marked complete back on the list.
-        let store = self.store.clone();
-        let waiting = |k: &(String, String)| store.as_ref().is_some_and(|s| s.marks_waiting_for(&k.0, Some(&k.1)));
-        let Some(next) = self.todo.stale.iter().find(|k| !waiting(k)).cloned() else { return !self.todo.stale.is_empty() };
-        self.todo.stale.remove(&next);
-        // A folder's flagged mail with a reminder in it, read or gone (gap 9): the Reminders
-        // window works its list out again at once, not at its next look.
-        let reminds = |s: &Session, list: &[SharedSummary]| list.iter().any(|m| s.message_reminder(m).is_some());
-        let had = self.todo.read.get(&next).is_some_and(|l| reminds(self, l));
-        let known = self.account(&next.0).is_some_and(|a| a.folders.iter().any(|f| f.path == next.1));
-        let flagged: Vec<SharedSummary> = match self.store.as_ref().filter(|_| known).map(|s| s.load_folder(&next.0, &next.1)) {
-            Some(Ok(st)) => st.messages.into_iter().filter(|m| m.flags.flagged).take(FLAGGED_PER_FOLDER).collect(),
-            // A folder with nothing kept, or gone: nothing flagged in it.
-            _ => Vec::new(),
-        };
-        if had || reminds(self, &flagged) {
-            self.pim_revision = self.pim_revision.wrapping_add(1);
-        }
-        if flagged.is_empty() {
-            self.todo.read.remove(&next);
-        } else {
-            self.todo.read.insert(next, flagged);
-        }
-        !self.todo.stale.is_empty()
-    }
-
-    /// The flagged message of the task list with this key.
-    pub fn todo_message(&self, key: &MessageKey) -> Option<&Summary> {
-        self.todo_shared(key).map(|m| &**m)
-    }
-
-    /// [`Session::todo_message`], shared.
-    pub(crate) fn todo_shared(&self, key: &MessageKey) -> Option<&SharedSummary> {
-        self.todo.read.get(&(key.account.clone(), key.folder.clone()))?.iter().find(|m| &m.key == key)
-    }
-
-    /// The To-Do Bar's task list: tasks not done and flagged mail, the soonest due first (those
+    /// Flagged mail across folders, the soonest due first (those
     /// with no day last), each with the group it goes under.
     pub fn todo_items(&self) -> Vec<TodoItem> {
         let today = sammail_model::dates::today(&self.clock);
         let mut out: Vec<TodoItem> = Vec::new();
-        for (account, p) in &self.pim {
-            if self.account(account).is_none() {
-                continue;
-            }
-            for t in p.tasks.iter().map(|t| &t.task).filter(|t| !t.is_done()) {
-                let due = t.due.map(|d| d.div_euclid(86_400));
-                out.push(TodoItem {
-                    what: TodoWhat::Task { uid: t.uid.clone() },
-                    title: t.title.clone(),
-                    due,
-                    group: TodoGroup::of(due, today, self.clock.first_day),
-                });
-            }
-        }
         for ((account, _), list) in &self.todo.read {
             if self.account(account).is_none() {
                 continue;
@@ -299,13 +163,12 @@ impl Session {
     pub fn todo_bar_part(&mut self, part: Option<&str>, on: Option<bool>) -> Result<(), CmdError> {
         let bar = &mut self.prefs.todo_bar;
         match part {
-            Some("calendar") => bar.calendar = on.unwrap_or(!bar.calendar),
-            Some("appointments") => bar.appointments = on.unwrap_or(!bar.appointments),
+            Some("calendar" | "appointments") => return Err(CmdError::Disabled("Calendar is unavailable".into())),
             Some("tasks") => bar.tasks = on.unwrap_or(!bar.tasks),
             Some(other) => return Err(CmdError::Params(format!("unknown part `{other}`"))),
             None => {
                 let on = on.unwrap_or(!bar.shown());
-                (bar.calendar, bar.appointments, bar.tasks) = (on, on, on);
+                (bar.calendar, bar.appointments, bar.tasks) = (false, false, on);
             }
         }
         Ok(())

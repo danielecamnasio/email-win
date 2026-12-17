@@ -1,6 +1,6 @@
 //! UI tests: a message printed (issue #291), again while the PDF viewer still has the first, and
 //! with what the PDF's font doesn't have drawn by the window's own fallback fonts; handed to the
-//! system's printing, and printed from Calendar, People and Tasks (issue #329).
+//! system's printing, and printed from contacts (issue #329).
 
 use std::path::PathBuf;
 
@@ -124,7 +124,7 @@ fn print_preview_shows_it_as_it_prints() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
 }
 
-/// Hand-run: what Calendar, People and Tasks print, and a message in Hebrew and Arabic, in
+/// Hand-run: what contacts print, and a message in Hebrew and Arabic, in
 /// English, German, Hebrew and Arabic, with a system font, into the folder `SAMMAIL_KEEP_PDF`
 /// names, to look at (`cargo test -p sammail-ui-egui --lib pdfs_to_look_at -- --ignored`).
 #[test]
@@ -138,26 +138,13 @@ fn pdfs_to_look_at() {
     let html = "<p>שלום לכולם, הפגישה ביום חמישי (בחדר 12) עם Ann.</p><p>مرحبا بالجميع، الاجتماع يوم الخميس في الغرفة 12.</p><p>Hello, the meeting is on Thursday.</p>";
     open_saying(&mut a, 9990, html);
     a.run("calendar.view", json!({"mode": "week"}));
-    let (from, to) = a.session.cal_days();
     for code in ["en", "de", "he", "ar"] {
         crate::i18n::set_current(crate::i18n::Lang::from_code(code).unwrap());
         a.session.mail_words = crate::i18n::mail_words();
         let s = &a.session;
-        let month = {
-            let (y, m, _) = sammail_engine::model::dates::civil_from_days(from);
-            let first = sammail_engine::model::dates::days_from_civil(y, m, 1);
-            let monday = first - i64::from(sammail_engine::model::dates::weekday_index(first));
-            s.calendar_doc(monday, monday + 42, true)
-        };
         let docs = [
-            ("event", s.event_doc(&json!({"uid": "review@sample.sammail"})).unwrap()),
-            ("contact", s.contact_doc(&json!({"uid": "zoe@sample.sammail"})).unwrap()),
+            ("contact", s.contact_doc(&json!({"name": "Zoe Park"})).unwrap()),
             ("people", s.people_doc(&[])),
-            ("task", s.task_doc(&json!({"uid": "task-grade@sample.sammail"})).unwrap()),
-            ("tasks", s.tasks_doc("")),
-            ("calendar-list", s.calendar_doc(from, to, false)),
-            ("calendar-week", s.calendar_doc(from, to, true)),
-            ("calendar-month", month),
         ];
         for (name, doc) in docs {
             std::fs::write(keep.join(format!("{code}-{name}.pdf")), s.pdf_of(&doc)).unwrap();
@@ -169,80 +156,12 @@ fn pdfs_to_look_at() {
     a.session.mail_words = crate::i18n::mail_words();
     a.session.print_paper = sammail_engine::Paper::LETTER;
     std::fs::write(keep.join("letter-message.pdf"), a.session.message_pdf().unwrap()).unwrap();
-    let doc = a.session.calendar_doc(from, to, false);
-    std::fs::write(keep.join("letter-calendar-list.pdf"), a.session.pdf_of(&doc)).unwrap();
 }
 
-/// Issue #329: nothing printed from Calendar, People or Tasks. Their ribbons print what they
-/// list (the calendar's days as shown or as a list, everyone listed, the tasks), a contact's
-/// details print theirs, and an event's and a task's forms print it.
 #[test]
-fn calendar_people_and_tasks_print() {
+fn contact_print_uses_the_supplied_name() {
     let (mut a, handed, _) = printing("print-modules", Ok(Printed::Asked));
-    let ctx = egui::Context::default();
-    ctx.enable_accesskit();
-    let printed = |a: &mut MailApp, ctx: &egui::Context, clicks: &[&str]| {
-        for _ in 0..2 {
-            frame(ctx, a, vec![]);
-        }
-        // With a form open there are two Prints: the form's is below the ribbon's. Taken by
-        // place, as the nodes' order follows their ids' hashes, which a new ahash changes.
-        for c in clicks {
-            let size = crate::tests::windows::layout::SIZE.with(std::cell::Cell::get);
-            let at = named(ctx, a, size)
-                .iter()
-                .filter(|n| n.label.as_deref() == Some(*c) && !n.disabled)
-                .filter_map(Named::centre)
-                .max_by(|p, q| p.y.total_cmp(&q.y));
-            click(ctx, a, at.unwrap_or_else(|| panic!("no {c} to click")));
-        }
-        frame(ctx, a, vec![]);
-        handed.borrow().last().map(|h| h.1.clone())
-    };
-    a.run("view.module", json!({"name": "calendar"}));
-    assert_eq!(printed(&mut a, &ctx, &["Print", "As a list"]).as_deref(), Some("Calendar"));
-    assert_eq!(printed(&mut a, &ctx, &["Print", "As shown"]).as_deref(), Some("Calendar"));
-    a.run("view.module", json!({"name": "people"}));
-    assert_eq!(printed(&mut a, &ctx, &["Print"]).as_deref(), Some("Contacts"));
-    a.run("view.module", json!({"name": "tasks"}));
-    assert_eq!(printed(&mut a, &ctx, &["Print"]).as_deref(), Some("Tasks"));
-    // A form prints what it holds, saved or not, as Outlook prints an open form.
-    a.ui.dialog = crate::Dialog::open_task(&a.session, "task-grade@sample.sammail");
-    if let Some(crate::Dialog::Task(f)) = a.ui.dialog.as_mut() {
-        f.title = "Send the notes, edited".into();
-    }
-    assert_eq!(printed(&mut a, &ctx, &["Print"]).as_deref(), Some("Send the notes, edited"));
-    let pdf = handed.borrow().last().map(|h| std::fs::read(&h.0).unwrap()).unwrap();
-    assert!(String::from_utf8_lossy(&pdf).contains("(Send the notes, edited)"), "the PDF's title is the form's");
-    a.ui.dialog = Some(crate::Dialog::new_task(&a.session, None));
-    if let Some(crate::Dialog::Task(f)) = a.ui.dialog.as_mut() {
-        f.title = "Not saved yet".into();
-    }
-    assert_eq!(printed(&mut a, &ctx, &["Print"]).as_deref(), Some("Not saved yet"));
-    // A contact's form too, as Outlook's contact window prints.
-    let zoe = a.session.find_person("zoe@sample.sammail").map(|p| p.card.clone()).unwrap();
-    a.ui.dialog = Some(crate::Dialog::edit_contact(&zoe));
-    if let Some(crate::Dialog::Contact(f)) = a.ui.dialog.as_mut() {
-        f.name = "Zoe Park-Lee".into();
-    }
-    assert_eq!(printed(&mut a, &ctx, &["Print"]).as_deref(), Some("Zoe Park-Lee"));
-    let pdf = handed.borrow().last().map(|h| std::fs::read(&h.0).unwrap()).unwrap();
-    assert!(String::from_utf8_lossy(&pdf).contains("(Zoe Park-Lee)"), "the PDF's title is the form's");
-    assert_eq!(a.session.find_person("zoe@sample.sammail").map(|p| p.card.display()).as_deref(), Some("Zoe Park"), "nothing saved");
-    a.ui.dialog = None;
-    a.run("view.module", json!({"name": "calendar"}));
-    let review = "review@sample.sammail";
-    let at = a.session.find_event(review).map(|(_, e)| e.event.start).unwrap();
-    a.ui.dialog = crate::pim_dialogs::EventForm::open(&a.session, None, review, at).map(|f| crate::Dialog::Event(Box::new(f)));
-    if let Some(crate::Dialog::Event(f)) = a.ui.dialog.as_mut() {
-        // Its form, past the view it opens to (issue #429).
-        f.reading = false;
-        f.summary = "Storyboard review, moved".into();
-    }
-    assert_eq!(printed(&mut a, &ctx, &["Print"]).as_deref(), Some("Storyboard review, moved"));
-    assert_eq!(a.session.find_event(review).map(|(_, e)| e.event.summary.clone()).as_deref(), Some("Storyboard review"), "nothing saved");
-    a.ui.dialog = None;
-    a.act(crate::Action::PrintItem(PrintWhat::Contact(json!({"uid": "zoe@sample.sammail"}))));
+    a.act(crate::Action::PrintItem(PrintWhat::Contact(json!({"name": "Zoe Park"}))));
     assert_eq!(handed.borrow().last().map(|h| h.1.as_str()), Some("Zoe Park"));
     assert!(a.session.notices.iter().all(|n| !n.error), "{:?}", a.session.notices);
 }

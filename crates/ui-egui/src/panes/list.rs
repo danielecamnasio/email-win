@@ -70,15 +70,15 @@ fn row_height(s: &Session) -> f32 {
     }
     match (s.prefs.compact, s.prefs.show_preview) {
         (true, _) => 46.0,
-        (false, true) => 76.0,
-        (false, false) => 58.0,
+        (false, true) => 84.0,
+        (false, false) => 64.0,
     }
 }
 
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     // The single-line list's head is one line too, close to its rows.
-    let (top, bottom) = if s.prefs.single_line { (5, 4) } else { (10, 6) };
+    let (top, bottom) = if s.prefs.single_line { (5, 4) } else { (18, 12) };
     egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 10, top, bottom }).show(ui, |ui| {
         // Against the right in a right-to-left interface (egui runs its rows from there too).
         ui.with_layout(crate::bidi::column(), |ui| list_head(s, &t, ui, acts));
@@ -99,10 +99,6 @@ fn list_head(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>
         ui.add(egui::Label::new(RichText::new(crate::view_title(s)).font(theme::semibold(crate::sizes::SUBTITLE)).color(t.text)).truncate());
     });
     ui.add_space(4.0);
-    if s.focus_split() {
-        ui.horizontal(|ui| focus_tabs(s, t, ui, 14.0, [false, true], acts));
-        ui.add_space(2.0);
-    }
     ui.horizontal(|ui| {
         // How the list is arranged, kept at the right (as Outlook's "By Date" above its list):
         // the tabs wrap in what's left, so long words (Dutch, German…) never run into it.
@@ -130,13 +126,8 @@ fn list_head(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>
             for f in kept {
                 let on = s.filter == f;
                 let text = RichText::new(tl!(f.label())).color(if on { t.accent } else { t.dim }).font(font(on));
-                let r = ui.add(egui::Button::new(text).frame_when_inactive(false));
-                if on {
-                    ui.painter().line_segment(
-                        [pos2(r.rect.left() + 4.0, r.rect.bottom()), pos2(r.rect.right() - 4.0, r.rect.bottom())],
-                        egui::Stroke::new(2.0, t.accent),
-                    );
-                }
+                let text = text.color(if on { t.on_accent } else { t.dim });
+                let r = ui.add(egui::Button::new(text).fill(if on { t.accent } else { egui::Color32::TRANSPARENT }).stroke(egui::Stroke::NONE).corner_radius(14));
                 if r.clicked() {
                     acts.push(Action::Run("list.filter", json!({"value": f.code()})));
                 }
@@ -167,27 +158,6 @@ fn list_head(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>
     search_status(s, t, ui);
 }
 
-/// The Inbox's Focused and Other (`others` in the order they're laid out), the one shown
-/// underlined; text `size` points.
-fn focus_tabs(s: &Session, t: &theme::Tokens, ui: &mut Ui, size: f32, others: [bool; 2], acts: &mut Vec<Action>) {
-    for other in others {
-        let label = if other { "Other" } else { "Focused" };
-        let on = s.focus_other == other;
-        let text =
-            RichText::new(tl!(label)).color(if on { t.text } else { t.dim }).font(if on { theme::semibold(size) } else { theme::regular(size) });
-        let r = ui.add(egui::Button::new(text).frame_when_inactive(false));
-        if on {
-            ui.painter().line_segment(
-                [pos2(r.rect.left() + 2.0, r.rect.bottom() + 1.0), pos2(r.rect.right() - 2.0, r.rect.bottom() + 1.0)],
-                egui::Stroke::new(2.0, t.accent),
-            );
-        }
-        if r.clicked() && !on {
-            acts.push(Action::Run("list.focusTab", json!({"value": if other { "other" } else { "focused" }})));
-        }
-    }
-}
-
 /// The single-line list's head, on one line: the list's name, then against the other side its
 /// filter in a menu (named by the one chosen), where a search looks or how the list is arranged.
 fn list_head_line(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
@@ -212,10 +182,6 @@ fn list_head_line(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Ac
                     }
                 }
             });
-            // The Inbox's Focused and Other, before the filter (laid out from the end: Other first).
-            if s.focus_split() {
-                focus_tabs(s, t, ui, 12.5, [true, false], acts);
-            }
             // The name has what's left, cut short where it's too long.
             ui.with_layout(crate::bidi::row_from_start(egui::Align::Center), |ui| {
                 ui.add(egui::Label::new(RichText::new(crate::view_title(s)).font(theme::semibold(crate::sizes::BODY)).color(t.text)).truncate());
@@ -463,7 +429,7 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
     let has_footer = s.more_on_server().is_some() || s.search.is_some();
     // A page (Page Up, Page Down): the rows shown at once, less one kept in view.
     st.list_page = ((ui.available_height() / mh.max(1.0)).floor() as u64).saturating_sub(1).max(1);
-    egui::ScrollArea::vertical().auto_shrink(false).id_salt("list").show_viewport(ui, |ui, viewport| {
+    egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("list").show_viewport(ui, |ui, viewport| {
         ui.set_height(total + if has_footer { FOOTER_H } else { 0.0 });
         let origin = ui.min_rect().min;
         let width = ui.available_width();
@@ -535,6 +501,21 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
                 Row::Message { index, count, unread } => {
                     let Some(m) = s.list.get(*index) else { continue };
                     let r = Rect::from_min_size(origin + vec2(0.0, top), vec2(width, mh));
+                    // A continuous rounded card for each visible date/group, even when
+                    // the top of the group has scrolled out of view.
+                    if s.prefs.groups && !s.prefs.single_line {
+                        let first_in_group = i == 0 || !matches!(rows.get(i - 1), Some(Row::Message { .. }));
+                        let last_in_group = !matches!(rows.get(i + 1), Some(Row::Message { .. }));
+                        let radius = egui::CornerRadius {
+                            nw: if first_in_group { 16 } else { 0 },
+                            ne: if first_in_group { 16 } else { 0 },
+                            sw: if last_in_group { 16 } else { 0 },
+                            se: if last_in_group { 16 } else { 0 },
+                        };
+                        let card = r.shrink2(vec2(5.0, 0.0));
+                        let fill = if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xF5) };
+                        ui.painter().rect_filled(card, radius, fill);
+                    }
                     let drafting = drafted.marks(m);
                     let of = RowOf {
                         m,

@@ -60,6 +60,7 @@ impl Session {
     /// the user's own words when they gave some: the event's notes then). In the window's
     /// language (issue #235).
     pub fn send_invitations(&mut self, event: &CalEvent, account: &str, method: &str) -> Result<usize, CmdError> {
+        self.require_calendar()?;
         let update = method == "UPDATE";
         let method = if update { "REQUEST" } else { method };
         let config = self.account(account).map(|a| a.config.clone()).unwrap_or_default();
@@ -125,6 +126,7 @@ impl Session {
 
     /// Send a message carrying a calendar (`text/calendar; method=…`, RFC 6047) from `account`.
     pub(super) fn send_itip(&mut self, account: &str, m: Itip) -> Result<(), CmdError> {
+        self.require_calendar()?;
         let Itip { from, to, method, events, subject, body } = m;
         // From an account that can't send, the answer stays unsent, and the user is told (it was
         // filed in a data file's Sent Items as if it had gone).

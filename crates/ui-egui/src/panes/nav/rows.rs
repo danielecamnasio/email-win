@@ -29,8 +29,8 @@ pub(super) fn set_density(ui: &Ui, density: FolderDensity) {
 /// fits about as many folders as Outlook for Mac in the same height.
 pub(super) fn sizes(ui: &Ui) -> Sizes {
     match ui.data(|d| d.get_temp::<FolderDensity>(density_id())).unwrap_or_default() {
-        FolderDensity::Spacious => Sizes { row: 30.0, text: 13.5, heading: 13.0, indent: 14.0 },
-        FolderDensity::Medium => Sizes { row: 25.0, text: 13.0, heading: 12.5, indent: 11.0 },
+        FolderDensity::Spacious => Sizes { row: 36.0, text: 14.0, heading: 13.0, indent: 14.0 },
+        FolderDensity::Medium => Sizes { row: 30.0, text: 13.5, heading: 12.5, indent: 11.0 },
         FolderDensity::Compact => Sizes { row: 21.0, text: 12.5, heading: 12.0, indent: 8.0 },
     }
 }
@@ -71,7 +71,7 @@ pub(super) fn section_header(ui: &mut Ui, t: &Tokens, label: &str, open: bool) -
     corner_inset(ui, rect);
     crate::widgets::named(ui, &resp, tl!(label), true, Some(open));
     if crate::menus::lit(&resp) {
-        ui.painter().rect_filled(rect, 4.0, t.hover_row);
+        ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), t.hover_row);
     }
     let m = crate::bidi::Mirror::new(rect);
     let chev = m.rect(egui::Rect::from_min_size(egui::pos2(rect.min.x + 2.0, rect.center().y - 6.0), vec2(12.0, 12.0)));
@@ -136,18 +136,14 @@ pub(super) fn row(ui: &mut Ui, t: &Tokens, icon: Icon, label: &str, count: Count
     let ctx = ui.ctx().clone();
     let sel = crate::motion::toward(&ctx, resp.id.with("selected"), selected, crate::motion::NORMAL);
     let hover = crate::motion::toward(&ctx, resp.id.with("hover"), crate::menus::lit(&resp), crate::motion::FAST);
-    let fill = if hovering_drop { t.accent.gamma_multiply(0.3) } else { crate::motion::mix(t.hover_row.gamma_multiply(hover), t.accent_soft, sel) };
+    let selected_fill = if t.dark { egui::Color32::from_gray(0x32) } else { egui::Color32::from_gray(0xE8) };
+    let fill = if hovering_drop { t.accent.gamma_multiply(0.3) } else { crate::motion::mix(t.hover_row.gamma_multiply(hover), selected_fill, sel) };
     ui.painter().rect_filled(rect, f32::from(crate::sizes::CONTROL_RADIUS), fill);
     // Right to left: the icon on the right, the count on the left.
     let m = crate::bidi::Mirror::new(rect);
-    if sel > 0.0 {
-        let full = (h - 14.0).max(8.0);
-        let bar = egui::Rect::from_center_size(m.pos(egui::pos2(rect.min.x + 1.5, rect.center().y)), vec2(3.0, full * sel));
-        ui.painter().rect_filled(bar, 2.0, t.accent);
-    }
     let x = rect.min.x + 10.0 + depth as f32 * size.indent;
     let ir = m.rect(egui::Rect::from_min_size(egui::pos2(x, rect.center().y - 8.0), vec2(16.0, 16.0)));
-    icons::paint(ui.painter(), ir, icon, if selected { t.accent } else { t.dim });
+    icons::paint(ui.painter(), ir, icon, if selected { t.text } else { t.dim });
     let font = if unread > 0 || selected { theme::semibold(size.text) } else { theme::regular(size.text) };
     let counted = matches!(count, Count::Unread(n) | Count::Items(n) if n > 0);
     let inset = corner_inset(ui, rect);
@@ -162,15 +158,16 @@ pub(super) fn row(ui: &mut Ui, t: &Tokens, icon: Icon, label: &str, count: Count
     // Drafts' count of items as it was.
     match count {
         Count::Unread(n) if n > 0 => {
-            let g = ui.painter().layout_no_wrap(n.to_string(), theme::semibold(crate::sizes::CAPTION), t.accent);
-            let w = (g.size().x + 12.0).max(20.0);
-            let badge = m.rect(egui::Rect::from_min_size(egui::pos2(rect.max.x - 8.0 - inset - w, rect.center().y - 9.0), vec2(w, 18.0)));
-            ui.painter().rect_filled(badge, 9.0, t.accent_soft);
-            ui.painter().galley(badge.center() - g.size() / 2.0, g, t.accent);
+            let ink = egui::Color32::WHITE;
+            let g = ui.painter().layout_no_wrap(n.to_string(), theme::semibold(crate::sizes::CAPTION), ink);
+            let w = (g.size().x + 10.0).max(20.0);
+            let badge = m.rect(egui::Rect::from_min_size(egui::pos2(rect.max.x - 8.0 - inset - w, rect.center().y - 10.0), vec2(w, 20.0)));
+            ui.painter().rect_filled(badge, 10.0, theme::APP_COLOR);
+            ui.painter().galley(badge.center() - g.size() / 2.0, g, ink);
         }
         Count::Items(n) if n > 0 => {
             let at = m.pos(egui::pos2(rect.max.x - 10.0 - inset, rect.center().y));
-            ui.painter().text(at, m.align(egui::Align2::RIGHT_CENTER), format!("[{n}]"), theme::regular(crate::sizes::CAPTION), t.dim);
+            ui.painter().text(at, m.align(egui::Align2::RIGHT_CENTER), n.to_string(), theme::regular(crate::sizes::CAPTION), t.dim);
         }
         _ => {}
     }

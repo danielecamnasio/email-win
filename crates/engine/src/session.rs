@@ -23,6 +23,7 @@ use crate::{CmdError, CmdResult, Registry};
 mod accounts;
 mod changing;
 mod events;
+mod flagged;
 mod mailboxes;
 mod opening;
 mod organisation;
@@ -34,6 +35,8 @@ mod prefs;
 mod searching;
 mod security;
 mod send_receive;
+#[macro_use]
+mod extensions;
 mod startup;
 mod updates;
 mod writing;
@@ -41,7 +44,6 @@ mod writing;
 pub(crate) use accounts::REMOVE_BACKSTOP;
 pub(crate) use accounts::RuleChange;
 pub(crate) use accounts::data_file_path;
-pub(crate) use accounts::dav_address;
 pub use accounts::{AccountCheck, Changes, ImportState, Imports, ProviderServers, TrustedCertificate};
 pub use accounts::{AgeUnit, ArchiveRule, AutoArchive, Compacting, Compaction, FolderArchive, IDLE_AFTER_S, ReplyTime};
 use changing::Batch;
@@ -289,7 +291,7 @@ pub type PrintTypeface = std::sync::Arc<dyn Fn(&str, bool) -> Option<std::sync::
 /// line in the log).
 pub static PANICS_CAUGHT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-pub struct Session {
+define_session! {
     pub store: Option<Store>,
     pub accounts: Vec<AccountState>,
     pub view: View,
@@ -373,8 +375,6 @@ pub struct Session {
     /// The messages a draft answers or forwards, as last found ([`Session::drafted`]).
     pub(crate) drafted: writing::DraftedMemo,
     pub prefs: Prefs,
-    /// What the meeting mail SamMail writes says, in the window's language (issue #235).
-    pub mail_words: pim::invite::MailWords,
     pub clock: Clock,
     pub notices: Vec<Notice>,
     /// Message files put into folders (issue #38), for the window to say: what each drop did,
@@ -393,9 +393,6 @@ pub struct Session {
     pub undo_given: u64,
     /// Bumped whenever `list` changes.
     pub revision: u64,
-    /// Bumped whenever a calendar, a task list or an address book changes (an account's go with
-    /// it), and when a reminder is dismissed or snoozed.
-    pub pim_revision: u64,
     /// Messages waiting in the Outbox, per account (oldest first).
     pub outbox: Vec<(String, OutboxItem)>,
     /// Held-back Outbox messages already asked to be sent when their time came.
@@ -433,12 +430,11 @@ pub struct Session {
     /// The address book dropped last and when it was counted: the Focused split sorts by it a
     /// while rather than counting the book again after every sync ([`Session::focus_book`]).
     contacts_kept: Option<(ContactBook, i64)>,
-    /// The organisation directory's answers (issue #9).
-    pub directory: pim::Directory,
     /// People's photos (issue #223).
     pub photos: photos::Photos,
     /// Address books counted so far (each count starts the sender check again).
     pub(crate) contacts_built: u64,
+    pub(crate) todo: flagged::TodoMail,
     /// The sender check ([`Session::keep_senders`]): kept a while, since the address book is
     /// counted again after every sync.
     senders: Option<opening::Senders>,
@@ -486,14 +482,6 @@ pub struct Session {
     pub(crate) templates_shown: Arc<Vec<Template>>,
     /// When mail was last moved (Unix seconds): its Undo waits for a server to have moved it.
     pub(crate) moved_at: i64,
-    /// When each account's mailbox was last asked for its work time (Unix seconds).
-    pub(crate) work_read: HashMap<String, i64>,
-    /// Each account's latest ask of its mailbox's work time: its request, and for a write, the
-    /// work time (hours and zone) it was asked with. An answer to another (older, or the
-    /// account's before it was removed) is let go.
-    pub(crate) work_asked: HashMap<String, (u64, Option<crate::session::AgreedWork>)>,
-    /// The last work time request made.
-    pub(crate) work_requests: u64,
     /// Mail moved or copied into a folder on this computer, waiting for its source (issue #82).
     pub(crate) transfers: Vec<mailboxes::Transfer>,
     /// Old mail being archived to a data file (issue #179), one at a time.
@@ -502,13 +490,9 @@ pub struct Session {
     pub(crate) exporting: Option<accounts::Exporting>,
     /// AutoArchive's groups still to archive, and its question (issue #180).
     pub(crate) auto_archiving: accounts::AutoArchiving,
-    /// Mail that arrived and may hold an invitation, waiting for its body (issue #20).
-    pub(crate) arrived_invites: Vec<MessageKey>,
     /// Messages the server replaced by a copy (a subject changed, issue #392), each as it was
     /// and as it is, until the window has followed them ([`Session::take_replaced`]).
     pub(crate) replaced: Vec<(MessageKey, MessageKey)>,
-    /// Answered invitations to put out of the way once the server has the answer (issue #101).
-    pub(crate) tidy_waiting: Vec<invite::WaitingTidy>,
     /// New mail to announce (desktop notifications), oldest first.
     pub new_mail: Vec<Summary>,
     /// Inbox rules, run on mail as it arrives (`rules.json`).
@@ -555,26 +539,11 @@ pub struct Session {
     /// The account the command running names (its `account`): whose copy of an event it acts
     /// on, when two of the user's accounts each have one (issue #429; `find_event`).
     pub(crate) event_account: Option<String>,
-    /// Each account's calendars and address books.
-    pub pim: HashMap<String, sammail_model::pim::Pim>,
-    /// The accounts whose calendars and contacts couldn't be read: never saved over.
-    pub(crate) pim_unread: HashSet<String>,
-    /// The flagged mail of every folder, for the To-Do Bar's task list.
-    pub(crate) todo: pim::TodoMail,
-    /// Colleagues' free/busy times, asked for while the calendar shows them (issue #140).
-    pub(crate) free_busy: pim::FreeBusyKept,
     /// The groups found in messages' To, Cc and Bcc, and who's in them (issue #321).
     pub(crate) recipient_groups: writing::RecipientGroups,
     /// The documents (`rules.json`, `snoozes.json`, `pending-marks.json`, `reply-watches.json`)
     /// that couldn't be read at start: never saved over with what's shown or kept in their place.
     pub(crate) docs_unread: HashSet<&'static str>,
-    /// Mail, Calendar, People, Tasks or Notes.
-    pub module: pim::Module,
-    pub cal_mode: pim::CalMode,
-    /// The local day the calendar shows (`None`: today).
-    pub cal_day: Option<i64>,
-    /// The time last found free for everyone shown (issue #186), marked in the calendar.
-    pub(crate) free_slot: Option<(i64, i64)>,
     /// Search: the one running (or done and shown), and what it keeps between searches.
     search_state: searching::SearchState,
     /// How many times a message was shown in the reading pane ([`Session::messages_shown`]).
@@ -681,7 +650,9 @@ impl Session {
 
     /// Jobs for the network layer, oldest first.
     pub fn take_jobs(&mut self) -> Vec<Job> {
-        let jobs = std::mem::take(&mut self.jobs);
+        let mut jobs = std::mem::take(&mut self.jobs);
+        // Calendar data must not trigger network traffic from the mail client.
+        jobs.retain(|job| !job.requires_calendar());
         // As the organisation allows them (issue #245); without its rules, as they are.
         if !self.org.require_encryption && !self.org.no_certificate_exceptions {
             return jobs;

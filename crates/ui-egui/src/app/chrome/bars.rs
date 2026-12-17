@@ -3,10 +3,9 @@
 use crate::*;
 
 /// A row of the top bar: its tabs, its buttons, the search box.
-pub(crate) const BAR_ROW_H: f32 = 30.0;
-/// The room the controls at the bar's end take: three of them (Undo's kept while there's nothing
-/// to undo, so the box doesn't move when there is) and a margin.
-const BAR_END: f32 = 3.0 * 34.0 + 8.0;
+pub(crate) const BAR_ROW_H: f32 = 36.0;
+/// Room for the settings gear and its margin; activity is reserved separately.
+const BAR_END: f32 = 34.0 + 8.0;
 /// The narrowest the search box is beside the tabs (its edge and margins included); narrower,
 /// it has a row of its own.
 const MIN_SEARCH_BOX: f32 = 216.0;
@@ -45,14 +44,16 @@ impl MailApp {
                 let t = self.ui.tokens;
                 super::caption::mark(ui, &t);
             }
-            self.ribbon_tabs(ui, acts);
+            let t = self.ui.tokens;
+            ui.label(egui::RichText::new("E-mail").font(theme::semibold(18.0)).color(t.on_bar));
+            ui.add_space(8.0);
             controls.push(ui.min_rect());
             ui.spacing_mut().item_spacing.x = 4.0;
             // The room between the tabs and the controls at the end.
             let used = ui.min_rect().width();
             // The Activity button's room too, while it shows.
             let activity = if self.activity_shown_now(ui) { 34.0 } else { 0.0 };
-            let free = full.width() - used - BAR_END - activity;
+            let free = full.width() - used - BAR_END - activity - 12.0;
             let fits = free - 24.0 >= MIN_SEARCH_BOX;
             if self.ui.bar_two_rows == fits {
                 self.ui.bar_two_rows = !fits;
@@ -64,14 +65,14 @@ impl MailApp {
                 boxed = (free - 24.0).min(MAX_SEARCH_BOX);
                 let centred = (full.width() - boxed) / 2.0 - used;
                 ui.add_space(centred.min(free - boxed - 12.0).max(12.0));
-                controls.push(self.top_search(ui, boxed - 16.0, acts));
+                controls.push(self.top_search(ui, boxed - 24.0, acts));
             }
             controls.push(self.bar_end(ui, acts));
         });
         if boxed == 0.0 {
             ui.allocate_ui_with_layout(row, Layout::top_down(Align::Center), |ui| {
                 let boxed = (full.width() - 16.0).clamp(80.0, MAX_SEARCH_BOX);
-                controls.push(self.top_search(ui, boxed - 16.0, acts));
+                controls.push(self.top_search(ui, boxed - 24.0, acts));
             });
         }
         controls
@@ -81,16 +82,19 @@ impl MailApp {
     fn top_search(&mut self, ui: &mut Ui, search_w: f32, acts: &mut Vec<Action>) -> egui::Rect {
         let t = self.ui.tokens;
         // On a plain bar the box needs its own edge to stand out.
-        let edge = if t.bar == t.chrome { egui::Stroke::new(1.0, t.border) } else { egui::Stroke::NONE };
+        let edge = egui::Stroke::NONE;
         let frame = egui::Frame::new()
-            .fill(if t.dark { t.surface } else { Color32::WHITE })
+            .fill(if t.dark { Color32::from_gray(0x27) } else { Color32::from_gray(0xEF) })
             .stroke(edge)
-            .corner_radius(crate::sizes::SURFACE_RADIUS)
-            .inner_margin(Margin::symmetric(8, 3));
+            .corner_radius(20)
+            .inner_margin(Margin::symmetric(12, 3));
         frame
             .show(ui, |ui| {
                 // Keep the search icon and field on the language's reading edge.
                 ui.with_layout(bidi::row_from_start(Align::Center), |ui| {
+                    ui.spacing_mut().interact_size.y = 24.0;
+                    ui.spacing_mut().item_spacing.x = 5.0;
+                    ui.spacing_mut().button_padding.y = 2.0;
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     icons::paint(ui.painter(), r, Icon::Search, t.dim);
                     // In the Calendar, People, Tasks and Notes it searches those (as Outlook's box
@@ -129,19 +133,16 @@ impl MailApp {
             .rect
     }
 
-    /// The top bar's end: settings, Send / Receive all folders, Activity while it shows, and Undo.
+    /// The top bar's end: settings and temporary activity only.
     fn bar_end(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) -> egui::Rect {
         let t = self.ui.tokens;
-        let can_sync = self.session.registry().get("mail.sync").is_some_and(|c| (c.enabled)(&self.session).is_none());
-        let can_undo = !self.session.undo.is_empty();
         ui.with_layout(bidi::row_from_end(Align::Center), |ui| {
-            if widgets::bar_icon_button(ui, Icon::Gear, "Accounts and settings", &t).clicked() {
+            let (gear_rect, gear) = ui.allocate_exact_size(vec2(34.0, BAR_ROW_H), Sense::click());
+            widgets::named(ui, &gear, tl!("Accounts and settings"), true, None);
+            if gear.hovered() { ui.painter().rect_filled(gear_rect.shrink(2.0), 12, widgets::bar_wash(&t)); }
+            icons::paint(ui.painter(), icons::centered(gear_rect, 20.0), Icon::Gear, t.on_bar);
+            if gear.on_hover_text(tl!("Accounts and settings")).clicked() {
                 acts.push(Action::Backstage(backstage::Page::Info));
-            }
-            // Quick access, as Outlook's title bar: Send / Receive all folders, and Undo the
-            // last move, delete, flag or category (Ctrl+Z).
-            if can_sync && widgets::bar_icon_button(ui, Icon::Sync, "Send / Receive all folders (F9)", &t).clicked() {
-                acts.push(Action::Run("mail.sync", json!({})));
             }
             // What's going on in the background, and what needs you (`activity.rs`).
             if self.activity_shown_now(ui) {
@@ -150,9 +151,6 @@ impl MailApp {
             } else {
                 self.ui.activity.button = None;
                 self.ui.activity.appeared = None;
-            }
-            if can_undo && widgets::bar_icon_button(ui, Icon::Back, "Undo (Ctrl+Z)", &t).clicked() {
-                acts.push(Action::Run("edit.undo", json!({})));
             }
         })
         .response

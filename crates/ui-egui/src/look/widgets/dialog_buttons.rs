@@ -14,7 +14,7 @@ pub(crate) fn outline_button(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, e
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     named(ui, &resp, label, enabled, None);
     let fill = if enabled && resp.hovered() { t.hover } else { t.surface };
-    ui.painter().rect(rect, crate::sizes::CONTROL_RADIUS, fill, egui::Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    ui.painter().rect(rect, rect.height() / 2.0, fill, egui::Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
     let m = crate::bidi::Mirror::new(rect);
     let ir = m.rect(egui::Rect::from_min_size(egui::pos2(rect.min.x + 12.0, rect.center().y - 8.0), vec2(16.0, 16.0)));
     icons::paint(ui.painter(), ir, icon, ink);
@@ -36,14 +36,14 @@ pub enum ButtonKind {
 /// [`crate::sizes::BUTTON_MIN_W`] wide (Cancel was shorter and narrower than the button beside
 /// it). One that can't be used now is drawn quiet, not as a darker button.
 pub fn dialog_button(ui: &mut Ui, kind: ButtonKind, label: &str, t: &Tokens, enabled: bool) -> Response {
-    use crate::sizes::{CONTROL_H, CONTROL_RADIUS};
+    use crate::sizes::CONTROL_H;
     let label = tl!(label);
     let galley = ui.painter().layout_no_wrap(label.to_string(), button_font(kind), t.text);
     let size = vec2(button_w(galley.size().x), CONTROL_H);
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     named(ui, &resp, label, enabled, None);
     let hovered = enabled && resp.hovered();
-    let r = f32::from(CONTROL_RADIUS);
+    let r = rect.height() / 2.0;
     let (fill, stroke, ink) = match (kind, enabled) {
         // Quiet, outlined: in the dark the style's own grey was a light slab, brighter than Cancel.
         (_, false) => (t.chrome, Stroke::new(1.0, t.border), t.faint),

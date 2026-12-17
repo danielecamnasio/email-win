@@ -414,7 +414,6 @@ fn mailbox_settings_over_imap_and_managesieve() {
         log: Vec::new(),
     });
     let store = store("mailbox");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.sieve_port = sieve_port;
     // An alias of its own (issue #330: its mail is answered too).
@@ -453,7 +452,6 @@ fn working_offline_keeps_drafts_and_mail_until_back() {
     let st = State::new();
     let imap_port = serve_tcp(&st);
     let store = store("offline");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     let account = imap_account(imap_port, 1);
     // Working offline before it starts: it never connects.
@@ -543,8 +541,6 @@ fn an_online_only_account_syncs_and_reads_with_nothing_on_disk() {
     store.save_accounts(&[a1.clone(), a2.clone()]).unwrap();
     // As the engine does when it opens.
     store.set_online_only("a1", true).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
-    crate::fakes::fake_dav::looked_for_today(&store, "a2");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: a1, password: Some(Secret("pw".into())) });
     pool.submit(Job::Start { account: a2, password: Some(Secret("pw".into())) });
@@ -594,7 +590,6 @@ fn outbox_holds_mail_until_smtp_is_back() {
         l.local_addr().unwrap().port()
     };
     let store = store("outbox");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     let account = imap_account(imap_port, smtp_port);
     // Not started yet: a send goes straight to the Outbox.
@@ -655,7 +650,6 @@ fn worker_pool_end_to_end_over_tcp() {
     let imap_port = serve_tcp(&st);
     let (smtp_port, smtp_log) = crate::smtp::tests::serve_once();
     let store = store("e2e");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     let account = AccountConfig { name: "Me".into(), ..imap_account(imap_port, smtp_port) };
 
@@ -710,7 +704,6 @@ fn the_outgoing_server_signs_in_with_its_own_user_name_and_password() {
     let imap_port = serve_tcp(&st);
     let (smtp_port, smtp_log) = crate::smtp::tests::serve_once();
     let store = store("smtp-own-sign-in");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     // Its own user name for sending: the point of the test.
     let account = AccountConfig { smtp_username: Some("relay-user".into()), ..imap_account(imap_port, smtp_port) };
@@ -780,7 +773,6 @@ fn a_draft_on_a_server_without_drafts_makes_the_folder() {
     let st = State::new();
     let imap_port = serve_tcp(&st);
     let store = store("drafts-made");
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     let account = imap_account(imap_port, 1);
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });

@@ -52,6 +52,9 @@ impl Session {
     /// of the events; an event shown as free or working elsewhere, or cancelled, is shown but
     /// meets nothing, as are tasks and all-day events, which aren't drawn.
     pub fn invite_day(&self, e: &CalEvent) -> Option<InviteDay> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         if e.all_day || e.end <= e.start {
             return None;
         }

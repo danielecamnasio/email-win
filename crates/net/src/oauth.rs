@@ -104,9 +104,8 @@ pub fn provider(id: &str) -> Option<Provider> {
     provider_of(id, "")
 }
 
-/// What a Google sign-in asks for: the mail (IMAP and SMTP), the calendars (CalDAV, issue #262)
-/// and the contacts (CardDAV, issue #263).
-const GOOGLE_SCOPE: &str = "https://mail.google.com/ https://www.googleapis.com/auth/calendar https://www.googleapis.com/auth/carddav";
+/// Google access for mail over IMAP and SMTP only.
+const GOOGLE_SCOPE: &str = "https://mail.google.com/";
 
 /// A provider by id, for the account of address `email` (empty: no account yet).
 fn provider_of(id: &str, email: &str) -> Option<Provider> {
@@ -577,9 +576,7 @@ pub(crate) mod tests {
         assert_eq!(provider_for_host("outlook.office365.com"), Some("microsoft"));
         assert_eq!(provider_for_host("mail.example.org"), None);
         assert!(provider("nope").is_none());
-        // A Google sign-in asks for the mail, the calendars and the contacts.
-        let asked: Vec<&str> = GOOGLE_SCOPE.split(' ').collect();
-        assert_eq!(asked, ["https://mail.google.com/", "https://www.googleapis.com/auth/calendar", "https://www.googleapis.com/auth/carddav"]);
+        assert_eq!(GOOGLE_SCOPE, "https://mail.google.com/");
         // Who signed in, from an ID token's claims.
         let token = |claims: &str| format!("e30.{}.sig", b64url(claims.as_bytes()));
         assert_eq!(

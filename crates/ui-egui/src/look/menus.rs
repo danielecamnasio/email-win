@@ -10,14 +10,39 @@ fn items() -> egui::Layout {
     egui::Layout::top_down_justified(if crate::i18n::current().rtl() { egui::Align::Max } else { egui::Align::Min })
 }
 
+/// One UI spacing shared by every popup, nested menu and combo box.
+fn menu_style(style: &mut egui::Style) {
+    egui::containers::menu::menu_style(style);
+    style.spacing.menu_margin = egui::Margin::same(10);
+    style.spacing.item_spacing = egui::vec2(8.0, 4.0);
+    style.spacing.button_padding = egui::vec2(12.0, 5.0);
+    style.spacing.interact_size.y = 32.0;
+    style.spacing.icon_spacing = 8.0;
+    style.visuals.menu_corner_radius = egui::CornerRadius::same(16);
+    for w in [&mut style.visuals.widgets.inactive, &mut style.visuals.widgets.hovered, &mut style.visuals.widgets.active, &mut style.visuals.widgets.open] {
+        w.corner_radius = egui::CornerRadius::same(12);
+        w.expansion = 0.0;
+    }
+    style.visuals.widgets.open.weak_bg_fill = style.visuals.widgets.hovered.weak_bg_fill;
+    style.visuals.widgets.open.bg_fill = style.visuals.widgets.hovered.bg_fill;
+}
+
 /// The menu `button` drops down ([`Popup::menu`]).
 pub fn drop_down(button: &Response) -> Popup<'static> {
-    Popup::menu(button).layout(items())
+    Popup::menu(button).layout(items()).style(menu_style)
 }
 
 /// What a right click on `on` opens ([`Response::context_menu`]).
 pub fn right_click(on: &Response, add: impl FnOnce(&mut Ui)) -> Option<InnerResponse<()>> {
-    Popup::context_menu(on).layout(items()).show(add)
+    Popup::context_menu(on).layout(items()).style(menu_style).show(|ui| {
+        // Compact context menu: never occupy the full height of the workspace.
+        let max_height = (ui.ctx().content_rect().height() * 0.55).clamp(80.0, 420.0);
+        egui::ScrollArea::vertical()
+            .max_height(max_height)
+            .auto_shrink([true, true])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .show(ui, |ui| ui.with_layout(items(), add));
+    })
 }
 
 /// Whether what `on` draws is lit: under the pointer, or what the right-click menu open is for
@@ -28,7 +53,13 @@ pub fn lit(on: &Response) -> bool {
 
 /// A menu within a menu ([`Ui::menu_button`]).
 pub fn submenu<R>(ui: &mut Ui, label: impl Into<WidgetText>, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<Option<R>> {
-    ui.menu_button(label.into(), |ui| ui.with_layout(items(), add).inner)
+    ui.scope(|ui| {
+        menu_style(ui.style_mut());
+        ui.menu_button(label.into(), |ui| {
+            menu_style(ui.style_mut());
+            ui.with_layout(items(), add).inner
+        })
+    }).inner
 }
 
 /// A drop-down list's choices, laid out as a menu's items are.
@@ -39,7 +70,10 @@ pub trait Choices {
 
 impl Choices for egui::ComboBox<'_> {
     fn show_choices<R>(self, ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<Option<R>> {
-        self.show_ui(ui, |ui| ui.with_layout(items(), add).inner)
+        self.show_ui(ui, |ui| {
+            menu_style(ui.style_mut());
+            ui.with_layout(items(), add).inner
+        })
     }
 }
 

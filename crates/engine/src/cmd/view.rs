@@ -45,8 +45,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         ),
         toggle!("view.classicRibbon", "Classic ribbon", "View › Layout", classic_ribbon),
         CommandSpec::new("view.toolbar", "Customize toolbar", "Home › Toolbar", toolbar).params(
-            r#"{"module": "mail"|"calendar"|"people"|"tasks"|"notes", "items"?: [id, …] (its buttons, in this order; the answer's `available` lists the ids it can have), "reset"?: true (its own buttons again)} (with neither: the toolbar as it stands)"#,
+            r#"{"module": "mail", "items"?: [id, …] (its buttons, in this order; the answer's `available` lists the ids it can have), "reset"?: true (its own buttons again)} (with neither: the toolbar as it stands)"#,
         ),
+        CommandSpec::new("view.accountAppearance", "Account appearance", "View › Accounts", |s, v| {
+            let id = p::req_str(v, "account")?.to_owned();
+            if s.account(&id).is_none() {
+                return Err(CmdError::Params(format!("no account `{id}`")));
+            }
+            if let Some(label) = p::str(v, "label") {
+                let label: String = label.trim().chars().filter(|c| !c.is_control()).take(100).collect();
+                if label.is_empty() { s.prefs.account_labels.remove(&id); }
+                else { s.prefs.account_labels.insert(id.clone(), label); }
+            }
+            if let Some(color) = v.get("color").and_then(Value::as_u64) {
+                if color >= 8 { return Err(CmdError::Params("invalid account marker color".into())); }
+                s.prefs.account_markers.insert(id.clone(), color as u8);
+            }
+            Ok(json!({"account": id}))
+        }).params(r#"{"account": string, "label"?: string, "color"?: number}"#),
         toggle!("view.hideRibbon", "Hide the ribbon", "View › Layout", ribbon_hidden).key("Mod+F1"),
         CommandSpec::new("view.accent", "Accent colour", "File › Options › Personalize", |s, v| {
             let given = p::req_str(v, "color")?;
@@ -119,28 +135,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(
             r#"{"key": string (favorites, account:<id>, folder:<account>/<path> or calgroup:<account>/<group, lower case>), "collapsed"?: bool (default: the other way)}"#,
         ),
-        CommandSpec::new("view.focused", "Focused Inbox", "View › Messages", |s, v| {
-            s.prefs.focused_inbox = p::bool(v, "on").unwrap_or(!s.prefs.focused_inbox);
-            s.focus_other = false;
-            s.refresh_list();
-            Ok(json!({"on": s.prefs.focused_inbox}))
-        }).setting("focused_inbox")
-        .params(r#"{"on"?: bool}"#),
-        CommandSpec::new("list.focusTab", "Focused / Other", "Message list", |s, v| {
-            s.focus_other = match p::req_str(v, "value")? {
-                x if x.eq_ignore_ascii_case("other") => true,
-                x if x.eq_ignore_ascii_case("focused") => false,
-                x => return Err(CmdError::Params(format!("unknown tab `{x}`"))),
-            };
-            s.selection.clear();
-            s.reading = None;
-            s.refresh_list();
-            Ok(json!({"messages": s.list.len()}))
-        }).leaves_body()
-        .params(r#"{"value": "focused"|"other"}"#),
         toggle!("view.confirmDelete", "Ask before deleting for good", "File › Options › Mail", confirm_permanent_delete),
         toggle!("view.notifications", "Desktop notifications", "File › Options › Mail", notify),
-        toggle!("view.notifyOther", "Notify of mail in Other too", "File › Options › Mail", notify_other),
         toggle!("view.notifySound", "Play a sound with new mail notifications", "File › Options › Mail", notify_sound),
         toggle!("options.spelling", "Check spelling as you type", "File › Options › Mail", spelling),
         CommandSpec::new("options.composeFont", "Font for new messages", "File › Options › Mail", |s, v| {
@@ -264,8 +260,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"actions": s.prefs.row_actions}))
         }).setting("row_actions")
         .params(r#"{"actions"?: ["delete"|"archive"|"flag"|"read"|"pin"] (up to 4; [] for none)}"#),
-        toggle!("calendar.tentativeInvites", "Invitations into the calendar as tentative", "File › Options › Calendar", tentative_invites),
-        toggle!("calendar.recordAnswers", "Record guests' answers as they arrive", "File › Options › Calendar", record_answers),
         // AI agents (issue #255): whether they may use SamMail, whether they may ask to run
         // commands, the accounts kept from them, and the commands they may run without the
         // window asking first. None is an agent's own to run.
@@ -302,34 +296,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"always": s.prefs.agents_always}))
         }).setting("agents_always")
         .params(r#"{"allow"?: string (a command's id: agents run it without asking), "forget"?: string (one such command's id; "" for all)}"#),
-        CommandSpec::new("options.answeredInvites", "After answering a meeting invitation", "File › Options › Mail", |s, v| {
-            if let Some(after) = p::str(v, "after") {
-                s.prefs.answered_invites = match after {
-                    "keep" => crate::AnsweredInvites::Keep,
-                    "delete" => crate::AnsweredInvites::Delete,
-                    "move" => crate::AnsweredInvites::Move,
-                    other => return Err(CmdError::Params(format!("`{other}`: after answering, keep, delete or move"))),
-                };
-            }
-            if let Some(folder) = p::str(v, "folder") {
-                let account = p::req_str(v, "account")?.to_string();
-                let a = s.account(&account).ok_or_else(|| CmdError::Params(format!("no account `{account}`")))?;
-                if folder.is_empty() {
-                    s.prefs.answered_folders.remove(&account);
-                } else {
-                    let f = a.folders.iter().find(|f| f.path == folder).ok_or_else(|| CmdError::Params(format!("no folder `{folder}`")))?;
-                    if !f.selectable || matches!(f.role, FolderRole::Inbox | FolderRole::Sent | FolderRole::Drafts) {
-                        return Err(CmdError::Params(format!("`{folder}` can't take answered invitations")));
-                    }
-                    s.prefs.answered_folders.insert(account, folder.to_string());
-                }
-            }
-            if let Some(on) = p::bool(v, "replies") {
-                s.prefs.answered_replies = on;
-            }
-            Ok(json!({"after": s.prefs.answered_invites, "folders": s.prefs.answered_folders, "replies": s.prefs.answered_replies}))
-        }).setting("answered_invites,answered_replies")
-        .params(r#"{"after"?: "keep"|"delete"|"move", "account"?: string, "folder"?: string (with "move": where the account's go; "" for none), "replies"?: bool (guests' answers too)}"#),
         CommandSpec::new("view.todoBar", "To-Do Bar", "View › Layout", |s, v| {
             if p::bool(v, "off") == Some(true) {
                 s.todo_bar_part(None, Some(false))?;
@@ -391,94 +357,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"on"?: bool}"#)
         .setting("all_sent"),
         toggle!("view.markReadOnOpen", "Mark as read when opened", "File › Options › Mail", mark_read_on_open),
-        CommandSpec::new("calendar.show", "Show or hide a calendar", "Calendar › Calendars", |s, v| {
-            let account = p::req_str(v, "account")?.to_string();
-            let named = p::req_str(v, "calendar")?;
-            let found = match s.pim.get(&account) {
-                Some(p) => crate::session::pim::calendar_named(p, named)?.map(|c| c.id.clone()),
-                None => None,
-            };
-            let calendar = found.ok_or_else(|| CmdError::Params(format!("no calendar `{named}` in `{account}`")))?;
-            let key = Session::calendar_key(&account, &calendar);
-            let shown = p::bool(v, "shown").unwrap_or(s.prefs.hidden_calendars.contains(&key));
-            if shown {
-                s.prefs.hidden_calendars.remove(&key);
-            } else {
-                s.prefs.hidden_calendars.insert(key);
-            }
-            s.pim_revision = s.pim_revision.wrapping_add(1);
-            Ok(json!({"account": account, "calendar": calendar, "shown": shown}))
-        })
-        .params(r#"{"account": string, "calendar": string (id or name), "shown"?: bool (default: the other way)}"#),
-        CommandSpec::new("calendar.color", "Colour", "Calendar › Calendars", |s, v| {
-            let color = match v.get("color") {
-                None | Some(serde_json::Value::Null) => None,
-                Some(c) => Some(c.as_u64().and_then(|c| u8::try_from(c).ok()).ok_or_else(|| CmdError::Params(format!("`color` isn't a colour: {c}")))?),
-            };
-            s.set_calendar_color(p::req_str(v, "account")?, p::req_str(v, "calendar")?, color)
-        })
-        .params(r#"{"account": string, "calendar": string (id or name), "color"?: 0 to 7 (red, orange, green, blue, purple, yellow, teal, pink; left out or null: its own, the server's)}"#),
-        toggle!("calendar.sideBySide", "Side by side", "Calendar › View", calendars_side_by_side, r#"{"on"?: bool (each calendar in a column of its own in day and week)}"#),
-        toggle!(
-            "calendar.scheduleWorkHours",
-            "Only work hours",
-            "Calendar › Schedule",
-            schedule_work_hours,
-            r#"{"on"?: bool (the Schedule view over the hours anyone shown works)}"#
-        ),
-        CommandSpec::new("calendar.months", "Months in the side pane", "Calendar › Side pane", |s, v| {
-            let n = p::u64(v, "count").ok_or_else(|| CmdError::Params("`count` is required (1 to 6)".into()))?;
-            s.prefs.calendar_months = u8::try_from(n.clamp(1, 6)).unwrap_or(1);
-            Ok(json!({"count": s.prefs.calendar_months}))
-        }).setting("calendar_months")
-        .params(r#"{"count": number (1 to 6)}"#),
-        toggle!("calendar.weekNumbers", "Show week numbers", "File › Options › Calendar", calendar_week_numbers),
-        CommandSpec::new("calendar.firstDay", "First day of week", "File › Options › Calendar", |s, v| {
-            let day = p::u64(v, "day")
-                .and_then(|d| u8::try_from(d).ok())
-                .filter(|d| *d < 7)
-                .ok_or_else(|| CmdError::Params("`day` is a weekday, 0 (Monday) to 6 (Sunday)".into()))?;
-            s.set_first_day(day);
-            Ok(json!({"day": day}))
-        }).setting("first_day")
-        .params(r#"{"day": number (0 Monday … 6 Sunday)}"#),
-        CommandSpec::new("calendar.workTime", "Work time", "File › Options › Calendar", |s, v| {
-            let days: Option<Vec<u32>> = match v.get("days") {
-                None | Some(serde_json::Value::Null) => None,
-                Some(d) => Some(
-                    d.as_array()
-                        .ok_or_else(|| CmdError::Params("`days` is a list of days, 0 (Monday) to 6 (Sunday)".into()))?
-                        .iter()
-                        .map(|x| x.as_u64().and_then(|x| u32::try_from(x).ok()).unwrap_or(u32::MAX))
-                        .collect(),
-                ),
-            };
-            let time = |key: &str| -> Result<Option<u16>, CmdError> {
-                let Some(t) = p::str(v, key) else { return Ok(None) };
-                let minutes = t
-                    .trim()
-                    .split_once(':')
-                    .and_then(|(h, m)| Some((h.parse::<u16>().ok()?, m.parse::<u16>().ok()?)))
-                    .filter(|(h, m)| (*h < 24 && *m < 60) || (*h == 24 && *m == 0))
-                    .map(|(h, m)| h * 60 + m);
-                minutes.map(Some).ok_or_else(|| CmdError::Params(format!("`{key}` is a time of day (HH:MM), not `{t}`")))
-            };
-            if let Some(on) = p::bool(v, "eachDay") {
-                s.set_hours_each_day(on)?;
-            }
-            let (start, end) = (time("start")?, time("end")?);
-            let day = match v.get("day") {
-                None | Some(serde_json::Value::Null) => None,
-                Some(d) => Some(d.as_u64().and_then(|d| u32::try_from(d).ok()).unwrap_or(u32::MAX)),
-            };
-            s.set_work_time(days.as_deref(), start, end, day)
-        }).setting("work_time,day_hours")
-        .params(r#"{"days"?: [number] (0 Monday … 6 Sunday), "start"?: "HH:MM", "end"?: "HH:MM", "eachDay"?: bool (each day its own hours), "day"?: number (the one whose own hours "start" and "end" set)}"#),
-        // Gap 9: the work hours taken in a far mailbox's time zone, put back in this computer's.
-        CommandSpec::new("calendar.workTimeHere", "Use this computer's time zone", "File › Options › Calendar", |s, _| {
-            s.work_time_here();
-            Ok(json!({}))
-        }),
         CommandSpec::new("account.keepMail", "Mail kept on this computer", "File › Options › Mail", |s, v| {
             if let Some(n) = p::u64(v, "messages") {
                 s.prefs.keep_messages = u32::try_from(n.min(1_000_000)).unwrap_or(0);
@@ -535,16 +413,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"account": id, "minutes": minutes}))
         })
         .params(r#"{"account": string, "minutes": number (0: as soon as the server says, or else every two minutes; up to a day) | "byHand": true (only when asked: Send / Receive on the account)}"#),
-        CommandSpec::new("note.arrange", "Arrange notes", "Notes › Arrange by", |s, v| {
-            s.prefs.notes_order = match p::req_str(v, "by")? {
-                "modified" => crate::session::NotesOrder::Modified,
-                "title" => crate::session::NotesOrder::Title,
-                "color" => crate::session::NotesOrder::Color,
-                other => return Err(CmdError::Params(format!("`by` is modified, title or color, not `{other}`"))),
-            };
-            Ok(json!({"by": p::req_str(v, "by")?}))
-        }).setting("notes_order")
-        .params(r#"{"by": "modified"|"title"|"color"}"#),
         CommandSpec::new("view.readingOptions", "Reading pane options", "File › Options › Mail", |s, v| {
             if let Some(on) = p::bool(v, "markRead") {
                 s.prefs.mark_read_on_open = on;

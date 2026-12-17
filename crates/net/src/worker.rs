@@ -120,12 +120,9 @@ impl Auth {
     }
 }
 
-/// Queue a job, unless it's a folder to read that is waiting already (a few messages sent in a
-/// row each ask for Sent Items: once is enough), or a calendar sync that is (a second one would
-/// run before the first one's results are merged, and send its new items again: "changed on the
-/// server meanwhile").
+/// Avoid queuing duplicate mail folder reads.
 fn push_job(queue: &mut VecDeque<Job>, j: Job) {
-    if matches!(j, Job::SyncFolder { .. } | Job::SyncDav { .. }) && queue.contains(&j) {
+    if matches!(j, Job::SyncFolder { .. }) && queue.contains(&j) {
         return;
     }
     queue.push_back(j);
@@ -312,20 +309,20 @@ impl Pool {
 
     fn start(&mut self, account: AccountConfig, password: Option<Secret>) {
         self.stop(&account.id);
+        // Legacy calendar-only accounts have no mail connection to open.
+        if account.is_calendar_only() {
+            return;
+        }
         let (tx, rx) = mpsc::channel();
         // The password is kept in the keychain, or read from it, by the account's own thread
         // (`credentials.rs`): the keychain may ask the user first (macOS, after an update), and
         // the window keeps drawing meanwhile.
         let mut w = Worker::main_connection(account.clone(), self.shared(), password.map(|p| p.0));
-        // No mail server (issue #61): its calendars and contacts are all its thread does.
-        let calendars_only = account.is_calendar_only();
-        if !calendars_only {
-            let q = w.second_connection(tx.clone(), self.shared());
-            w.pair(q);
-        }
+        let q = w.second_connection(tx.clone(), self.shared());
+        w.pair(q);
         let handle = Handle::of(&w, tx);
         let name = format!("mail-{}", account.id);
-        let spawned = std::thread::Builder::new().name(name).spawn(move || if calendars_only { w.run_calendars(rx) } else { w.run(rx) });
+        let spawned = std::thread::Builder::new().name(name).spawn(move || w.run(rx));
         match spawned {
             Ok(_) => {
                 self.workers.insert(account.id.clone(), handle);
@@ -531,30 +528,11 @@ struct Worker {
     watch_refused: Option<Instant>,
     /// When that subscription was last asked what changed (or made).
     asked: Option<Instant>,
-    /// The mailbox's own folders it said changed since their last pass began (issue #388): a pass
-    /// of those is due, or the one under way reads them again.
-    pim_changed: Vec<crate::ews::PimFolder>,
-    /// Exchange: colleagues whose calendars were found shared for their free/busy time alone, by
-    /// address, and when (issue #208: asked again at every pass, a second each).
-    times_alone: HashMap<String, Instant>,
-    /// An Exchange account's calendars and contacts are being read, a step at a time: a Send /
-    /// Receive between two steps reads the mail, not them again.
-    in_pim: bool,
     /// Folders asked to keep more than the setting (Show more on the server, issue #4): how
     /// many of each (`windows.json` with the account).
     windows: HashMap<String, usize>,
     /// The server search still wanted (the pool's).
     search: Arc<AtomicU64>,
-    /// The calendar server's Digest challenge, answered from the next sync's first request.
-    dav_digest: Option<crate::dav::digest::Challenge>,
-    /// The calendar server refused to keep a work time (SOGo): not set again while this runs.
-    work_time_refused: bool,
-    /// Why the calendars and contacts couldn't be read, as last said: said once, not at every
-    /// sync.
-    dav_said: Option<String>,
-    /// The last sync of them sent to the engine ([`DavSync::pass`]), and when, if it sent changes
-    /// to the server.
-    dav_sent: (u64, Option<Instant>),
     /// Done on this thread before it first connects ([`Worker::settle_password`]): the password
     /// just given, to keep in the keychain, or `None` to read the one kept there.
     keychain: Option<Option<String>>,
@@ -684,14 +662,7 @@ impl Worker {
             ews_watch: None,
             watch_refused: None,
             asked: None,
-            pim_changed: Vec::new(),
-            times_alone: HashMap::new(),
-            in_pim: false,
             search,
-            dav_digest: None,
-            work_time_refused: false,
-            dav_said: None,
-            dav_sent: (0, None),
             keychain: None,
             quick_start: None,
             no_password: Arc::default(),
@@ -752,14 +723,7 @@ impl Worker {
                 continue;
             }
             if let Some(job) = self.queue.pop_front() {
-                // A calendar sync asked for here (a change made, Update Folder) serves what's
-                // asked between its steps, as a full sync's does (issue #208: a calendar group
-                // made meanwhile waited for the whole of it, a hundred seconds on Exchange).
-                if matches!(job, Job::SyncDav { .. }) {
-                    self.sync_dav(Some(&rx));
-                } else {
-                    self.handle(job);
-                }
+                self.handle(job);
                 continue;
             }
             if let Some(key) = self.rest.pop_front() {
@@ -796,13 +760,6 @@ impl Worker {
                     continue;
                 }
                 self.sync_all(&rx);
-                continue;
-            }
-            // Exchange said its calendar changed (issue #388): that folder read now, not at the
-            // full sync.
-            if !self.pim_changed.is_empty() && matches!(self.conn, Some(Conn::Ews(_))) {
-                let changed = std::mem::take(&mut self.pim_changed);
-                self.ews_pass(Some(&rx), Some(&changed));
                 continue;
             }
             self.wait_for_mail(&rx);

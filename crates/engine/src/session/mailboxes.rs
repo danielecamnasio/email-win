@@ -80,20 +80,9 @@ impl Session {
         self.accounts.iter().find(|a| a.config.id == id)
     }
 
-    /// How account `id` is named over its calendars and address books: its address, and a
-    /// calendar-only account's server too while another account has that address (issue #366:
-    /// an Apple ID that is a mail account's address), so the two aren't named the same.
+    /// Use the mailbox address without exposing legacy service URLs.
     pub fn account_heading(&self, id: &str) -> String {
-        let Some(a) = self.account(id) else { return String::new() };
-        let email = &a.config.email;
-        let shared = self.accounts.iter().any(|o| o.config.id != id && o.config.email.trim().eq_ignore_ascii_case(email.trim()));
-        let dav = a.config.dav.as_ref().filter(|_| shared && a.config.is_calendar_only());
-        let url = dav.map(|d| if d.caldav.trim().is_empty() { d.carddav.trim() } else { d.caldav.trim() }).unwrap_or_default();
-        let rest = url.split_once("://").map_or(url, |(_, r)| r);
-        match rest.split(['/', '?', '#', ':']).next().filter(|h| !h.is_empty()) {
-            Some(host) => format!("{email} · {host}"),
-            None => email.clone(),
-        }
+        self.account(id).map(|a| a.config.email.clone()).unwrap_or_default()
     }
 
     /// A copy of account `id`'s settings, to change and give to [`Session::update_account`] (or
@@ -347,11 +336,9 @@ impl Session {
         quiet.extend(self.run_rules(&rest));
         // Mail older than a day (a resync after a long time away) isn't "new" any more.
         let cutoff = self.clock.now.saturating_sub(86_400);
-        // With the Focused Inbox on, Other's mail comes in quietly unless asked for (issue #199):
-        // the newsletters it holds are what Focused is for.
-        let announced = |m: &Summary| !self.prefs.focused_inbox || self.prefs.notify_other || self.is_focused(m);
+        // All new unread messages are eligible for notification in the single inbox.
         let fresh: Vec<Summary> =
-            arrived.into_iter().filter(|m| !m.flags.seen && m.when() >= cutoff && !quiet.contains(&m.key) && announced(m)).collect();
+            arrived.into_iter().filter(|m| !m.flags.seen && m.when() >= cutoff && !quiet.contains(&m.key)).collect();
         if self.prefs.notify {
             self.new_mail.extend(fresh.into_iter().rev());
             // A burst (a first sync, a long time offline) is summed up by the UI; keep it bounded.
@@ -451,8 +438,7 @@ impl Session {
 
     /// The address book, as Outlook's Select Names dialog lists it: `people` for the people
     /// saved in Contacts, `directory` for the organisation's directory (Exchange's Global
-    /// Address List, asked of the server: issue #9), anything else for everyone known (Contacts,
-    /// everyone mail was exchanged with, and the directory's matches). Filtered by `query`
+    /// Address List, asked of the server: issue #9), anything else for mail correspondents and directory matches. Filtered by `query`
     /// (name or address), sorted by name.
     pub fn address_book(&mut self, source: &str, query: &str) -> Vec<EmailAddress> {
         const MAX: usize = 2000;
@@ -460,16 +446,8 @@ impl Session {
             self.look_up_directory(query, false);
             return self.directory_people(query);
         }
-        let book = source.strip_prefix("book:").and_then(|b| b.split_once(':'));
-        if source == "people" || book.is_some() {
-            let mut v: Vec<EmailAddress> = self
-                .people(query)
-                .into_iter()
-                .filter(|p| book.is_none_or(|(a, b)| p.account == a && p.book == b))
-                .flat_map(|p| p.card.emails.iter().map(|e| EmailAddress::new(p.card.display(), e.value.clone())).collect::<Vec<_>>())
-                .collect();
-            v.truncate(MAX);
-            return v;
+        if let Some(saved) = self.saved_recipients(source, query, MAX) {
+            return saved;
         }
         self.ensure_contacts();
         let mut list: Vec<EmailAddress> =
@@ -490,16 +468,6 @@ impl Session {
         list
     }
 
-    /// The address books Select Names can show besides everyone (`all`) and every contact
-    /// (`people`): each account's, as (source, name, the account's address).
-    pub fn address_books(&self) -> Vec<(String, String, String)> {
-        self.accounts
-            .iter()
-            .filter_map(|a| self.pim.get(&a.config.id).map(|p| (a, p)))
-            .flat_map(|(a, p)| p.books.iter().map(move |b| (format!("book:{}:{}", a.config.id, b.id), b.name.clone(), a.config.email.clone())))
-            .collect()
-    }
-
     /// Build the address book from the cache if it isn't built.
     pub(super) fn ensure_contacts(&mut self) {
         if self.contacts.is_none() {
@@ -513,30 +481,7 @@ impl Session {
                     book.add(m, &mine);
                 }
             }
-            // The guests of the meetings in the user's own calendars (issue #253), each meeting
-            // once, when it is (or now, for one to come); the first hundred of a meeting (one
-            // placed from a stranger's invitation can name hundreds).
-            let now = self.clock.now;
-            for p in self.pim.values() {
-                let theirs = p.theirs();
-                let mut seen = std::collections::HashSet::new();
-                for e in p.events.iter().filter(|e| !theirs.contains(&e.calendar) && !e.event.attendees.is_empty() && e.event.status != "CANCELLED") {
-                    if seen.insert(e.event.uid.as_str()) {
-                        let organizer = e.event.organizer.as_ref().map(|o| EmailAddress::new(o.name.clone(), o.email.clone()));
-                        let guests: Vec<EmailAddress> =
-                            e.event.attendees.iter().take(100).map(|a| EmailAddress::new(a.name.clone(), a.email.clone())).collect();
-                        book.add_meeting(organizer.as_ref(), &guests, e.event.start.min(now), &mine);
-                    }
-                }
-            }
-            // People saved in an address book come first.
-            for p in self.pim.values() {
-                for c in &p.cards {
-                    for e in &c.card.emails {
-                        book.add_saved(&EmailAddress::new(c.card.display(), e.value.clone()), self.clock.now);
-                    }
-                }
-            }
+            // Only correspondence establishes mail history, even when a PIM cache exists.
             self.contacts = Some(book);
             self.contacts_at = self.clock.now;
             self.contacts_kept = None;

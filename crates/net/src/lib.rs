@@ -7,7 +7,6 @@
 //! * [`sync`]: the folder synchronisation algorithm (RFC 4549, RFC 7162).
 //! * [`jmap`]: the second transport, JMAP (RFC 8620/8621) over HTTPS, synced into the same cache.
 //! * [`graph`]: the third, Microsoft Graph, for Exchange Online accounts.
-//! * [`dav`]: calendars and address books, CalDAV and CardDAV.
 //! * [`pst`]: importing Outlook data files (`.pst`) into an account on this computer.
 //! * [`sieve`]: automatic replies on IMAP servers, through ManageSieve (RFC 5804).
 //! * [`smtp`]: message submission (RFC 6409, implicit TLS per RFC 8314), SamMail's own client.
@@ -38,7 +37,7 @@ use exchange::ews_pim;
 pub use exchange::{ews, graph, graph_pim, kerberos, ntlm, work_time};
 #[cfg(test)]
 use fakes::{fake, fake_graph, waiting};
-pub use protocols::{dav, imap, jmap, pop, sieve, smtp, web_calendar};
+pub use protocols::{imap, jmap, pop, sieve, smtp, web_calendar};
 
 use std::io;
 

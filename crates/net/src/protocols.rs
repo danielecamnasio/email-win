@@ -1,7 +1,4 @@
-//! Mail and calendar protocols, each over a stream: IMAP, POP, SMTP, ManageSieve, JMAP, and
-//! CalDAV/CardDAV.
-
-pub mod dav;
+//! Mail protocols.
 pub mod imap;
 pub mod jmap;
 pub mod pop;

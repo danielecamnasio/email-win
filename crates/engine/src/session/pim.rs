@@ -26,6 +26,8 @@ mod groups;
 pub use free_busy::{FreeBusyKept, FreeBusyState, GuestTimes};
 pub mod invite;
 mod local;
+mod mail_bridge;
+mod network_events;
 pub use local::{CalendarWay, LocalEvents};
 mod moving;
 pub use moving::Edge;
@@ -35,7 +37,8 @@ mod sync;
 mod tasks;
 pub use tasks::{ListedTask, SUBTASK_DEPTH_MAX, TASKS_CALENDAR, TaskHeading, TaskLine, TaskRef, TasksOrder, TasksView};
 mod todo;
-pub use todo::{TODO_BAR_SPLIT, TODO_BAR_WIDTH, TodoBar, TodoGroup, TodoItem, TodoMail, TodoWhat};
+pub use super::flagged::TodoMail;
+pub use todo::{TODO_BAR_SPLIT, TODO_BAR_WIDTH, TodoBar, TodoGroup, TodoItem, TodoWhat};
 pub mod web;
 mod work_time;
 
@@ -117,28 +120,18 @@ pub struct Person<'a> {
 }
 
 impl Session {
-    pub(crate) fn load_pim(&mut self) {
-        let Some(store) = self.store.clone() else { return };
-        let mut unread = Vec::new();
-        for a in &self.accounts {
-            let mut p: Pim = match store.load_account_doc(&a.config.id, PIM_DOC) {
-                Ok(p) => p,
-                Err(e) => {
-                    log::warn!("{}: calendar and contacts couldn't be read: {e}", a.config.id);
-                    unread.push(a.config.id.clone());
-                    Pim::default()
-                }
-            };
-            p.ensure_defaults();
-            self.pim.insert(a.config.id.clone(), p);
+    fn require_calendar(&self) -> Result<(), crate::CmdError> {
+        if self.personal_data_enabled {
+            Ok(())
+        } else {
+            Err(crate::CmdError::Disabled("Calendar is unavailable in mail sessions".into()))
         }
-        if !unread.is_empty() {
-            self.notice("Calendar and contacts couldn't be read: changes to them won't be saved", true);
-        }
-        self.pim_unread.extend(unread);
     }
 
     pub(crate) fn save_pim(&mut self, account: &str) {
+        if !self.personal_data_enabled {
+            return;
+        }
         self.drop_contacts();
         self.pim_revision = self.pim_revision.wrapping_add(1);
         // What couldn't be read isn't written over with what's shown in its place.
@@ -181,6 +174,9 @@ impl Session {
     /// in the accounts' order: a meeting one of the user's accounts organizes and another is
     /// invited to is in both, each copy its own (issue #429).
     pub fn find_event_in(&self, account: Option<&str>, uid: &str) -> Option<(&str, &StoredEvent)> {
+        if !self.personal_data_enabled {
+            return None;
+        }
         self.pim_in_order(account)
             .into_iter()
             .find_map(|(a, p)| p.events.iter().find(|e| e.event.uid == uid && e.event.recurrence_id.is_none()).map(|e| (a, e)))
@@ -211,6 +207,7 @@ impl Session {
 
     /// Add an event; returns its uid. Events in a server calendar are sent there.
     pub fn create_event(&mut self, account: Option<&str>, calendar: Option<&str>, mut e: CalEvent) -> CmdResult {
+        self.require_calendar()?;
         let account = self.account_or_shown(account)?;
         check_event(&e)?;
         if e.uid.trim().is_empty() {
@@ -234,6 +231,7 @@ impl Session {
 
     /// Change an event (all of its occurrences).
     pub fn update_event(&mut self, uid: &str, change: impl FnOnce(&mut CalEvent)) -> CmdResult {
+        self.require_calendar()?;
         let (account, guest) = self
             .find_event(uid)
             .map(|(a, e)| (a.to_string(), self.guest_in(a, &e.event)))
@@ -278,6 +276,7 @@ impl Session {
 
     /// Delete an event, or one occurrence of a recurring one (`occurrence`: its start).
     pub fn delete_event(&mut self, uid: &str, occurrence: Option<i64>) -> CmdResult {
+        self.require_calendar()?;
         let (account, calendar) =
             self.find_event(uid).map(|(a, e)| (a.to_string(), e.calendar.clone())).ok_or_else(|| CmdError::Params(format!("no event `{uid}`")))?;
         let p = self.pim_mut(&account);
@@ -317,12 +316,9 @@ impl Session {
     /// Save, and ask for a sync when the server has something to learn (once: a second sync
     /// asked for meanwhile would start before the first one's results are merged, and send its
     /// new items again).
-    pub(crate) fn after_pim_change(&mut self, account: &str, remote: bool) {
+    pub(crate) fn after_pim_change(&mut self, account: &str, _remote: bool) {
         self.save_pim(account);
-        let job = Job::SyncDav { account: account.to_string() };
-        if remote && self.account(account).is_some_and(|a| a.config.has_server()) && !self.jobs.contains(&job) {
-            self.jobs.push(job);
-        }
+        // SamMail is mail-only: do not schedule calendar or address-book synchronization here.
     }
 
     // ----- people -----
@@ -464,6 +460,7 @@ impl Session {
     /// Address Book): read with the account's own, read-only, once the server shows it. From an
     /// account whose CalDAV server schedules, their free/busy time (issue #242).
     pub fn open_shared_calendar(&mut self, account: Option<&str>, email: &str) -> CmdResult {
+        self.require_calendar()?;
         let account = self.people_account(account)?;
         let email = email.trim().to_ascii_lowercase();
         let ok =
@@ -489,6 +486,7 @@ impl Session {
 
     /// Close someone else's calendar: it and its events go from this computer.
     pub fn close_shared_calendar(&mut self, email: &str) -> CmdResult {
+        self.require_calendar()?;
         let email = email.trim().to_ascii_lowercase();
         let id = sammail_model::pim::shared_calendar_id(&email);
         let account = self.pim.iter().find(|(_, p)| p.shared.contains(&email) || p.calendars.iter().any(|c| c.id == id)).map(|(a, _)| a.clone());
@@ -533,63 +531,6 @@ impl Session {
         out
     }
 
-    fn note_account(&self, uid: &str) -> Result<String, CmdError> {
-        self.pim
-            .iter()
-            .find(|(_, p)| p.notes.iter().any(|n| n.note.uid == uid))
-            .map(|(a, _)| a.clone())
-            .ok_or_else(|| CmdError::Params(format!("no note `{uid}`")))
-    }
-
-    /// Notes go to the server only where it keeps them (Exchange's Notes folder).
-    fn notes_sync(&self, account: &str) -> bool {
-        self.account(account).is_some_and(|a| !a.is_local() && a.config.ews.is_some())
-    }
-
-    /// A new note; returns its uid.
-    pub fn create_note(&mut self, account: Option<&str>, text: &str, color: Option<u8>) -> CmdResult {
-        let account = self.account_or_shown(account)?;
-        let note = sammail_model::pim::Note {
-            uid: self.new_uid(),
-            text: cap_note(text),
-            color: color.unwrap_or(sammail_model::pim::NOTE_YELLOW).min(sammail_model::pim::NOTE_COLORS - 1),
-            modified: self.clock.now,
-            files: Vec::new(),
-        };
-        let uid = note.uid.clone();
-        let remote = self.notes_sync(&account);
-        let p = self.pim_mut(&account);
-        if p.notes.len() >= MAX_NOTES {
-            return Err(CmdError::Params(format!("an account keeps at most {MAX_NOTES} notes")));
-        }
-        p.notes.push(sammail_model::pim::StoredNote { note, dirty: remote, ..Default::default() });
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"uid": uid, "account": account}))
-    }
-
-    /// Change a note's text or colour.
-    pub fn update_note(&mut self, uid: &str, text: Option<&str>, color: Option<u8>) -> CmdResult {
-        let account = self.note_account(uid)?;
-        let remote = self.notes_sync(&account);
-        let now = self.clock.now;
-        let p = self.pim_mut(&account);
-        let Some(n) = p.notes.iter_mut().find(|n| n.note.uid == uid) else { return Err(CmdError::Params(format!("no note `{uid}`"))) };
-        let before = n.note.clone();
-        if let Some(t) = text {
-            n.note.text = cap_note(t);
-        }
-        if let Some(c) = color {
-            n.note.color = c.min(sammail_model::pim::NOTE_COLORS - 1);
-        }
-        if n.note == before {
-            return Ok(serde_json::json!({"uid": uid, "changed": false}));
-        }
-        n.note.modified = now;
-        n.dirty |= remote;
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"uid": uid}))
-    }
-
     /// A note's file `index` (in [`Note::kept_files`]'s order): its name and bytes.
     ///
     /// [`Note::kept_files`]: sammail_model::pim::Note::kept_files
@@ -601,27 +542,6 @@ impl Session {
         let data = sammail_mime::decode_base64(f.base64).ok_or_else(|| CmdError::Failed(format!("{} couldn't be read", f.file_name())))?;
         Ok((sammail_mime::sanitize_filename(f.file_name()), data))
     }
-
-    pub fn delete_note(&mut self, uid: &str) -> CmdResult {
-        let account = self.note_account(uid)?;
-        let p = self.pim_mut(&account);
-        let mut remote = false;
-        for n in p.notes.iter().filter(|n| n.note.uid == uid && !n.href.is_empty()) {
-            remote = true;
-            p.deleted.push(Tombstone { href: n.href.clone(), etag: n.etag.clone(), ..Default::default() });
-        }
-        p.notes.retain(|n| n.note.uid != uid);
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"deleted": uid}))
-    }
-}
-
-/// Most notes an account keeps, and most characters in one.
-const MAX_NOTES: usize = 5_000;
-const MAX_NOTE_CHARS: usize = 100_000;
-
-fn cap_note(text: &str) -> String {
-    text.chars().take(MAX_NOTE_CHARS).collect()
 }
 
 fn check_event(e: &CalEvent) -> Result<(), CmdError> {

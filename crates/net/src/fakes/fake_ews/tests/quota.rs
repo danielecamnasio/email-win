@@ -44,7 +44,6 @@ hello
     d.quota_kb = Some([2048, 0, 0]);
     let server = serve(d);
     let store = Store::open(crate::data_files::scratch::scratch("ews-quota")).unwrap();
-    crate::fakes::fake_dav::looked_for_today(&store, "a1");
     let mut pool = crate::worker::Pool::new(store, std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.submit(Job::Start { account: account("a1", &server.url), password: Some(Secret(PASSWORD.into())) });
     let used = raw.len() as u64;

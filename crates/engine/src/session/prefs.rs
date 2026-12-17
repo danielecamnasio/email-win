@@ -271,6 +271,11 @@ pub struct Prefs {
     /// its buttons' ids in order ([`crate::toolbar`]). A module without one has its own.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub toolbars: BTreeMap<String, Vec<String>>,
+    /// Local display names and marker colors; never change a sender's identity.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub account_labels: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub account_markers: BTreeMap<String, u8>,
     /// The classic ribbon (issue #8): big icons over their labels, in named groups, instead of
     /// one row of small ones.
     pub classic_ribbon: bool,
@@ -394,10 +399,12 @@ pub struct Prefs {
     pub all_sent: bool,
     /// Meeting invitations go into the calendar as tentative when they arrive, before they're
     /// answered, as Outlook shows them (issue #20).
+    #[serde(skip)]
     pub tentative_invites: bool,
     /// Guests' answers to the user's meetings are recorded in the calendar as they arrive, as
     /// Outlook, Exchange and SOGo do (issue #236): one that's genuine, from a guest on the list,
     /// for the meeting as it is. Any other waits for Record the answer.
+    #[serde(skip)]
     pub record_answers: bool,
     /// AI agents may use SamMail through its MCP server (issue #255): read the mail, calendar,
     /// tasks and people, and run the commands the user allows in the window. Off until turned on
@@ -625,6 +632,8 @@ impl Default for Prefs {
             striped_list: false,
             list_columns: ListColumns::default(),
             toolbars: BTreeMap::new(),
+            account_labels: BTreeMap::new(),
+            account_markers: BTreeMap::new(),
             classic_ribbon: false,
             ribbon_hidden: false,
             open_send_receive: false,
@@ -667,8 +676,8 @@ impl Default for Prefs {
             show_favorites: true,
             all_inboxes: true,
             all_sent: true,
-            tentative_invites: true,
-            record_answers: true,
+            tentative_invites: false,
+            record_answers: false,
             agents: false,
             agents_run: false,
             agents_always: Vec::new(),
@@ -727,6 +736,11 @@ impl Prefs {
         if saved.get("workTimeSet").is_none() {
             p.work_time_set = p.work_time != sammail_model::pim::work_hours::WorkPeriod::default() || p.day_hours.keys().any(|d| *d < 7);
         }
+        // A single inbox replaces Focused/Other, including for existing installations.
+        p.focused_inbox = false;
+        p.notify_other = true;
+        p.todo_bar.calendar = false;
+        p.todo_bar.appointments = false;
         Some((p, unread))
     }
 

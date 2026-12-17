@@ -67,7 +67,6 @@ fn a_message_opened_on_an_imap_server_comes_each_way() {
     let raw = st.lock().unwrap().boxes[0].msgs[0].raw.clone();
     let port = crate::fake::serve_tcp(&st);
     let store = crate::fake::store("opening-imap");
-    crate::fakes::fake_dav::looked_for_today(&store, "i1");
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let acc = imap_account("i1", port);
@@ -83,7 +82,6 @@ fn a_message_opened_on_a_jmap_server_comes_each_way() {
     d.deliver(&inbox, &raw, &[], "2024-05-06T09:00:00Z");
     let server = serve(d);
     let store = crate::fake::store("opening-jmap");
-    crate::fakes::fake_dav::looked_for_today(&store, "j1");
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let acc = account("j1", &server.base);
@@ -99,7 +97,6 @@ fn a_message_opened_on_microsoft_graph_comes_each_way() {
     d.deliver(&inbox, &raw, false, "2024-05-06T09:00:00Z");
     let server = serve(d);
     let store = crate::fake::store("opening-graph");
-    crate::fakes::fake_dav::looked_for_today(&store, "g1");
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let acc = account("g1", &server.base);
@@ -115,7 +112,6 @@ fn a_message_opened_on_exchange_comes_each_way() {
     d.deliver(&inbox, &raw, false, "2024-05-06T09:00:00Z");
     let server = serve(d);
     let store = crate::fake::store("opening-ews");
-    crate::fakes::fake_dav::looked_for_today(&store, "e1");
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.opts.prefetch = 0;
     let acc = account("e1", &server.url);
