@@ -11,7 +11,7 @@
 //! Google a client "secret" that isn't secret for installed apps) belongs to whoever ships
 //! SamMail: it is read from `SAMMAIL_GOOGLE_CLIENT_ID` / `SAMMAIL_GOOGLE_CLIENT_SECRET` and
 //! `SAMMAIL_MICROSOFT_CLIENT_ID`, at run time or baked in at build time. Without one, a
-//! provider isn't offered.
+//! provider isn't offered, except Microsoft, which has SamMail's public registration by default.
 
 use std::io::{ErrorKind, Write};
 use std::net::{TcpListener, TcpStream};
@@ -86,7 +86,7 @@ fn microsoft_for(apps: &[OrganisationApp], email: &str) -> Option<Provider> {
 fn microsoft(org: Option<&OrganisationApp>) -> Option<Provider> {
     let (client_id, tenant) = match org {
         Some(app) => (app.client_id.clone(), app.tenant.clone().unwrap_or_else(|| "organizations".into())),
-        None => (setting("SAMMAIL_MICROSOFT_CLIENT_ID", option_env!("SAMMAIL_MICROSOFT_CLIENT_ID"))?, "common".into()),
+        None => (setting("SAMMAIL_MICROSOFT_CLIENT_ID", option_env!("SAMMAIL_MICROSOFT_CLIENT_ID")).unwrap_or_else(|| "15c926bf-3644-4f9e-8e4a-8fa18949c9a8".into()), "common".into()),
     };
     Some(Provider {
         id: "microsoft".into(),
@@ -411,7 +411,8 @@ fn authorize_with(
     line_wait: Duration,
 ) -> Result<Tokens> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
-    let redirect = format!("http://127.0.0.1:{}/", listener.local_addr()?.port());
+    let host = if p.id == "microsoft" { "localhost" } else { "127.0.0.1" };
+    let redirect = format!("http://{host}:{}/", listener.local_addr()?.port());
     let state = b64url(&random(16)?);
     let (verifier, challenge) = pkce()?;
     let mut url = format!(
