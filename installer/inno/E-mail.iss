@@ -3,7 +3,7 @@
   #error Inno Setup 6.7.4 or newer is required.
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "1.0.0"
 #endif
 [Setup]
 AppId=E-mail.SamMail.Windows
