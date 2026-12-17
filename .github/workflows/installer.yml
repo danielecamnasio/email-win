@@ -54,9 +54,68 @@ jobs:
           New-Item -ItemType Directory -Force payload | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/E-mail.exe payload/
           git rev-parse HEAD | Set-Content payload/commit.txt
-      - name: Compile functional installer
+      - name: Sign application, compile and sign installer
         shell: pwsh
-        run: ./installer/inno/Build-Installer.ps1 -SourceRoot . -PayloadDir payload -CompilerPath $env:INNO_COMPILER
+        env:
+          SIGNING_CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:SIGNING_CERTIFICATE) -or [string]::IsNullOrWhiteSpace($env:SIGNING_PASSWORD)) {
+              throw 'Code signing secrets are missing'
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP ("sammail-signing-" + [Guid]::NewGuid().ToString() + ".pfx")
+          $cer = [IO.Path]::ChangeExtension($pfx, '.cer')
+          $imported = @()
+          $rootAdded = $false
+          $thumb = $null
+          try {
+              [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERTIFICATE))
+              $password = ConvertTo-SecureString $env:SIGNING_PASSWORD -AsPlainText -Force
+              Remove-Item Env:SIGNING_CERTIFICATE, Env:SIGNING_PASSWORD
+              $imported = @(Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password)
+              Remove-Item -LiteralPath $pfx -Force
+              $signers = @($imported | Where-Object { $_.HasPrivateKey -and ($_.EnhancedKeyUsageList.ObjectId -contains '1.3.6.1.5.5.7.3.3') })
+              if ($signers.Count -ne 1) { throw 'Expected exactly one code signing certificate' }
+              $cert = $signers[0]
+              $thumb = $cert.Thumbprint
+              if ($cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -le (Get-Date)) { throw 'Signing certificate is not currently valid' }
+              if ($cert.Subject -ne $cert.Issuer) { throw 'Expected the configured self-signed certificate' }
+              Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+              # Trust this exact public certificate only on the disposable CI runner.
+              if (!(Test-Path "Cert:\CurrentUser\Root\$thumb")) {
+                  Import-Certificate -FilePath $cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+                  $rootAdded = $true
+              }
+              function Sign-AndVerify([string]$Path) {
+                  $resolved = (Resolve-Path -LiteralPath $Path).Path
+                  $signature = Set-AuthenticodeSignature -FilePath $resolved -Certificate $cert -HashAlgorithm SHA256
+                  if ($signature.Status -ne 'Valid') { throw "Signing failed: $($signature.Status) $($signature.StatusMessage)" }
+                  $verified = Get-AuthenticodeSignature -FilePath $resolved
+                  if ($verified.Status -ne 'Valid' -or $verified.SignerCertificate.Thumbprint -ne $thumb) {
+                      throw "Signature verification failed for $Path"
+                  }
+                  Write-Host "Verified SHA-256 Authenticode signature: $Path ($thumb)"
+              }
+              Sign-AndVerify 'payload/E-mail.exe'
+              ./installer/inno/Build-Installer.ps1 -SourceRoot . -PayloadDir payload -CompilerPath $env:INNO_COMPILER
+              $setup = 'installer/inno/output/E-mail-Setup-x64.exe'
+              Sign-AndVerify $setup
+              Copy-Item -LiteralPath $cer -Destination 'installer/inno/output/SamMail.cer'
+              # The setup changed when signed: publish the checksum of the signed file.
+              (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash + '  E-mail-Setup-x64.exe' | Set-Content 'installer/inno/output/SHA256.txt'
+          } finally {
+              Remove-Item Env:SIGNING_CERTIFICATE, Env:SIGNING_PASSWORD -ErrorAction SilentlyContinue
+              if ($rootAdded -and $thumb) { Remove-Item "Cert:\CurrentUser\Root\$thumb" -ErrorAction SilentlyContinue }
+              foreach ($item in $imported) {
+                  if ($item.HasPrivateKey) {
+                      Remove-Item "Cert:\CurrentUser\My\$($item.Thumbprint)" -DeleteKey -ErrorAction SilentlyContinue
+                  } else {
+                      Remove-Item "Cert:\CurrentUser\My\$($item.Thumbprint)" -ErrorAction SilentlyContinue
+                  }
+              }
+              Remove-Item -LiteralPath $pfx, $cer -Force -ErrorAction SilentlyContinue
+          }
       - name: Smoke test installation and removal
         shell: pwsh
         run: |
@@ -64,6 +123,7 @@ jobs:
           $setup = (Resolve-Path installer/inno/output/E-mail-Setup-x64.exe).Path
           $p = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $dest 'E-mail.exe'))) { throw 'Install test failed' }
+          if ((Get-FileHash (Join-Path $dest 'E-mail.exe') -Algorithm SHA256).Hash -ne (Get-FileHash 'payload/E-mail.exe' -Algorithm SHA256).Hash) { throw 'Installed executable differs from signed payload' }
           $un = Get-ChildItem $dest -Filter 'unins*.exe' | Select-Object -First 1
           if (!$un) { throw 'Uninstaller missing' }
           # Reinstall over the same AppId and directory to exercise the update path.
