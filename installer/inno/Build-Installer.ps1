@@ -26,7 +26,7 @@ function New-WizardGraphic([int]$w,[int]$h,[int]$size,[string]$name,[bool]$strip
     $g = [Drawing.Graphics]::FromImage($bitmap)
     $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(197,67,76))
     try {
-        $g.Clear([Drawing.Color]::Black)
+        $g.Clear([Drawing.Color]::White)
         $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
         $scale = [Math]::Min($size / $logo.Width, $size / $logo.Height)
         $lw = [int]($logo.Width * $scale); $lh = [int]($logo.Height * $scale)

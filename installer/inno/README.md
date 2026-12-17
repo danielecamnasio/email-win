@@ -1,14 +1,14 @@
 # E-mail — Inno Setup
 
-Functional installer development, separate from beta and main. The old Rust UI prototype is retained for reference but is no longer built by the installer workflow.
+Functional installer integrated into beta; main remains unchanged. The old Rust UI prototype is retained for reference but is no longer built by the installer workflow.
 
 - Windows 10/11 x64, per-user installation in LocalAppData/Programs/E-mail.
-- Forced black modern wizard, no bevels, app logo inside, coral branding.
+- Forced white modern wizard, no bevels, app logo inside, coral branding.
 - Generic built-in Inno Setup executable icon (not the Microsoft MSI icon).
 - Italian and English, native accessible controls, Start menu and optional desktop shortcut.
 - No explicit deletion of mail caches, accounts or preferences on uninstall. No registry credential changes.
 - App payload built from beta (or selected ref). Version taken from source Cargo.toml, not promoted automatically.
-- Automated silent installation/removal smoke test on Windows.
+- Automated install, update and removal smoke test on Windows, checking the entire install directory. Uninstall asks the user to exit any running installed copy rather than forcibly terminating it. User data in AppData and Documents is retained.
 - First package is unsigned for internal testing. Public release requires trusted code signing and manual high-DPI visual review. Native Inno buttons are not yet fully custom One UI pills.
 
 Build locally using Inno Setup 6.7.4+ and a compiled Windows app:
