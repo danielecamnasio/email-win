@@ -108,7 +108,7 @@ fn certificates_from_a_file_are_trusted_and_forgotten() {
     s.take_jobs();
     let both = format!("issued by IT\r\n{AUTHORITY}\r\n{HAND_MADE}\n");
     let told = s.run("account.trustCertificateFile", &json!({"account": id, "data": both.as_bytes()})).unwrap();
-    assert_eq!(told["trusted"][0]["name"], "SamMail Test Internal CA");
+    assert_eq!(told["trusted"][0]["name"], "MailCraft Test Internal CA");
     assert_eq!(told["trusted"][1]["name"], "home.lan");
     let jobs = s.take_jobs();
     assert!(jobs.iter().any(|j| matches!(j, Job::Start { account, .. } if account.id == id && account.trusted_authorities.len() == 2)), "{jobs:?}");
@@ -117,7 +117,7 @@ fn certificates_from_a_file_are_trusted_and_forgotten() {
     assert_eq!(
         names,
         [
-            Some(("SamMail Test Internal CA".to_string(), "SamMail Test Internal CA".to_string())),
+            Some(("MailCraft Test Internal CA".to_string(), "MailCraft Test Internal CA".to_string())),
             Some(("home.lan".to_string(), "home.lan".to_string()))
         ]
     );
