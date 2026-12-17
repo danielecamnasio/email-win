@@ -26,9 +26,12 @@ function New-WizardGraphic([int]$w,[int]$h,[int]$size,[string]$name,[bool]$strip
     $g = [Drawing.Graphics]::FromImage($bitmap)
     $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(197,67,76))
     try {
-        $g.Clear([Drawing.Color]::White)
+        $g.Clear([Drawing.Color]::FromArgb(242,242,242))
+        $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
         $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-        $scale = [Math]::Min($size / $logo.Width, $size / $logo.Height)
+        $fit = [Math]::Min($size, [Math]::Min($w - 24, $h - 24))
+        $scale = [Math]::Min($fit / $logo.Width, $fit / $logo.Height)
         $lw = [int]($logo.Width * $scale); $lh = [int]($logo.Height * $scale)
         $g.DrawImage($logo,[int](($w-$lw)/2),[int](($h-$lh)/2),$lw,$lh)
         if ($stripe) { $g.FillRectangle($brush,[int](($w-48)/2),$h-38,48,4) }
@@ -36,8 +39,10 @@ function New-WizardGraphic([int]$w,[int]$h,[int]$size,[string]$name,[bool]$strip
     } finally { $brush.Dispose(); $g.Dispose(); $bitmap.Dispose() }
 }
 try {
-    New-WizardGraphic 328 628 144 'wizard.png' $true
-    New-WizardGraphic 110 116 84 'logo-small.png' $false
+    # Match the two Inno image areas: 164:314 and square. The gray backing
+    # distinguishes the entire white rounded-square icon from the white wizard.
+    New-WizardGraphic 656 1256 456 'wizard.png' $true
+    New-WizardGraphic 232 232 184 'logo-small.png' $false
 } finally { $logo.Dispose() }
 if ($CompilerPath) {
     $compiler = (Resolve-Path -LiteralPath $CompilerPath).Path

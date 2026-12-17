@@ -9,7 +9,8 @@
 AppId=E-mail.SamMail.Windows
 AppName=E-mail
 AppVersion={#AppVersion}
-AppPublisher=SamMail
+AppPublisher=
+UninstallDisplayName=E-mail
 DefaultDirName={localappdata}\Programs\E-mail
 DefaultGroupName=E-mail
 DisableProgramGroupPage=yes
@@ -29,6 +30,7 @@ WizardSmallImageBackColor=#FFFFFF
 WizardImageFile=stage\wizard.png
 WizardSmallImageFile=stage\logo-small.png
 WizardKeepAspectRatio=yes
+WizardImageStretch=yes
 WizardSizePercent=110,110
 ; SetupIconFile deliberately omitted: generic built-in setup icon.
 UninstallDisplayIcon={app}\E-mail.exe
