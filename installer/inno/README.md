@@ -4,7 +4,7 @@ Functional installer integrated into main and beta. The old Rust UI prototype is
 
 - Windows 10/11 x64, per-user installation in LocalAppData/Programs/E-mail.
 - Forced white modern wizard, no bevels, complete original E-mail icon centered on light gray image panels, coral branding. Windows installed-app display name is E-mail, with no SamMail publisher label.
-- Generic built-in Inno Setup executable icon (not the Microsoft MSI icon).
+- The installer uses setup.ico (16–256 px). Installed shortcuts retain the E-mail application icon.
 - Italian and English, native accessible controls, Start menu and optional desktop shortcut.
 - No explicit deletion of mail caches, accounts or preferences on uninstall. No registry credential changes.
 - App payload built from beta (or selected ref). Version taken from source Cargo.toml, not promoted automatically.

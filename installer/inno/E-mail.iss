@@ -32,7 +32,7 @@ WizardSmallImageFile=stage\logo-small.png
 WizardKeepAspectRatio=yes
 WizardImageStretch=yes
 WizardSizePercent=110,110
-; SetupIconFile deliberately omitted: generic built-in setup icon.
+SetupIconFile=setup.ico
 UninstallDisplayIcon={app}\E-mail.exe
 CloseApplications=yes
 CloseApplicationsFilter=E-mail.exe
