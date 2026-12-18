@@ -76,9 +76,22 @@ impl MailApp {
         }
     }
 
+    fn release_offer(&self) -> Option<&sammail_engine::model::job::Release> {
+        if let sammail_engine::UpdateCheck::Available(r) = &self.session.update
+            && self.ui.update == UpdateState::None
+            && self.session.prefs.updates != sammail_engine::policy::Updates::Off
+            && !r.pre
+            && self.ui.update_later.as_deref() != Some(r.tag.as_str())
+        {
+            Some(r)
+        } else {
+            None
+        }
+    }
+
     /// Whether the bar above the panes has something to say.
     pub(crate) fn update_bar_wanted(&self) -> bool {
-        self.ui.update.ready().is_some_and(|v| self.ui.update_later.as_deref() != Some(v))
+        self.release_offer().is_some() || self.ui.update.ready().is_some_and(|v| self.ui.update_later.as_deref() != Some(v))
     }
 
     /// The bar: a version ready to install (Restart now, Later).
@@ -88,7 +101,17 @@ impl MailApp {
             ui.spacing_mut().item_spacing.x = 10.0;
             let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
             icons::paint(ui.painter(), r, Icon::Sync, t.accent);
-            if let UpdateState::Ready { version, asks } = &self.ui.update
+            if let Some(r) = self.release_offer() {
+                let tag = r.tag.clone();
+                ui.label(RichText::new(tf!("SamMail {version} is available.", version = r.version.clone())).color(t.text));
+                let download = widgets::accent_button(ui, Icon::Download, "Download", &t, true).clicked();
+                if download {
+                    acts.push(Action::OpenUrl(if r.download.is_empty() { r.page.clone() } else { r.download.clone() }));
+                }
+                if ui.button(tl!("Later")).clicked() || download {
+                    self.ui.update_later = Some(tag);
+                }
+            } else if let UpdateState::Ready { version, asks } = &self.ui.update
                 && self.ui.update_later.as_deref() != Some(version.as_str())
             {
                 let mut text =

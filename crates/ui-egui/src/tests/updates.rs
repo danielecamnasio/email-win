@@ -577,3 +577,21 @@ fn download_in_about_updates_in_place() {
     click_named(&ctx, &mut a, "Download");
     assert_eq!(asked.borrow().opened, ["https://example.com/sammail-0.46.0.zip"]);
 }
+
+#[test]
+fn release_banner_respects_later_and_update_preferences() {
+    let (mut a, _) = app("release-banner");
+    a.session.prefs.updates = sammail_engine::policy::Updates::Stable;
+    a.session.update = sammail_engine::UpdateCheck::Available(sammail_engine::model::job::Release {
+        tag: "v1.1.0".into(),
+        version: "1.1.0".into(),
+        ..Default::default()
+    });
+    assert!(a.update_bar_wanted());
+    a.ui.update_later = Some("v1.1.0".into());
+    assert!(!a.update_bar_wanted());
+    a.ui.update_later = Some("v1.0.1".into());
+    assert!(a.update_bar_wanted());
+    a.session.prefs.updates = sammail_engine::policy::Updates::Off;
+    assert!(!a.update_bar_wanted());
+}

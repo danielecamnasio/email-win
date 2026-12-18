@@ -93,6 +93,7 @@ struct App {
     /// Installs a downloaded update as SamMail closes.
     updater: Option<self_update::Updater>,
     /// When the settings were last looked at ([`App::keep_state`]).
+    next_release_check: Option<std::time::Instant>,
     looked: std::time::Instant,
     /// When the system was last asked where the monitors are ([`App::look_at_monitors`]).
     monitors_looked: Option<std::time::Instant>,
@@ -207,6 +208,20 @@ impl App {
         }
         // An update ready while the window is minimized or behind others: the system says so.
         app.follow_update(ctx);
+        // Use the same asynchronous job as File > About, without running the old MSI installer.
+        if let Some(next) = &mut self.next_release_check
+            && app.session.prefs.updates != sammail_engine::policy::Updates::Off
+            && !app.session.prefs.work_offline
+        {
+            let now = std::time::Instant::now();
+            if now >= *next {
+                if app.session.update != sammail_engine::UpdateCheck::Checking {
+                    app.run("app.checkUpdates", serde_json::json!({}));
+                }
+                *next = now + std::time::Duration::from_secs(6 * 3600);
+            }
+            ctx.request_repaint_after(next.saturating_duration_since(now));
+        }
         self.tray.follow(app, ctx);
         // A close from the taskbar or the Dock while minimized: asked about here, as `ui` doesn't run.
         app.logic(ctx);
@@ -628,6 +643,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                         ..Default::default()
                     }),
                 );
+                app.session.updates_stable_only = true;
                 if sample {
                     app.ui.title_base = "E-mail – Sample mailbox".into();
                 }
@@ -665,6 +681,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     badge: None,
                     native_wayland,
                     updater,
+                    next_release_check: (cfg!(all(windows, target_arch = "x86_64")) && !sample).then(std::time::Instant::now),
                     looked: std::time::Instant::now(),
                     monitors_looked: None,
                     tray: desktop::tray::Tray::new(native_wayland),

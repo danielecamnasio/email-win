@@ -22,7 +22,7 @@ pub mod signed;
 pub use download::{Progress, content_range, download_installer, file_name, part_path, sha256_file};
 
 /// Where SamMail is published.
-pub const REPO: &str = "ZIDAN44/sammail";
+pub const REPO: &str = "danielecamnasio/sammail";
 
 /// Where releases are listed and their files come from: SamMail's GitHub releases, or a copy of
 /// them served on this computer, for trying the updater out (debug builds only, see
@@ -264,7 +264,7 @@ fn asset_suffix_for(portable: bool) -> Option<&'static str> {
             (true, ..) => "-windows-x64-portable.zip",
             (false, true, _) => "-windows-arm64.msi",
             (false, _, true) => "-windows-x86.msi",
-            (false, ..) => "-windows-x64.msi",
+            (false, ..) => "E-mail-Setup-x64.exe",
         })
     } else if cfg!(target_os = "macos") {
         Some("-macos-universal.dmg")
@@ -304,7 +304,7 @@ pub fn parse_from(feed: &Feed, body: &str, suffix: Option<&str>) -> Result<Vec<R
         let tag = text(r, "tag_name");
         let Some((version, build)) = tag_version(&tag) else { continue };
         // A test build (or another pre-release) by its tag: `v0.19.0-test.15`, not `v0.19.0`.
-        let pre = tag.trim().trim_start_matches('v').contains('-');
+        let pre = r.get("prerelease").and_then(Value::as_bool).unwrap_or(false) || tag.trim().trim_start_matches('v').contains('-');
         let page = ours(&text(r, "html_url")).unwrap_or_else(|| feed.files.trim_end_matches('/').to_string());
         let assets: &[Value] = r.get("assets").and_then(Value::as_array).map_or(&[], |a| a.as_slice());
         let assets = assets.get(..assets.len().min(100)).unwrap_or_default();
@@ -313,7 +313,10 @@ pub fn parse_from(feed: &Feed, body: &str, suffix: Option<&str>) -> Result<Vec<R
             let url = text(a, "browser_download_url");
             feed.file_address(&tag, &text(a, "name")).filter(|own| *own == url)
         };
-        let installer = suffix.and_then(|s| assets.iter().find(|a| text(a, "name").ends_with(s)));
+        let installer = suffix.and_then(|s| assets.iter().find(|a| {
+            let name = text(a, "name");
+            if s == "E-mail-Setup-x64.exe" { name == s } else { name.ends_with(s) }
+        }));
         let download = installer.and_then(address).unwrap_or_default();
         // GitHub records each file's SHA-256 as `"digest": "sha256:<hex>"`.
         let sha256 = installer
@@ -344,6 +347,21 @@ pub fn parse_from(feed: &Feed, body: &str, suffix: Option<&str>) -> Result<Vec<R
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stable_windows_installer_is_exact_and_prerelease_flag_is_respected() {
+        let body = r#"[
+            {"tag_name":"v1.2.0","prerelease":true},
+            {"tag_name":"v1.1.0","assets":[
+                {"name":"old-E-mail-Setup-x64.exe"},
+                {"name":"E-mail-Setup-x64.exe","browser_download_url":"https://github.com/danielecamnasio/sammail/releases/download/v1.1.0/E-mail-Setup-x64.exe"}
+            ]}
+        ]"#;
+        let releases = parse(body, Some("E-mail-Setup-x64.exe")).unwrap();
+        assert!(releases[0].pre);
+        assert!(!releases[1].pre);
+        assert!(releases[1].download.ends_with("/v1.1.0/E-mail-Setup-x64.exe"));
+    }
 
     #[test]
     fn tags_are_versions_and_test_builds() {
@@ -445,7 +463,8 @@ mod tests {
         // What Check for updates offers: a portable copy, the portable .zip (#260: the .msi).
         if cfg!(all(windows, target_arch = "x86_64")) {
             assert!(parse(body, asset_suffix_for(true)).unwrap()[0].download.ends_with("-windows-x64-portable.zip"));
-            assert!(parse(body, asset_suffix_for(false)).unwrap()[0].download.ends_with("-windows-x64.msi"));
+            assert_eq!(asset_suffix_for(false), Some("E-mail-Setup-x64.exe"));
+            assert!(parse(body, asset_suffix_for(false)).unwrap()[0].download.is_empty());
         }
         assert_eq!((zip.sha256.as_str(), zip.size), ("", 9), "a digest of another kind isn't taken");
         let sums = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08  sammail-0.21.0-windows-x64.msi\n\

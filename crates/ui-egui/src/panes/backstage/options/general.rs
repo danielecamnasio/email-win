@@ -186,13 +186,11 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 acts.push(Action::SetLanguage(at.into()));
             }
         });
-        // Issue #207: SamMail updating itself, as installed, with releases only, or never.
-        let about = tl!("A copy installed from SamMail's releases looks for a newer one and installs it as it closes");
-        setting_by(s, "options.updates", ui, &t, false, tl!("Update SamMail by itself"), Some(about), |ui| {
+        setting_by(s, "options.updates", ui, &t, false, tl!("Check for updates"), Some(tl!("Releases only")), |ui| {
             use sammail_engine::policy::Updates;
-            let options = [tl!("Yes"), tl!("Releases only"), tl!("No")];
-            let values = [Updates::On, Updates::Stable, Updates::Off];
-            let now = values.iter().position(|v| *v == s.prefs.updates).unwrap_or(0);
+            let options = [tl!("Yes"), tl!("No")];
+            let values = [Updates::Stable, Updates::Off];
+            let now = usize::from(s.prefs.updates == Updates::Off);
             if let Some(i) = widgets::segmented(ui, &t, "updates", &options, now)
                 && let Some(v) = values.get(i)
             {
