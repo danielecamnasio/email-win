@@ -104,7 +104,7 @@ struct Settling {
 }
 
 /// A reply's error, refused because agents are off.
-pub const AGENTS_OFF: &str = "AI agents are turned off in SamMail: File › Options › AI agents › Let AI agents use SamMail";
+pub const AGENTS_OFF: &str = "AI agents are turned off in E-mail: File › Options › AI agents › Let AI agents use E-mail";
 
 impl MailApp {
     /// Answer a request an agent sent the window: `method` with `params`, as the control channel
@@ -195,7 +195,7 @@ impl MailApp {
     fn agent_gate(&self, command: &str, params: &Value) -> Result<&'static str, String> {
         let label = self.session.agent_may_run(command, params)?;
         if self.agent_window_shows_kept() {
-            return Err("SamMail's window shows an account kept from AI agents: no command of theirs runs while it does".into());
+            return Err("E-mail's window shows an account kept from AI agents: no command of theirs runs while it does".into());
         }
         Ok(label)
     }

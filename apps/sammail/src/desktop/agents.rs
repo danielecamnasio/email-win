@@ -241,7 +241,7 @@ fn listen(dir: &Path, ctx: &egui::Context) -> Result<Listening, String> {
         && c.pid != std::process::id()
         && probe(c.port, PROBE_TIMEOUT)
     {
-        return Err(format!("another SamMail (process {}) lets AI agents in on this data folder", c.pid));
+        return Err(format!("another E-mail (process {}) lets AI agents in on this data folder", c.pid));
     }
     let token = craft_control::server::new_token().ok_or("no token: the system's random source didn't answer")?;
     let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).map_err(|e| e.to_string())?;
@@ -255,7 +255,7 @@ fn listen(dir: &Path, ctx: &egui::Context) -> Result<Listening, String> {
     let hub = Arc::new(Hub::new(Mail, move || sammail_ui_egui::wake(&wake), MAX_LINE).with_waits(waits));
     let (tx, requests) = channel();
     let stop = hub.listen_stoppable(listener, token.clone(), tx, true).map_err(|e| e.to_string())?;
-    let version = format!("SamMail {}", env!("CARGO_PKG_VERSION"));
+    let version = format!("E-mail {}", env!("CARGO_PKG_VERSION"));
     if let Err(e) = write_connection(dir, &Connection::new(port, token_file.clone(), version)) {
         stop.stop();
         craft_control::auth::remove_token_file(&token_file, &token);

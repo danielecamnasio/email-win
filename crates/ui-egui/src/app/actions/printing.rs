@@ -57,7 +57,7 @@ impl MailApp {
         self.paper_for_pdfs();
         let (name, id, params) = self.print_command(what);
         let name: String = name.chars().take(80).collect();
-        let name = if name.trim().is_empty() { "SamMail".to_string() } else { name };
+        let name = if name.trim().is_empty() { "E-mail".to_string() } else { name };
         if self.services.downloads() {
             let s = &self.session;
             let doc = match what {

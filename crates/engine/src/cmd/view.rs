@@ -70,7 +70,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 .ok_or_else(|| CmdError::Params(format!("`{given}` isn't one of the accent colours or a colour as #rrggbb")))?;
             Ok(json!({"color": s.prefs.accent}))
         }).setting("accent")
-        .params(r##"{"color": "teal"|"blue"|"indigo"|"violet"|"rose"|"red"|"orange"|"green"|"#rrggbb" ("" or "teal": SamMail's own)}"##),
+        .params(r##"{"color": "teal"|"blue"|"indigo"|"violet"|"rose"|"red"|"orange"|"green"|"#rrggbb" ("" or "teal": E-mail's own)}"##),
         toggle!("view.plainTopBar", "Plain top bar", "File › Options › Personalize", plain_top_bar),
         toggle!("view.lightMessages", "Messages on a light background", "File › Options › General", light_messages),
         CommandSpec::new("view.dateFormat", "Dates and times", "File › Options › General", |s, v| {
@@ -90,7 +90,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.prefs.system_title_bar = p::bool(v, "on").unwrap_or(!s.prefs.system_title_bar);
             Ok(json!({"on": s.prefs.system_title_bar, "atNextStart": true}))
         }).setting("system_title_bar")
-        .params(r#"{"on"?: bool} (Windows; when SamMail starts again)"#),
+        .params(r#"{"on"?: bool} (Windows; when E-mail starts again)"#),
         CommandSpec::new("view.arrange", "Arrange by", "View › Arrangement", |s, v| {
             let by = p::req_str(v, "by")?;
             s.prefs.arrange =
@@ -149,7 +149,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             };
             Ok(json!({ "font": s.prefs.compose_font }))
         }).setting("compose_font")
-        .params(r#"{"font"?: string (an installed typeface: new messages, replies and forwards are written in it) | null (SamMail's own)}"#),
+        .params(r#"{"font"?: string (an installed typeface: new messages, replies and forwards are written in it) | null (E-mail's own)}"#),
         CommandSpec::new("options.composeSize", "Font size for new messages", "File › Options › Mail", |s, v| {
             s.prefs.compose_size = match v.get("size") {
                 Some(serde_json::Value::Null) | None => None,
@@ -161,7 +161,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             };
             Ok(json!({ "size": s.prefs.compose_size }))
         }).setting("compose_size")
-        .params(r#"{"size"?: number (points: 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28 or 36; new messages, replies and forwards are written in it) | null (SamMail's own, 11)}"#),
+        .params(r#"{"size"?: number (points: 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28 or 36; new messages, replies and forwards are written in it) | null (E-mail's own, 11)}"#),
         toggle!(
             "options.composeHtml",
             "Compose messages in HTML",
@@ -224,8 +224,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .key("Mod+0")
         .setting("text_size"),
-        toggle!("view.closeToTray", "Keep SamMail running when its window is closed", "File › Options › General", close_to_tray),
-        toggle!("view.startInTray", "Start SamMail with its window put away", "File › Options › General", start_in_tray),
+        toggle!("view.closeToTray", "Keep E-mail running when its window is closed", "File › Options › General", close_to_tray),
+        toggle!("view.startInTray", "Start E-mail with its window put away", "File › Options › General", start_in_tray),
         toggle!("view.trayUnread", "The unread count on the notification area's icon", "File › Options › General", tray_unread),
         toggle!("view.newMailWindow", "New messages in their own window", "File › Options › Mail", new_mail_window),
         toggle!("view.replyWindow", "Replies and forwards in their own window", "File › Options › Mail", reply_window),
@@ -263,7 +263,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         // AI agents (issue #255): whether they may use SamMail, whether they may ask to run
         // commands, the accounts kept from them, and the commands they may run without the
         // window asking first. None is an agent's own to run.
-        toggle!("options.agents", "Let AI agents use SamMail", "File › Options › AI agents", agents),
+        toggle!("options.agents", "Let AI agents use E-mail", "File › Options › AI agents", agents),
         toggle!("options.agentsRun", "Let AI agents ask to run commands", "File › Options › AI agents", agents_run),
         toggle!("options.agentsAlwaysAll", "Always allow every command", "File › Options › AI agents", agents_always_all),
         CommandSpec::new("options.agentsAccount", "Accounts AI agents read", "File › Options › AI agents", |s, v| {
@@ -376,7 +376,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             let on = s.account(id).is_some_and(|a| a.config.keeps_online());
             Ok(json!({"account": id, "on": on}))
         })
-        .params(r#"{"account": string, "on"?: bool (default: the other way; keep none of its mail on this computer, only in memory while SamMail runs)}"#),
+        .params(r#"{"account": string, "on"?: bool (default: the other way; keep none of its mail on this computer, only in memory while E-mail runs)}"#),
         // Issue #418: each account's own, as a work account's mail may want them and a home one's not.
         CommandSpec::new("account.readReceipt", "Ask for read receipts", "File › Options › Mail", |s, v| {
             let id = p::req_str(v, "account")?;

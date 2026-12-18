@@ -44,7 +44,7 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
     AgentTool {
         name: "list_accounts",
         title: "Accounts and folders",
-        description: "The mail accounts in SamMail, each with its folders: their paths (to name a folder in other tools), names, roles (inbox, sent, drafts…) and how many messages and unread ones they hold.",
+        description: "The mail accounts in E-mail, each with its folders: their paths (to name a folder in other tools), names, roles (inbox, sent, drafts…) and how many messages and unread ones they hold.",
         schema: none,
     },
     AgentTool {
@@ -66,11 +66,11 @@ pub const AGENT_TOOLS: &[AgentTool] = &[
     AgentTool {
         name: "search_mail",
         title: "Search mail",
-        description: "Messages in every account's folders that match a search, newest first, as SamMail's search box finds them: words anywhere (in the text of the messages downloaded), from:, to:, subject:, has:attachment, is:unread, is:flagged, received:2026-11, before:/after: a date, category:, -word to leave out, \"a phrase\". Reading them changes nothing, and the search box keeps what it had.",
+        description: "Messages in every account's folders that match a search, newest first, as E-mail's search box finds them: words anywhere (in the text of the messages downloaded), from:, to:, subject:, has:attachment, is:unread, is:flagged, received:2026-11, before:/after: a date, category:, -word to leave out, \"a phrase\". Reading them changes nothing, and the search box keeps what it had.",
         schema: || {
             object(
                 json!({
-                    "query": {"type": "string", "description": "What to search for, as typed in SamMail's search box."},
+                    "query": {"type": "string", "description": "What to search for, as typed in E-mail's search box."},
                     "account": {"type": "string", "description": "Only this account (its id)."},
                     "folder": {"type": "string", "description": "Only this folder (its path; with account)."},
                     "limit": {"type": "integer", "description": "How many, at most (default 50, 200 at most)."}
@@ -193,7 +193,7 @@ impl Session {
     pub fn agent_may_run(&self, id: &str, params: &Value) -> Result<&'static str, String> {
         if !self.prefs.agents_run {
             return Err(
-                "SamMail lets AI agents read only: the user lets them ask to run commands in File › Options › AI agents › Let AI agents ask to run commands"
+                "E-mail lets AI agents read only: the user lets them ask to run commands in File › Options › AI agents › Let AI agents ask to run commands"
                     .into(),
             );
         }

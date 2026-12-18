@@ -210,7 +210,10 @@ impl LangInfo {
             let mut catalog = Catalog::default();
             // Keep the original localization keys and technical data paths, but use E-mail as the display name.
             let display_brand = |value: &str| {
-                value.replace("SamMail", "E-mail")
+                value.replace("Samsung SamMail", "E-mail")
+                    .replace("SamMail", "E-mail")
+                    .replace("Samsung", "E-mail")
+                    .replace("a E-mail data file", "an E-mail data file")
                     .replace("E-mailData", "SamMailData")
                     .replace("E-mail Files", "SamMail Files")
                     .replace("E-mail\\\\", "SamMail\\\\")
@@ -228,8 +231,12 @@ impl LangInfo {
             if self.code == "en" {
                 let (entries, _) = parse(include_str!("i18n/it.tsv"));
                 for (key, _) in entries {
-                    if key.contains("SamMail") && !key.contains(CTX) {
-                        catalog.all.insert(key.clone(), display_brand(&key));
+                    if key.contains("SamMail") || key.contains("Samsung") {
+                        if let Some((ctx, source)) = key.split_once(CTX) {
+                            catalog.contexted.entry(ctx.to_string()).or_default().insert(source.to_string(), display_brand(source));
+                        } else {
+                            catalog.all.insert(key.clone(), display_brand(&key));
+                        }
                     }
                 }
             }
@@ -655,3 +662,20 @@ pub(crate) mod pseudo {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod display_name_tests {
+    use super::*;
+
+    #[test]
+    fn application_labels_use_email_in_english_and_italian() {
+        for code in ["en", "it"] {
+            let language = lang_from_tag(code).unwrap();
+            for key in ["SamMail", "About SamMail", "Open SamMail", "Welcome to SamMail"] {
+                let label = tr(language, key);
+                assert!(label.contains("E-mail") && !label.contains("SamMail"), "{label}");
+            }
+        }
+        assert_eq!(fmt("{sender}", &[("sender", "SamMail")]), "SamMail");
+    }
+}

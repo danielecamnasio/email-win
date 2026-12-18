@@ -4,8 +4,8 @@
 use crate::*;
 use sammail_engine::CmdResult;
 
-const RULES: &str = "SamMail rules.json";
-const CATEGORIES: &str = "SamMail categories.json";
+const RULES: &str = "E-mail rules.json";
+const CATEGORIES: &str = "E-mail categories.json";
 
 impl MailApp {
     pub(crate) fn export_rules(&mut self) {

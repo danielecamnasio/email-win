@@ -27,7 +27,7 @@ pub(crate) fn on() -> bool {
 
 /// SamMail made to start as the user signs in, or not.
 pub(crate) fn set(on: bool) -> Result<(), String> {
-    let p = program().ok_or_else(|| "SamMail's own program file can't be found".to_string())?;
+    let p = program().ok_or_else(|| "E-mail's own program file can't be found".to_string())?;
     system::set(&p, on)
 }
 

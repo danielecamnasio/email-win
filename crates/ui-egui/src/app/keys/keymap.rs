@@ -97,7 +97,7 @@ impl Keymap {
                 log::warn!("{FILE} couldn't be read: {e}");
                 (
                     Keymap::default(),
-                    Some(tf!("Your keyboard shortcuts in {file} couldn't be read, so SamMail's own are used: {error}", file = FILE, error = e)),
+                    Some(tf!("Your keyboard shortcuts in {file} couldn't be read, so E-mail's own are used: {error}", file = FILE, error = e)),
                 )
             }
         }
@@ -186,7 +186,7 @@ fn bound(what: &Value, reg: &Registry) -> Result<Bound, &'static str> {
     let Some(spec) = reg.get(id) else { return Err("no command has that id") };
     // Deleting for good is asked about first wherever it's asked for.
     if ASKED_FIRST.contains(&spec.id) || params.as_ref().is_some_and(|p| p.get("permanent").is_some()) {
-        return Err("SamMail asks before doing that");
+        return Err("E-mail asks before doing that");
     }
     Ok(Bound::Run { id: spec.id, params })
 }

@@ -15,7 +15,7 @@ impl Session {
     /// file's, a file there already, or a folder that isn't there or can't be written.
     pub fn new_data_file(&mut self, path: &str) -> CmdResult {
         let path = data_file_path(path)?;
-        let Some(store) = self.store.clone() else { return Err(CmdError::Failed("SamMail keeps no data files here".into())) };
+        let Some(store) = self.store.clone() else { return Err(CmdError::Failed("E-mail keeps no data files here".into())) };
         let id = self.new_account_id();
         self.data_file_account(&id, path);
         // Named, then made this account's; an account made for nothing goes again. Its file is

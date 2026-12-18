@@ -235,7 +235,7 @@ fn mails() -> Vec<Mail> {
             to: &[ME],
             cc: &[],
             subject: "You may have won a camera",
-            body: "Click to claim your prize. (This is a sample junk message: SamMail never loads links or remote images on its own.)",
+            body: "Click to claim your prize. (This is a sample junk message: E-mail never loads links or remote images on its own.)",
             ago: 60 * 24 * 4,
             seen: false,
             flagged: false,

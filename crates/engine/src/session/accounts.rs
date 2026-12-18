@@ -464,7 +464,7 @@ impl Session {
             return Err(CmdError::Params("only a Microsoft account connected over IMAP can move to Microsoft Graph".into()));
         }
         if !self.oauth_available.iter().any(|p| p == "microsoft") {
-            return Err(CmdError::Params("signing in with Microsoft isn't set up in this copy of SamMail".into()));
+            return Err(CmdError::Params("signing in with Microsoft isn't set up in this copy of E-mail".into()));
         }
         let at = self.accounts.iter().position(|x| x.config.id == id).unwrap_or(0);
         // What's being written from it stays its: from the account as it is after, with the
