@@ -180,6 +180,3 @@ fn a_selection_command_takes_the_messages_named() {
     assert_eq!((said("mail.delete"), said("mail.flag"), said("mail.new")), (Some(true), Some(true), Some(false)));
 }
 
-/// Issue #281: a meeting deleted with `notify: false` runs without asking only when nothing tells
-/// its guests: not Exchange's server (through Graph), nor a CalDAV server that schedules a meeting
-/// it wasn't told SamMail does, as it cancels it for the organizer.
