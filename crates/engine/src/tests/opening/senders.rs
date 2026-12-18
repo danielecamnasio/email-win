@@ -22,6 +22,23 @@ fn deliver(s: &mut Session, n: u32, from: (&str, &str), subject: &str, headers: 
     key
 }
 
+/// A previously addressed recipient is a known person in the mail-only edition.
+fn wrote_to(s: &mut Session, name: &str, email: &str) {
+    let draft = sammail_mime::Draft {
+        to: vec![sammail_model::EmailAddress::new(name, email)],
+        subject: "Previous correspondence".into(),
+        ..Default::default()
+    };
+    let key = next_key(s, "sample", "Sent");
+    let raw = sammail_mime::build(
+        &draft, &sammail_model::EmailAddress::new("Riley Moreno", "riley@studio.example"),
+        NOW, &format!("<written-{}@test.example>", key.uid),
+    ).unwrap();
+    file_whole(s, key, &raw);
+    s.clock.now += 3600;
+    s.refresh_list();
+}
+
 fn warning(s: &Session) -> Option<SenderWarning> {
     s.reading.as_ref().and_then(|r| r.warning.clone())
 }
@@ -35,7 +52,8 @@ fn row(s: &mut Session, subject: &str) -> Value {
 #[test]
 fn a_known_persons_name_on_a_strange_address_is_pointed_out() {
     let mut s = sample_session("known-name");
-    // Zoe Park is a contact (zoe@studio.example): her name on a free-mail address is caught, in
+    wrote_to(&mut s, "Zoe Park", "zoe@studio.example");
+    // Zoe Park is a previous recipient (zoe@studio.example): her name on a free-mail address is caught, in
     // any order, case or accents.
     deliver(&mut s, 1, ("Zoe Park", "zoe.park.director@gmail.com"), "Urgent", "");
     assert_eq!(
@@ -55,11 +73,11 @@ fn a_known_persons_name_on_a_strange_address_is_pointed_out() {
     assert!(matches!(warning(&s), Some(SenderWarning::NameOfKnownPerson { known, .. }) if known == "riley@studio.example"));
     // The list shows the warning too.
     assert_eq!(row(&mut s, "Urgent")["senderWarning"], json!(true));
-    // Someone who really moved: saved as a contact with the new address, the warning goes, in
+    // Someone who really moved: written to at the new address, the warning goes, in
     // the open message too.
     deliver(&mut s, 7, ("Zoe Park", "zoe.park@proton.me"), "New address", "");
     assert!(warning(&s).is_some());
-    s.run("contact.fromMessage", &json!({})).unwrap();
+    wrote_to(&mut s, "Zoe Park", "zoe.park@proton.me");
     s.tick();
     assert_eq!(warning(&s), None);
     assert_eq!(row(&mut s, "New address")["senderWarning"], json!(false));
@@ -90,34 +108,9 @@ fn people_known_by_their_address_or_organisation_and_generic_names_pass() {
 }
 
 #[test]
-fn people_found_in_the_directory_count_as_known() {
-    let mut s = sample_session("known-directory");
-    let id = s.run("account.add", &json!({"email": "riley@contoso.example", "password": "pw", "ews": "mail.contoso.example"})).unwrap()["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    s.take_jobs();
-    // Looked up as the user searched for her name (Select Names, a recipient being typed).
-    s.look_up_directory("dana", true);
-    s.take_jobs();
-    s.apply(Event::Directory {
-        account: id,
-        query: "dana".into(),
-        people: vec![sammail_model::DirectoryPerson {
-            name: "Dana Whitfield".into(),
-            email: "dana.whitfield@contoso.example".into(),
-            ..Default::default()
-        }],
-        error: None,
-        consent: false,
-    });
-    deliver(&mut s, 1, ("Whitfield, Dana", "dana.whitfield.ceo@gmail.com"), "Wire", "");
-    assert!(matches!(warning(&s), Some(SenderWarning::NameOfKnownPerson { known, .. }) if known == "dana.whitfield@contoso.example"));
-}
-
-#[test]
 fn the_list_shows_strangers_addresses() {
     let mut s = sample_session("sender-addresses");
+    wrote_to(&mut s, "Zoe Park", "zoe@studio.example");
     deliver(&mut s, 1, ("Pat Doe", "pat@unknown.example"), "From a stranger", "");
     deliver(&mut s, 2, ("Zoe Park", "zoe@studio.example"), "From a contact", "");
     deliver(&mut s, 3, ("", "nameless@unknown.example"), "No name", "");
@@ -193,6 +186,7 @@ fn a_list_message_whose_entry_doesnt_say_so_is_known_by_its_own_header() {
     // An Exchange listing carries no `List-Id`, and a message opened in a window or from another
     // folder needn't be in the list: its own header says it came through a list.
     let mut s = sample_session("listed-by-header");
+    wrote_to(&mut s, "Zoe Park", "zoe@studio.example");
     let key = deliver(&mut s, 1, ("Zoe Park", "animators@lists.example"), "Listed", "List-Id: Animators <animators.lists.example>\r\n");
     let store = s.store.clone().unwrap();
     let mut inbox = store.load_folder("sample", "INBOX").unwrap();
@@ -202,22 +196,21 @@ fn a_list_message_whose_entry_doesnt_say_so_is_known_by_its_own_header() {
     s.run("list.open", &json!({"key": key.to_id()})).unwrap();
     assert!(!s.summary(&key).unwrap().bulk);
     assert_eq!(warning(&s), None);
-    // Gathered again (a contact saved), it still says so.
-    s.run("contact.create", &json!({"name": "Pat Doe", "emails": "pat@unknown.example"})).unwrap();
+    // Gathered again (a new recipient written to), it still says so.
+    wrote_to(&mut s, "Pat Doe", "pat@unknown.example");
     s.tick();
     assert_eq!(warning(&s), None);
 }
 
 #[test]
-fn a_calendar_syncing_doesnt_count_the_address_book_again() {
-    // Every calendar or contacts sync drops the address book; counting it again reads every
-    // cached folder, which the window's every frame mustn't do each time one comes in.
+fn mail_sender_check_is_cached_between_refreshes() {
+    // Rebuilding the mail recipient index reads cached folders; idle frames must not do so.
     let mut s = sample_session("senders-cheap");
+    wrote_to(&mut s, "Zoe Park", "zoe@studio.example");
     deliver(&mut s, 1, ("Zoe Park", "zoe.park.director@gmail.com"), "Urgent", "");
     s.tick();
     let counted = s.contacts_built;
     for _ in 0..5 {
-        s.save_pim("sample");
         s.tick();
     }
     assert_eq!(s.contacts_built, counted);
@@ -225,7 +218,8 @@ fn a_calendar_syncing_doesnt_count_the_address_book_again() {
     assert!(warning(&s).is_some());
     s.run("view.senderAddresses", &json!({"show": "strangers"})).unwrap();
     assert_eq!(row(&mut s, "Urgent")["senderWarning"], json!(true));
-    // Old, it's counted again as the list is refreshed.
+    // A changed Sent folder invalidates the index; the next stale refresh recounts it.
+    s.apply(Event::FolderChanged { account: "sample".into(), folder: "Sent".into() });
     s.clock.now += 3600;
     s.refresh_list();
     assert_ne!(s.contacts_built, counted);

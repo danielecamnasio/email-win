@@ -66,28 +66,6 @@ fn oauth_accounts_sign_in_through_the_browser() {
     assert!(saved.contains("\"oauth\":\"google\""));
 }
 
-/// A Google account signed in before SamMail asked for its calendar (issue #262) has none
-/// saved: signing in again looks for it at once, not a day on. One whose calendar is known
-/// isn't looked for again.
-#[test]
-fn signing_in_again_looks_for_a_calendar_refused_before() {
-    let mut s = Session::blank();
-    s.oauth_available = vec!["google".into()];
-    let id = s.run("account.add", &json!({"email": "zoe@gmail.com", "oauth": "google"})).unwrap()["account"].as_str().unwrap().to_string();
-    s.take_jobs();
-    let p = s.pim_mut(&id);
-    (p.caldav_home, p.carddav_home, p.dav_checked) = (Some(String::new()), Some("https://dav.example/card/".into()), Some(NOW));
-    s.apply(Event::SignedIn { account: id.clone(), user: None });
-    assert!(matches!(s.take_jobs().as_slice(), [Job::Start { .. }]));
-    assert_eq!(s.pim[&id].dav_checked, Some(0), "looked for again at the next sync");
-
-    let p = s.pim_mut(&id);
-    (p.caldav_home, p.dav_checked) = (Some("https://dav.example/cal/".into()), Some(NOW));
-    s.apply(Event::SignedIn { account: id.clone(), user: None });
-    assert!(matches!(s.take_jobs().as_slice(), [Job::Start { .. }]));
-    assert_eq!(s.pim[&id].dav_checked, Some(NOW));
-}
-
 #[test]
 fn server_settings_are_looked_up_once() {
     let mut s = Session::blank();
@@ -305,55 +283,6 @@ fn on_premises_exchange_accounts_go_through_ews() {
         s.run("account.list", &json!({})).map(|v| v[0]["ews"].clone()).unwrap_or_default(),
         json!("https://owa.contoso.example/ews/exchange.asmx")
     );
-}
-
-#[test]
-fn shared_calendars_open_from_exchange_accounts_and_close() {
-    let mut s = sample_session("shared-cal");
-    assert!(s.run("calendar.openShared", &json!({"email": "ana@soundlab.example"})).is_err(), "the sample isn't an Exchange account");
-    drop(s);
-    let mut s = Session::open(Some(temp("shared-cal-ews")), sammail_model::dates::Clock::new(NOW, 0));
-    let id = s
-        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
-        .unwrap()["account"]
-        .as_str()
-        .unwrap()
-        .to_string();
-    s.take_jobs();
-    assert!(s.run("calendar.openShared", &json!({"email": "not an address"})).is_err());
-    assert!(s.run("calendar.openShared", &json!({"email": "zoe@contoso.example"})).is_err(), "not one's own");
-    s.run("calendar.openShared", &json!({"email": "Ana@Contoso.example"})).unwrap();
-    s.run("calendar.openShared", &json!({"email": "ana@contoso.example"})).unwrap();
-    assert_eq!(s.pim[&id].shared, vec!["ana@contoso.example".to_string()], "once, lower-case");
-    assert!(s.take_jobs().is_empty(), "local changes must not schedule background jobs");
-    // The server shows it: read-only, with its events; closing takes it and them away.
-    let cal = sammail_model::pim::shared_calendar_id("ana@contoso.example");
-    let sync = sammail_model::pim::DavSync {
-        calendars: Some(vec![
-            sammail_model::pim::CalendarInfo { id: "ews:calendar".into(), name: "Calendar".into(), ..Default::default() },
-            sammail_model::pim::CalendarInfo { id: cal.clone(), name: "ana@contoso.example".into(), read_only: true, ..Default::default() },
-        ]),
-        synced_calendars: vec![cal.clone()],
-        events: vec![sammail_model::pim::StoredEvent {
-            calendar: cal.clone(),
-            href: "S1".into(),
-            event: sammail_model::ical::CalEvent {
-                uid: "b1".into(),
-                summary: "Budget review".into(),
-                start: NOW,
-                end: NOW + 3600,
-                ..Default::default()
-            },
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    s.apply_dav(&id, &sync);
-    assert!(s.agenda(NOW - 10, NOW + 10).iter().any(|a| a.calendar == cal && a.summary == "Budget review"));
-    s.run("calendar.closeShared", &json!({"email": "ana@contoso.example"})).unwrap();
-    assert!(s.pim[&id].shared.is_empty() && s.pim[&id].calendars.iter().all(|c| c.id != cal));
-    assert!(s.agenda(NOW - 10, NOW + 10).is_empty());
-    assert!(s.run("calendar.closeShared", &json!({"email": "ana@contoso.example"})).is_err());
 }
 
 /// With several accounts, the first one's Inbox opens (as Outlook opens on its first mailbox),
@@ -773,25 +702,6 @@ fn update_checks_tell_newer_releases_and_test_builds() {
     assert!(matches!(&s.update, crate::UpdateCheck::UpToDate(_)), "{:?}", s.update);
     s.apply(Event::Releases { releases: Vec::new(), error: Some("offline".into()) });
     assert_eq!(s.update, crate::UpdateCheck::Failed("offline".into()));
-}
-
-/// Issue #1: every account's own calendar was named "Calendar" in one colour, so they couldn't
-/// be told apart. An account's own calendar takes the account's colour (as its mail shows it),
-/// its events too; its other calendars keep theirs.
-#[test]
-fn each_accounts_calendar_has_the_accounts_colour() {
-    let mut s = sample_session("calendar-colours");
-    let a = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let mut p = sammail_model::pim::Pim::default();
-    p.ensure_defaults();
-    s.pim.insert(a.clone(), p);
-    let colour = |s: &Session, account: &str, cal: &str| s.shown_calendars().into_iter().find(|c| c.0 == account && c.1 == cal).map(|c| c.3);
-    let (sample, zoe) = (colour(&s, "sample", sammail_model::pim::LOCAL).unwrap(), colour(&s, &a, sammail_model::pim::LOCAL).unwrap());
-    assert_ne!(sample, zoe, "two accounts' calendars, two colours");
-    assert_eq!(zoe, crate::CalColor::Account(s.account(&a).unwrap().config.color));
-    assert_eq!(colour(&s, "sample", crate::sample::STUDIO_CALENDAR), Some(crate::CalColor::Palette(2)), "another calendar keeps its own");
-    let (from, to) = (s.clock.now - 7 * 86_400, s.clock.now + 7 * 86_400);
-    assert!(s.agenda(from, to).iter().filter(|i| i.calendar == sammail_model::pim::LOCAL).all(|i| i.color == sample));
 }
 
 /// Issue #4: an account kept online only (from when it's added, or switched in Options) has none

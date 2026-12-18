@@ -70,9 +70,7 @@ reason to refuse the rest.
     "servers": {
       "contoso.example": {
         "imap": "mail.contoso.example:993:tls",
-        "smtp": "mail.contoso.example:587:starttls",
-        "caldav": "https://mail.contoso.example/SOGo/dav/",
-        "carddav": "https://mail.contoso.example/SOGo/dav/"
+        "smtp": "mail.contoso.example:587:starttls"
       }
     },
     "autoconfig": "https://config.contoso.example/mail/config-v1.1.xml",
@@ -105,9 +103,9 @@ reason to refuse the rest.
 | `language` | The interface language's code (`de`, `pt-br`…), or `auto`. |
 | `updates` | `on` (as the copy was installed), `stable` (releases only) or `off`. Locked off, File › About doesn't check either. |
 | `settings` | Any of SamMail's settings, by its key in `ui.json`'s `prefs` (`accent`, `plainTopBar`, `compact`, `readingPane`, `autoPictures`, `answeredInvites`, `undoSendSecs`, `agents`, `agentsRun`…): its value, a default, or `{"value": …, "locked": true}`. What a person keeps for themselves (folders open, panes folded, searches lately) isn't set. |
-| `requireEncryption` | `true`: no connection without encryption (IMAP, POP, SMTP, Exchange, JMAP, calendars and contacts). An account that has one is held back and says why; none can be set up or changed to one. |
+| `requireEncryption` | `true`: no connection without encryption (IMAP, POP, SMTP, Exchange and JMAP). An account that has one is held back and says why; none can be set up or changed to one. |
 | `certificateExceptions` | `false`: no certificate trusted by hand (by its fingerprint, or from a file), and those trusted so before aren't used. An organisation's own authority goes into the computer's trust store, which SamMail uses. |
-| `accounts.servers` | Each mail domain's servers: `imap`, `pop`, `smtp` (`host:port:tls|starttls|none`, or `{"host", "port", "security"}`; port and security may be left out: security then follows the port, STARTTLS on 587, 143 and 110, TLS on any other), `caldav`, `carddav`, `ews`, `jmap` (https addresses), `graph` (`true`: Exchange Online through Microsoft Graph). An address of the domain and a password are then all an account needs. Server rules (ManageSieve) are on the mail server itself, as always. |
+| `accounts.servers` | Each mail domain's servers: `imap`, `pop`, `smtp` (`host:port:tls|starttls|none`, or `{"host", "port", "security"}`; port and security may be left out: security then follows the port, STARTTLS on 587, 143 and 110, TLS on any other), `ews`, `jmap` (https addresses), `graph` (`true`: Exchange Online through Microsoft Graph). An address of the domain and a password are then all an account needs. Server rules (ManageSieve) are on the mail server itself, as always. |
 | `accounts.onlyOrganisationDomains` | `true`: accounts of the organisation's domains only (`accounts.domains`, the profiles' `domains`, and those `servers` names). |
 | `accounts.autoconfig` | An autoconfig file asked before anything else, for any address. |
 | `accounts.lookups` | Each way an address's servers are looked for, on unless `false`: `domain` (its own autoconfig files), `thunderbird` (Thunderbird's provider database; also what finds a mail service's own servers for a certificate made out to its names, issue #402), `mx` (its mail exchanger's provider), `dns` (service records). |

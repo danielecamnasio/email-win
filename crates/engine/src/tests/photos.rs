@@ -92,74 +92,7 @@ fn the_organisations_photo_is_asked_of_exchange_once() {
     assert_eq!(s.photo("zoe@contoso.example").as_deref(), Some(PNG));
 }
 
-/// Issue #307: a contact's picture added, changed and taken away in SamMail, as `contact.create`
-/// and `contact.update` take it (a picture as a `data:` URI; nothing, to take it away), and shown
-/// as the person's photo. One `PHOTO` at a time, in the card's own vCard form (3.0's
-/// `ENCODING=b`, else a `data:` URI). Not a picture, not base64, or too big: refused, the card as
-/// it was.
-#[test]
-fn a_contacts_picture_is_added_changed_and_taken_away() {
-    let mut s = sample_session("photos-edit");
-    let shown = |s: &mut Session| {
-        s.want_photos(&[]);
-        s.photo("pat@x.example").map(|p| p.to_vec())
-    };
-    let uri = |kind: &str, b64: &str| format!("data:image/{kind};base64,{b64}");
-    let made = s.run("contact.create", &json!({"name": "Pat Lee", "emails": ["pat@x.example"], "photo": uri("png", PNG_B64)})).unwrap();
-    let uid = made["uid"].as_str().unwrap().to_string();
-    assert_eq!(shown(&mut s).as_deref(), Some(PNG));
-    let lines = |s: &Session| -> Vec<String> {
-        s.find_person(&uid).unwrap().card.extra.iter().filter(|l| l.to_ascii_uppercase().contains("PHOTO")).cloned().collect()
-    };
-    // Its comma escaped, as every 4.0 value's (RFC 6350 erratum 3845).
-    assert_eq!(lines(&s), [format!("PHOTO:data:image/png;base64\\,{PNG_B64}")]);
-
-    // Changed: the new one in its place, never two.
-    let jpeg: &[u8] = b"\xff\xd8\xff\xe0 another";
-    let jpeg_b64 = sammail_model::base64::encode(jpeg);
-    s.run("contact.update", &json!({"uid": uid, "photo": uri("jpeg", &jpeg_b64)})).unwrap();
-    assert_eq!(shown(&mut s).as_deref(), Some(jpeg));
-    assert_eq!(lines(&s).len(), 1);
-    // Taken away.
-    s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap();
-    assert!(shown(&mut s).is_none() && lines(&s).is_empty());
-
-    // A vCard 3.0 card (as Google's CardDAV keeps them) takes 3.0's form.
-    let p = s.pim_mut("sample");
-    let card = p.cards.iter_mut().find(|c| c.card.uid == uid).unwrap();
-    card.card.version = "3.0".into();
-    s.pim_revision += 1;
-    s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap();
-    assert_eq!(lines(&s), [format!("PHOTO;ENCODING=b;TYPE=PNG:{PNG_B64}")]);
-    assert_eq!(shown(&mut s).as_deref(), Some(PNG));
-
-    // Refused, and the card left as it was.
-    let big = sammail_model::base64::encode(&vec![0u8; 600 * 1024]);
-    for bad in
-        [uri("svg+xml", PNG_B64), "data:text/plain;base64,aGk=".into(), uri("png", "@@@"), uri("png", &big), "https://pics.example/p.jpg".into()]
-    {
-        let e = s.run("contact.update", &json!({"uid": uid, "photo": bad})).unwrap_err().to_string();
-        assert!(e.contains("picture"), "{e}");
-    }
-    assert_eq!(lines(&s), [format!("PHOTO;ENCODING=b;TYPE=PNG:{PNG_B64}")]);
-
-    // An Exchange account's contacts (sent to Graph and EWS field by field) don't keep one:
-    // refused, rather than shown until the next sync takes it away; taking one away still works.
-    assert!(s.keeps_contact_picture(None, Some(&uid)) && s.keeps_contact_picture(Some("sample"), None));
-    let p = s.pim_mut("sample");
-    p.carddav_home = Some("graph".into());
-    if let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) {
-        c.book = "contacts".into();
-    }
-    assert!(!s.keeps_contact_picture(None, Some(&uid)) && !s.keeps_contact_picture(Some("sample"), None));
-    let e = s.run("contact.update", &json!({"uid": uid, "photo": uri("png", PNG_B64)})).unwrap_err().to_string();
-    assert!(e.contains("Exchange"), "{e}");
-    let e = s.run("contact.create", &json!({"name": "Sam", "photo": uri("png", PNG_B64)})).unwrap_err().to_string();
-    assert!(e.contains("Exchange"), "{e}");
-    s.run("contact.update", &json!({"uid": uid, "photo": ""})).unwrap();
-    assert!(lines(&s).is_empty());
-}
-
+/// A legacy contact does not become an autocompletion recipient in mail-only mode.
 #[test]
 fn a_saved_card_alone_does_not_supply_a_mail_recipient() {
     let mut s = sample_session("card-only-recipient");

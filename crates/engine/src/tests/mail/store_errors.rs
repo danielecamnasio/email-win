@@ -172,23 +172,6 @@ fn filing_locally_that_cant_read_or_write_keeps_the_draft_and_the_message() {
 }
 
 #[test]
-fn calendars_and_contacts_that_cant_be_read_arent_written_over() {
-    let cache = Store::failing();
-    assert!(sample::seed_if_empty(&cache, NOW).unwrap());
-    let before = cache.load_account_doc::<serde_json::Value>(sample::SAMPLE_ACCOUNT, sammail_model::pim::PIM_DOC).unwrap();
-    cache.fail(Some(sammail_model::pim::PIM_DOC), None);
-    let mut s = Session::open(Some(cache), sammail_model::dates::Clock::new(NOW, 0));
-    store(&s).fail(None, None);
-    assert!(s.notices.iter().any(|n| n.error), "said");
-    s.run("contact.create", &json!({"name": "Mira Chen", "emails": "mira@colour.example"})).unwrap();
-    let after = store(&s).load_account_doc::<serde_json::Value>(sample::SAMPLE_ACCOUNT, sammail_model::pim::PIM_DOC).unwrap();
-    assert_eq!(after, before, "what couldn't be read isn't saved over");
-    // Gone, the account is forgotten: one added later under its id saves its own.
-    s.run("account.remove", &json!({"account": sample::SAMPLE_ACCOUNT})).unwrap();
-    assert!(s.pim_unread.is_empty());
-}
-
-#[test]
 fn a_damaged_source_moves_without_it() {
     let mut s = failing_session();
     let film = folder(&s, SHORT_FILM);

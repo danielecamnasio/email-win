@@ -225,7 +225,7 @@ fn the_outbox_doesnt_send_from_a_data_file() {
 /// An answer to a meeting invitation in a data file: the calendar takes it, the answer isn't
 /// sent (nor filed in Sent Items as if it had been), and that's said.
 #[test]
-fn invitation_answers_arent_sent_from_a_data_file() {
+fn invitation_response_is_unavailable_in_mail_only_data_file() {
     let (mut s, id) = data_file_session("send-invite-data-file");
     let event = sammail_model::ical::CalEvent {
         uid: "m1@example.org".into(),
@@ -250,9 +250,8 @@ fn invitation_answers_arent_sent_from_a_data_file() {
     };
     let raw = sammail_mime::build(&d, &sammail_model::EmailAddress::new("Ana", "ana@example.org"), NOW, "<i1@x>").unwrap();
     put_in_inbox(&mut s, &id, 1, &raw);
-    s.run("invite.respond", &json!({"answer": "accepted"})).unwrap();
-    assert!(s.pim.get(&id).is_some_and(|p| p.events.iter().any(|e| e.event.uid == "m1@example.org")), "in the calendar");
-    assert!(s.notices.iter().any(|n| n.error && n.text.contains("not sent")), "{:?}", s.notices);
+    assert!(matches!(s.run("invite.respond", &json!({"answer": "accepted"})), Err(CmdError::Unknown(_))));
+    assert!(!s.pim.get(&id).is_some_and(|p| p.events.iter().any(|e| e.event.uid == "m1@example.org")), "must not create a calendar event");
     nothing_sent(&mut s, &id);
 }
 

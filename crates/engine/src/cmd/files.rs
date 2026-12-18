@@ -166,17 +166,7 @@ fn open_mail_file(s: &mut Session, v: &Value) -> CmdResult {
     let bytes = read_more(path, file, head, kind.max(), too_big)?;
     match kind {
         Kind::Calendar => Err(CmdError::Disabled("Calendar files can be attached to a message, not imported".into())),
-        Kind::Contacts => {
-            let (mut added, mut skipped) = (0usize, 0usize);
-            for c in sammail_model::vcard::parse(&String::from_utf8_lossy(&bytes)) {
-                match s.create_card(None, c) {
-                    Ok(_) => added += 1,
-                    Err(e @ CmdError::Disabled(_)) => return Err(e),
-                    Err(_) => skipped += 1,
-                }
-            }
-            Ok(json!({"kind": "contacts", "name": name, "added": added, "skipped": skipped}))
-        }
+        Kind::Contacts => Err(CmdError::Disabled("Contact files can be attached to a message, not imported".into())),
         // (An Outlook one went to the network layer above.)
         Kind::Message | Kind::Outlook => s.open_message_file(&name, &bytes),
     }

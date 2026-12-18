@@ -47,22 +47,9 @@ fn agents_read_without_changing_anything() {
     let zoe = s.agent_read("everything_with", &json!({"email": "zoe@studio.example"})).unwrap();
     assert!(zoe["messages"].as_u64().unwrap() > 0 && !zoe["conversations"].as_array().unwrap().is_empty(), "{zoe}");
 
-    let tasks = s.agent_read("list_tasks", &json!({})).unwrap();
-    assert!(tasks.as_array().unwrap().iter().any(|t| t["title"] == "Book the sound stage"), "{tasks}");
-    let day = |t: i64| {
-        let (y, m, d) = sammail_model::dates::civil_from_days(s.clock.local_day(t));
-        format!("{y:04}-{m:02}-{d:02}")
-    };
-    let (from, to) = (day(NOW), day(NOW + 3 * 86_400));
-    let events = s.agent_read("list_events", &json!({"from": from, "to": to})).unwrap();
-    let mix = events["events"].as_array().unwrap().iter().find(|e| e["title"] == "Sound mix playback").expect("the sample's meeting");
-    assert!(mix["guests"].as_array().is_some_and(|g| !g.is_empty()) && mix["yourAnswer"].is_string(), "{mix}");
-    // Its calendar by name, and by the id the calendar's commands take (issue #280): the id its
-    // event is kept in, not a name a command would take too.
-    let kept = s.find_event(mix["uid"].as_str().unwrap()).map(|(_, e)| e.calendar.clone());
-    assert_eq!(mix["calendarId"].as_str(), kept.as_deref(), "{mix}");
-    assert_ne!(mix["calendarId"], mix["calendar"], "{mix}");
-    assert!(s.run("calendar.show", &json!({"account": mix["account"], "calendar": mix["calendarId"], "shown": true})).is_ok(), "{mix}");
+    // Retired modules return no sample calendar or task data.
+    assert!(s.agent_read("list_tasks", &json!({})).unwrap().as_array().unwrap().is_empty());
+    assert!(s.agent_read("list_events", &json!({})).unwrap()["events"].as_array().unwrap().is_empty());
 
     assert_eq!(shown(&mut s), before, "the window as it was, the mail as unread as it was");
     assert!(s.take_jobs().is_empty(), "nothing asked of a server");
@@ -128,7 +115,7 @@ fn an_account_kept_from_agents_is_left_out_of_all_they_read() {
         format!("{y:04}-{m:02}-{d:02}")
     };
     let week = json!({"from": day(NOW), "to": day(NOW + 6 * 86_400)});
-    assert!(!s.agent_read("list_events", &week).unwrap()["events"].as_array().unwrap().is_empty());
+    assert!(s.agent_read("list_events", &week).unwrap()["events"].as_array().unwrap().is_empty());
     // Read only first: no command, whatever it is.
     let read_only = s.agent_may_run("view.mail", &json!({})).unwrap_err();
     assert!(read_only.contains("read only"), "{read_only}");
@@ -196,36 +183,3 @@ fn a_selection_command_takes_the_messages_named() {
 /// Issue #281: a meeting deleted with `notify: false` runs without asking only when nothing tells
 /// its guests: not Exchange's server (through Graph), nor a CalDAV server that schedules a meeting
 /// it wasn't told SamMail does, as it cancels it for the organizer.
-#[test]
-fn deleting_without_telling_is_asked_when_the_server_tells() {
-    let mut s = Session::open(Some(temp("agents-notify")), sammail_model::dates::Clock::new(NOW, 0));
-    let id = s.run("account.add", &json!({"email": "riley@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
-    let cal = "https://dav.example.org/cal/riley/";
-    let person = |email: &str| sammail_model::ical::Attendee { email: email.into(), ..Default::default() };
-    let p = s.pim_mut(&id);
-    p.calendars.push(sammail_model::pim::CalendarInfo { id: cal.into(), name: "Calendar".into(), ..Default::default() });
-    p.events.push(sammail_model::pim::StoredEvent {
-        calendar: cal.into(),
-        href: format!("{cal}review.ics"),
-        event: sammail_model::ical::CalEvent {
-            uid: "review".into(),
-            summary: "Review".into(),
-            start: NOW + 3600,
-            end: NOW + 7200,
-            organizer: Some(person("riley@studio.example")),
-            attendees: vec![person("guest@example.org")],
-            ..Default::default()
-        },
-        ..Default::default()
-    });
-    let asks = |s: &Session, params: Value| s.registry().get("event.delete").and_then(|c| c.asks).expect("marked")(s, &params);
-    let quietly = json!({"uid": "review", "notify": false});
-    assert!(asks(&s, json!({"uid": "review"})), "SamMail tells them");
-    assert!(!asks(&s, quietly.clone()), "nobody tells them");
-    s.pim.get_mut(&id).unwrap().auto_schedule = true;
-    assert!(asks(&s, quietly.clone()), "a server that schedules it cancels it itself");
-    s.pim.get_mut(&id).unwrap().events[0].event.client_scheduled = true;
-    assert!(!asks(&s, quietly.clone()), "one SamMail schedules: the server leaves it to SamMail");
-    s.accounts.iter_mut().filter(|a| a.config.id == id).for_each(|a| a.config.graph = Some("https://graph.microsoft.com/v1.0".into()));
-    assert!(asks(&s, quietly), "Exchange tells them itself");
-}

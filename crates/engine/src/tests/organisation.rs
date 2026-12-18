@@ -281,11 +281,6 @@ fn the_disclaimer_goes_once_under_everything_sent() {
     s.run("compose.send", &json!({})).unwrap();
     let (_, again, ..) = send(&mut s).unwrap();
     assert_eq!(disclaimers(&again, DISCLAIMER), 1, "{}", String::from_utf8_lossy(&again));
-    // A meeting's invitation has it too.
-    s.run("event.create", &json!({"account": id, "summary": "Planning", "start": "2026-11-10T10:00", "attendees": "Ann <ann@soundlab.example>"}))
-        .unwrap();
-    let (_, invite, ..) = send(&mut s).expect("the invitation");
-    assert_eq!(disclaimers(&invite, DISCLAIMER), 1, "{}", String::from_utf8_lossy(&invite));
 }
 
 #[test]

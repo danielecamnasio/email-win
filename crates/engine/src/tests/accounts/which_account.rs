@@ -14,14 +14,12 @@ fn an_account_named_must_be_one() {
         ("dataFile.health", json!({"account": "nobody"})),
         ("dataFile.compact", json!({"account": "nobody"})),
         ("account.exportPst", json!({"account": "nobody", "path": path})),
-        ("event.create", json!({"account": "nobody", "summary": "x", "start": "2026-11-20T10:00"})),
     ] {
         let r = s.run(id, &params);
         assert!(matches!(&r, Err(CmdError::Params(m)) if m == "no account `nobody`"), "{id}: {r:?}");
     }
-    // None named: the one on screen.
-    let made = s.run("event.create", &json!({"summary": "y", "start": "2026-11-20T10:00"})).unwrap();
-    assert_eq!(made["account"], "sample", "{made}");
+    // None named: the account on screen is accepted.
+    assert!(s.run("dataFile.health", &json!({})).is_ok());
     drop(s);
     // No account at all: said alike (each copy had words of its own, and two called it a bad
     // parameter).
@@ -30,7 +28,6 @@ fn an_account_named_must_be_one() {
         ("dataFile.health", json!({})),
         ("dataFile.compact", json!({})),
         ("account.exportPst", json!({"path": path})),
-        ("event.create", json!({"summary": "x", "start": "2026-11-20T10:00"})),
     ] {
         let r = s.run(id, &params);
         assert!(matches!(&r, Err(CmdError::Disabled(m)) if m == "add an account first"), "{id}: {r:?}");

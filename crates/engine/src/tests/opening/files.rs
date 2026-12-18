@@ -85,7 +85,7 @@ fn a_message_file_is_shown() {
 }
 
 #[test]
-fn calendar_and_contacts_files_are_added() {
+fn calendar_and_contacts_files_are_not_imported() {
     let mut s = sample_session("open-pim");
     let scratch = TempFolder::new("pim");
     let calendar = [
@@ -107,12 +107,8 @@ fn calendar_and_contacts_files_are_added() {
     ]
     .join("\r\n");
     // The extension is matched whatever its case.
-    let added = open_path(&mut s, &scratch.put("harvest.Ics", calendar.as_bytes())).unwrap();
-    assert_eq!(added["kind"], "calendar", "{added}");
-    assert_eq!((added["added"].as_u64(), added["skipped"].as_u64()), (Some(1), Some(1)), "{added}");
-    assert!(s.find_event("harvest@farm.example").is_some());
-    let on_screen = s.run("calendar.goto", &json!({})).unwrap();
-    assert_eq!(on_screen["date"], "2026-11-12", "the calendar moves to the first added event");
+    assert!(matches!(open_path(&mut s, &scratch.put("harvest.Ics", calendar.as_bytes())), Err(CmdError::Disabled(_))));
+    assert!(s.find_event("harvest@farm.example").is_none());
 
     let cards = [
         "BEGIN:VCARD",
@@ -129,10 +125,8 @@ fn calendar_and_contacts_files_are_added() {
     ]
     .join("\r\n");
     // A name that says nothing: the first line tells what the file is.
-    let added = open_path(&mut s, &scratch.put("export.dat", cards.as_bytes())).unwrap();
-    assert_eq!(added["kind"], "contacts", "{added}");
-    assert_eq!((added["added"].as_u64(), added["skipped"].as_u64()), (Some(1), Some(1)), "{added}");
-    assert!(s.people("Ortiz").iter().any(|p| p.card.display() == "Mo Ortiz"));
+    assert!(matches!(open_path(&mut s, &scratch.put("export.dat", cards.as_bytes())), Err(CmdError::Disabled(_))));
+    assert!(!s.people("Ortiz").iter().any(|p| p.card.display() == "Mo Ortiz"));
 }
 
 /// With no account there's nowhere to put them: said, not crashed.
