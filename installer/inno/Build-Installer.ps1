@@ -14,7 +14,7 @@ if ($version -notmatch '^\d+\.\d+\.\d+([+-][A-Za-z0-9.-]+)?$') { throw 'Invalid 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force (Join-Path $stage 'payload') | Out-Null
 Copy-Item (Join-Path $PayloadDir 'E-mail.exe') (Join-Path $stage 'payload')
-foreach ($f in 'LICENSE','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md','commit.txt') {
+foreach ($f in 'LICENSE','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md','commit.txt','SamMail.cer') {
     $from = Join-Path $PayloadDir $f
     if (!(Test-Path $from)) { $from = Join-Path $SourceRoot $f }
     if (Test-Path $from) { Copy-Item $from (Join-Path $stage 'payload') }

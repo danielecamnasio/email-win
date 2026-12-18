@@ -55,6 +55,7 @@ jobs:
           Copy-Item target/x86_64-pc-windows-msvc/release/E-mail.exe payload/
           git rev-parse HEAD | Set-Content payload/commit.txt
       - name: Sign application, compile and sign installer
+        timeout-minutes: 30
         shell: pwsh
         env:
           SIGNING_CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
@@ -73,8 +74,10 @@ jobs:
               [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_CERTIFICATE))
               $password = ConvertTo-SecureString $env:SIGNING_PASSWORD -AsPlainText -Force
               Remove-Item Env:SIGNING_CERTIFICATE, Env:SIGNING_PASSWORD
+              Write-Host 'Importing signing certificate into temporary runner certificate store'
               $imported = @(Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password)
               Remove-Item -LiteralPath $pfx -Force
+              Write-Host 'Signing certificate imported'
               $signers = @($imported | Where-Object { $_.HasPrivateKey -and ($_.EnhancedKeyUsageList.ObjectId -contains '1.3.6.1.5.5.7.3.3') })
               if ($signers.Count -ne 1) { throw 'Expected exactly one code signing certificate' }
               $cert = $signers[0]
@@ -97,7 +100,10 @@ jobs:
                   }
                   Write-Host "Verified SHA-256 Authenticode signature: $Path ($thumb)"
               }
+              Copy-Item -LiteralPath $cer -Destination 'payload/SamMail.cer'
+              Write-Host 'Signing application executable'
               Sign-AndVerify 'payload/E-mail.exe'
+              Write-Host 'Compiling complete offline installer'
               ./installer/inno/Build-Installer.ps1 -SourceRoot . -PayloadDir payload -CompilerPath $env:INNO_COMPILER
               $setup = 'installer/inno/output/E-mail-Setup-x64.exe'
               Sign-AndVerify $setup
@@ -123,7 +129,17 @@ jobs:
           $setup = (Resolve-Path installer/inno/output/E-mail-Setup-x64.exe).Path
           $p = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $dest 'E-mail.exe'))) { throw 'Install test failed' }
-          if ((Get-FileHash (Join-Path $dest 'E-mail.exe') -Algorithm SHA256).Hash -ne (Get-FileHash 'payload/E-mail.exe' -Algorithm SHA256).Hash) { throw 'Installed executable differs from signed payload' }
+          $stage = (Resolve-Path installer/inno/stage/payload).Path
+          foreach ($required in 'E-mail.exe','SamMail.cer','commit.txt','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md') {
+            if (!(Test-Path -LiteralPath (Join-Path $stage $required) -PathType Leaf)) { throw "Required packaged file missing: $required" }
+          }
+          foreach ($file in Get-ChildItem -LiteralPath $stage -File -Recurse -Force) {
+            $relative = [IO.Path]::GetRelativePath($stage, $file.FullName)
+            $installed = Join-Path $dest $relative
+            if (!(Test-Path -LiteralPath $installed -PathType Leaf)) { throw "Installed file missing: $relative" }
+            if ((Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash) { throw "Installed file differs from staged payload: $relative" }
+          }
+          Write-Host 'All installed payload files verified against staged source'
           $un = Get-ChildItem $dest -Filter 'unins*.exe' | Select-Object -First 1
           if (!$un) { throw 'Uninstaller missing' }
           # Reinstall over the same AppId and directory to exercise the update path.
@@ -142,5 +158,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: E-mail-Inno-Setup-x64-test-${{ github.run_number }}
-          path: installer/inno/output/
+          path: installer/inno/output/E-mail-Setup-x64.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-mail-verification-x64-${{ github.run_number }}
+          path: |
+            installer/inno/output/SamMail.cer
+            installer/inno/output/SHA256.txt
+            installer/inno/output/commit.txt
+            installer/inno/output/uninstall-smoke.log
           if-no-files-found: error
