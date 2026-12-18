@@ -1,10 +1,10 @@
-//! The top bar (the ribbon's tabs, search, Activity, Send / Receive, settings), and notices.
+//! The top bar (the ribbon's tabs, search, settings), and notices.
 
 use crate::*;
 
 /// A row of the top bar: its tabs, its buttons, the search box.
 pub(crate) const BAR_ROW_H: f32 = 36.0;
-/// Room for the settings gear and its margin; activity is reserved separately.
+/// Room for the settings gear and its margin.
 const BAR_END: f32 = 34.0 + 8.0;
 /// The narrowest the search box is beside the tabs (its edge and margins included); narrower,
 /// it has a row of its own.
@@ -51,9 +51,7 @@ impl MailApp {
             ui.spacing_mut().item_spacing.x = 4.0;
             // The room between the tabs and the controls at the end.
             let used = ui.min_rect().width();
-            // The Activity button's room too, while it shows.
-            let activity = if self.activity_shown_now(ui) { 34.0 } else { 0.0 };
-            let free = full.width() - used - BAR_END - activity - 12.0;
+            let free = full.width() - used - BAR_END - 12.0;
             let fits = free - 24.0 >= MIN_SEARCH_BOX;
             if self.ui.bar_two_rows == fits {
                 self.ui.bar_two_rows = !fits;
@@ -133,7 +131,7 @@ impl MailApp {
             .rect
     }
 
-    /// The top bar's end: settings and temporary activity only.
+    /// The top bar's end: settings only.
     fn bar_end(&mut self, ui: &mut Ui, acts: &mut Vec<Action>) -> egui::Rect {
         let t = self.ui.tokens;
         ui.with_layout(bidi::row_from_end(Align::Center), |ui| {
@@ -144,14 +142,8 @@ impl MailApp {
             if gear.on_hover_text(tl!("Accounts and settings")).clicked() {
                 acts.push(Action::Backstage(backstage::Page::Info));
             }
-            // What's going on in the background, and what needs you (`activity.rs`).
-            if self.activity_shown_now(ui) {
-                let a = self.ui.activity.current.clone();
-                super::activity::button(ui, &t, &a, &mut self.ui.activity);
-            } else {
-                self.ui.activity.button = None;
-                self.ui.activity.appeared = None;
-            }
+            // The import details panel still needs an anchor, without another toolbar button.
+            self.ui.activity.button = Some(gear_rect);
         })
         .response
         .rect

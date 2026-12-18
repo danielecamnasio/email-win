@@ -24,10 +24,9 @@ fn button(ctx: &egui::Context, a: &mut MailApp) -> Option<egui::Pos2> {
     named(ctx, a, SIZE).into_iter().find(|n| n.label.as_deref() == Some("Activity")).and_then(|n| n.centre())
 }
 
-/// With nothing going on there's no button and no bar; with work under way the button shows,
-/// and its panel opens on a click, lists the work with how far it has come, and Esc closes it.
+/// Background activity never adds a toolbar button. Explicit panel requests still work.
 #[test]
-fn the_button_shows_while_theres_something_and_opens_the_panel() {
+fn the_toolbar_stays_clear_while_work_is_in_progress() {
     let (mut a, _) = app("activity-button");
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
@@ -51,8 +50,9 @@ fn the_button_shows_while_theres_something_and_opens_the_panel() {
         error: None,
     });
     settled(&ctx, &mut a);
-    let at = button(&ctx, &mut a).expect("the button, while there's work");
-    click(&ctx, &mut a, at);
+    assert!(button(&ctx, &mut a).is_none());
+    assert!(named(&ctx, &mut a, SIZE).iter().any(|n| n.label.as_deref() == Some("Accounts and settings")));
+    a.open_activity();
     assert!(a.ui.activity.open);
     let texts = words(&settled(&ctx, &mut a));
     assert!(texts.iter().any(|t| t == "In progress"), "{texts:?}");
@@ -84,8 +84,8 @@ fn what_needs_you_is_a_bar_until_put_away() {
     assert!(said.rect.top() > ribbon && said.rect.top() < ribbon + 40.0, "under the ribbon: {:?}", said.rect);
     assert!(words(&drawn).iter().any(|t| t == "zoe@studio.example"));
     assert!(named(&ctx, &mut a, SIZE).iter().any(|n| n.label.as_deref() == Some("Sign in")), "what helps, beside it");
-    // The button's dot says something needs you, and the panel lists it.
-    assert!(button(&ctx, &mut a).is_some());
+    // Account warnings remain available without a toolbar button.
+    assert!(button(&ctx, &mut a).is_none());
     // Put away: gone from over the panes.
     click_named(&ctx, &mut a, "Dismiss");
     let drawn = settled(&ctx, &mut a);
