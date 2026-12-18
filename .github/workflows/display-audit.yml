@@ -1,0 +1,22 @@
+name: E-mail display audit
+on:
+  push:
+    branches: [audit/email-display-name]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -nE 'Samsung|One UI|SamMail' -- apps/sammail/src crates/ui-egui/src crates/engine/src | grep -E '\.rs:[0-9]+:' | grep -vE '(/tests/|\.rs:[0-9]+:\s*//|tl!\(|tr!\()' || true
+  ui:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo +stable test -p sammail-ui-egui --lib tests::activity::
