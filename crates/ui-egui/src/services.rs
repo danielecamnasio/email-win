@@ -387,7 +387,7 @@ pub trait Services: Sendable {
     }
     /// SamMail made to start as the user signs in, or not.
     fn set_start_at_sign_in(&mut self, _on: bool) -> Result<(), String> {
-        Err("SamMail can't start at sign-in from here".into())
+        Err("E-mail can't start at sign-in from here".into())
     }
     /// Whether Word, Excel and the computer's other programs send files with SamMail (issue
     /// #409), as the system has it; none: it can't be set from here (only Windows has it, for the
@@ -397,7 +397,7 @@ pub trait Services: Sendable {
     }
     /// The computer's programs made to send with SamMail, or as they did before.
     fn set_mail_app(&mut self, _on: bool) -> Result<(), String> {
-        Err("SamMail can't be chosen from here".into())
+        Err("E-mail can't be chosen from here".into())
     }
     /// Whether files can be dragged out of the window to other apps (see
     /// [`MailApp::take_drag_out`](crate::MailApp::take_drag_out)).
@@ -419,7 +419,7 @@ pub trait Services: Sendable {
     /// Put a backup's files and settings in the place of what SamMail keeps, and start again
     /// from them (the browser: the page loads anew). The default has nowhere to.
     fn restore(&mut self, _files: Vec<(String, Vec<u8>)>, _state: serde_json::Value) -> Result<(), String> {
-        Err("a backup is brought in where SamMail runs in the browser".into())
+        Err("a backup is brought in where E-mail runs in the browser".into())
     }
     /// Start choosing files for `_purpose` without waiting (the browser): they arrive through
     /// [`Services::take_picked`]. `false` (the default) means [`Services::pick_files`] answers

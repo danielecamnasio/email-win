@@ -53,7 +53,7 @@ pub(super) fn is_outlook(path: &str) -> bool {
 
 /// Why a copy with no note of what came in from its file isn't read into again.
 pub(super) const NO_NOTE: &str =
-    "SamMail has no note of what came in from this file before, so its changes can't be told from what was deleted in SamMail and aren't read in";
+    "E-mail has no note of what came in from this file before, so its changes can't be told from what was deleted in E-mail and aren't read in";
 
 /// Whether an id read from a file can be an account's: as SamMail gives them.
 fn usable_id(id: &str) -> bool {
@@ -84,9 +84,9 @@ impl Session {
                 f.copy = copy;
             }
         }
-        self.notice(format!("{file}: SamMail's copy beside it is an account in another SamMail data folder, {folder}"), true);
+        self.notice(format!("{file}: E-mail's copy beside it is an account in another E-mail data folder, {folder}"), true);
         CmdError::Params(format!(
-            "SamMail's copy beside this file is an account in another SamMail data folder ({folder}): open it there, or pass takeOver: true to take it over here"
+            "E-mail's copy beside this file is an account in another E-mail data folder ({folder}): open it there, or pass takeOver: true to take it over here"
         ))
     }
 
@@ -104,7 +104,7 @@ impl Session {
         if beside.elsewhere {
             let file = file_name(path);
             let folder = beside.path.display().to_string();
-            self.notice(format!("{file}'s folder can't be written: SamMail's copy of it goes in {folder}"), false);
+            self.notice(format!("{file}'s folder can't be written: E-mail's copy of it goes in {folder}"), false);
         }
         beside.found
     }
@@ -125,14 +125,14 @@ impl Session {
         {
             // Its mail can't be this account's: it goes again, and the copy stays as it was.
             let _ = self.drop_account(id, Leaves::DataFile);
-            return Err(CmdError::Failed(format!("SamMail's copy of this file couldn't be opened: {e}")));
+            return Err(CmdError::Failed(format!("E-mail's copy of this file couldn't be opened: {e}")));
         }
         // Its folder list not read, it would open with no folders, saying nothing: it goes again.
         let mut folders = match store.load_folders(id) {
             Ok(f) => f,
             Err(e) => {
                 let _ = self.drop_account(id, Leaves::DataFile);
-                return Err(CmdError::Failed(format!("SamMail's copy of this file couldn't be opened: {e}")));
+                return Err(CmdError::Failed(format!("E-mail's copy of this file couldn't be opened: {e}")));
             }
         };
         sort_folders(&mut folders);
@@ -166,7 +166,7 @@ impl Session {
                     self.queue_reread(id, path);
                 } else if found.changed {
                     let file = file_name(path);
-                    self.notice(format!("{file} has changed since SamMail read it: its copy is opened as it was read"), false);
+                    self.notice(format!("{file} has changed since E-mail read it: its copy is opened as it was read"), false);
                 }
                 false
             }

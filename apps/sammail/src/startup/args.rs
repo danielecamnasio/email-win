@@ -65,8 +65,8 @@ impl Handed {
 /// What `--help` prints.
 pub const USAGE: &str = "E-mail: email client.
 
-Usage: sammail [options] [mailto:LINK | FILE]…
-       sammail [options] --attach [mailto:LINK] FILE…
+Usage: E-mail.exe [options] [mailto:LINK | FILE]…
+       E-mail.exe [options] --attach [mailto:LINK] FILE…
 
   --sample          open the sample mailbox (its own data, nothing of yours)
   --data DIR        keep everything in DIR instead of the usual folders
@@ -74,23 +74,23 @@ Usage: sammail [options] [mailto:LINK | FILE]…
   --cmd ID[=JSON]   run a command once the window opens (repeatable), e.g.
                     --cmd 'list.open={\"key\":\"sample:1:1:INBOX\"}' --cmd mail.reply
   --open LINK|FILE  open that and take nothing after it for an option (how the
-                    system starts SamMail for a link or a file)
+                    system starts E-mail for a link or a file)
   --attach FILE…    a new message (the mailto: link's, if one comes first) with
                     these files attached; everything after it is a file (how
-                    Send to › SamMail starts it)
+                    Send to › E-mail starts it)
   --log             also write the log to the terminal
   --version, -V     print the version
   --help, -h        print this
 
-A mailto: link starts a new message; a .eml or .msg file is shown, and a .ics or .vcf
-file's events or people are added. If SamMail is running, they open there.
+A mailto: link starts a new message; a .eml or .msg file is shown, and .ics or .vcf
+files can be attached to a message. If E-mail is running, they open there.
 
 A portable copy keeps its data beside the app when portable.txt is there.
 The command-line client is sammail-cli (sammail-cli --help).";
 
 /// `--version`: the version, plus the commit and date of release builds (packaging/common.sh).
 pub fn version_line() -> String {
-    sammail_engine::version_line("SamMail")
+    sammail_engine::version_line("E-mail")
 }
 
 /// Started by the system for a link or a file: `--open` first, as the Windows installer

@@ -255,10 +255,10 @@ impl Session {
             return Err(CmdError::Failed("that file is too big for a categories file".into()));
         }
         let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
-        let doc: Value = serde_json::from_slice(bytes).map_err(|_| CmdError::Failed("not a SamMail categories file".into()))?;
+        let doc: Value = serde_json::from_slice(bytes).map_err(|_| CmdError::Failed("not an E-mail categories file".into()))?;
         let list = match (doc.get("sammailCategories"), doc.get("categories").and_then(Value::as_array)) {
             (Some(_), Some(list)) => list.clone(),
-            _ => return Err(CmdError::Failed("not a SamMail categories file".into())),
+            _ => return Err(CmdError::Failed("not an E-mail categories file".into())),
         };
         let (mut added, mut changed, mut skipped) = (0usize, 0usize, Vec::new());
         for v in list.into_iter().take(CATEGORIES_MAX) {

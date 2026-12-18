@@ -49,7 +49,7 @@ pub fn resolve(exe_dir: Option<&Path>) -> Portable {
         Err(e) => Portable {
             dir: None,
             unwritable: Some(format!(
-                "portable mode is off: {} was found, but {} can't be written ({e}); SamMail keeps its data in your user folder instead",
+                "portable mode is off: {} was found, but {} can't be written ({e}); E-mail keeps its data in your user folder instead",
                 marker.display(),
                 folder.display()
             )),

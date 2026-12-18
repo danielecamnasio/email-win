@@ -327,11 +327,11 @@ fn main() -> eframe::Result {
     let instance = match launch.root.as_deref().map(|r| single_instance::claim(r, &launch.handed)) {
         Some(single_instance::Claim::Shown) => {
             say(if !launch.handed.is_empty() {
-                "SamMail is already running: what it was started with opens there"
+                "E-mail is already running: what it was started with opens there"
             } else if launch.has("--cmd") {
-                "SamMail is already running: its window is brought forward (--cmd is run only by the first)"
+                "E-mail is already running: its window is brought forward (--cmd is run only by the first)"
             } else {
-                "SamMail is already running: its window is brought forward"
+                "E-mail is already running: its window is brought forward"
             });
             return Ok(());
         }

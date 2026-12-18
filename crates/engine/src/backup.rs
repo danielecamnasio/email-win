@@ -46,9 +46,9 @@ pub struct Backup {
 /// Why a file can't be read as a backup.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
-    #[error("this isn't a SamMail backup")]
+    #[error("this isn't an E-mail backup")]
     NotBackup,
-    #[error("this backup was made by a newer SamMail")]
+    #[error("this backup was made by a newer E-mail")]
     Newer,
     #[error("this backup is locked: give its password")]
     NeedsPassword,
@@ -235,7 +235,7 @@ impl crate::Session {
         random: Option<[u8; 28]>,
     ) -> Result<(String, Vec<u8>), crate::CmdError> {
         let store = self.store.clone().filter(sammail_store::Store::is_memory);
-        let store = store.ok_or_else(|| crate::CmdError::Disabled("a backup is of what SamMail keeps in the browser".into()))?;
+        let store = store.ok_or_else(|| crate::CmdError::Disabled("a backup is of what E-mail keeps in the browser".into()))?;
         let random = match (password.filter(|p| !p.is_empty()), random) {
             (Some(_), None) => return Err(crate::CmdError::Failed("the system gave no randomness to lock it with".into())),
             // An open backup uses none of it.
@@ -245,7 +245,7 @@ impl crate::Session {
         let backup = Backup { files: store.snapshot(|path| keeps(path, mail)), state, made: now };
         let file = write(&backup, password, random).map_err(|e| crate::CmdError::Failed(e.to_string()))?;
         let day = now.saturating_add(i64::from(self.clock.offset)).div_euclid(86_400);
-        Ok((format!("SamMail backup {}.sammail-backup", sammail_model::dates::day_string(day)), file))
+        Ok((format!("E-mail backup {}.sammail-backup", sammail_model::dates::day_string(day)), file))
     }
 }
 
@@ -367,7 +367,7 @@ mod tests {
         let mut s = crate::Session::open(Some(store.clone()), sammail_model::dates::Clock::new(1_794_500_000, 0));
         assert!(s.backs_up());
         let (name, small) = s.make_backup(None, false, serde_json::json!({"dark": true}), None).unwrap();
-        assert_eq!(name, "SamMail backup 2026-11-12.sammail-backup");
+        assert_eq!(name, "E-mail backup 2026-11-12.sammail-backup");
         let (_, whole) = s.make_backup(None, true, serde_json::json!({"dark": true}), Some([5; 28])).unwrap();
         let (small, whole) = (read(&small, None).unwrap(), read(&whole, None).unwrap());
         assert!(small.files.iter().any(|(p, _)| p == "accounts.json") && !small.files.iter().any(|(p, _)| p.ends_with(".eml")));

@@ -103,14 +103,14 @@ jobs:
                   }
                   Write-Host "Verified SHA-256 Authenticode signature: $Path ($thumb)"
               }
-              Copy-Item -LiteralPath $cer -Destination 'payload/SamMail.cer'
+              Copy-Item -LiteralPath $cer -Destination 'payload/E-mail.cer'
               Write-Host 'Signing application executable'
               Sign-AndVerify 'payload/E-mail.exe'
               Write-Host 'Compiling complete offline installer'
               ./installer/inno/Build-Installer.ps1 -SourceRoot . -PayloadDir payload -CompilerPath $env:INNO_COMPILER
               $setup = 'installer/inno/output/E-mail-Setup-x64.exe'
               Sign-AndVerify $setup
-              Copy-Item -LiteralPath $cer -Destination 'installer/inno/output/SamMail.cer'
+              Copy-Item -LiteralPath $cer -Destination 'installer/inno/output/E-mail.cer'
               # The setup changed when signed: publish the checksum of the signed file.
               (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash + '  E-mail-Setup-x64.exe' | Set-Content 'installer/inno/output/SHA256.txt'
           } finally {
@@ -133,7 +133,7 @@ jobs:
           $p = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $dest 'E-mail.exe'))) { throw 'Install test failed' }
           $stage = (Resolve-Path installer/inno/stage/payload).Path
-          foreach ($required in 'E-mail.exe','SamMail.cer','commit.txt','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md') {
+          foreach ($required in 'E-mail.exe','E-mail.cer','commit.txt','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md') {
             if (!(Test-Path -LiteralPath (Join-Path $stage $required) -PathType Leaf)) { throw "Required packaged file missing: $required" }
           }
           foreach ($file in Get-ChildItem -LiteralPath $stage -File -Recurse -Force) {
@@ -167,7 +167,7 @@ jobs:
         with:
           name: E-mail-verification-x64-${{ github.run_number }}
           path: |
-            installer/inno/output/SamMail.cer
+            installer/inno/output/E-mail.cer
             installer/inno/output/SHA256.txt
             installer/inno/output/commit.txt
             installer/inno/output/uninstall-smoke.log

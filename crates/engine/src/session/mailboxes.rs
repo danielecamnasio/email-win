@@ -142,7 +142,7 @@ impl Session {
                 r => format!("All {}", r.label().unwrap_or("folders")),
             },
             View::Outbox => "Outbox".to_string(),
-            View::Empty => "SamMail".to_string(),
+            View::Empty => "E-mail".to_string(),
         }
     }
 

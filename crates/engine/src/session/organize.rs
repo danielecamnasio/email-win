@@ -388,10 +388,10 @@ impl Session {
         }
         // A file saved again by an editor may start with a byte order mark.
         let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
-        let doc: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| CmdError::Failed("not a SamMail rules file".into()))?;
+        let doc: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| CmdError::Failed("not an E-mail rules file".into()))?;
         let list = match (doc.get("sammailRules"), doc.get("rules").and_then(serde_json::Value::as_array)) {
             (Some(_), Some(list)) => list.clone(),
-            _ => return Err(CmdError::Failed("not a SamMail rules file".into())),
+            _ => return Err(CmdError::Failed("not an E-mail rules file".into())),
         };
         let known: Vec<sammail_model::organize::Category> =
             doc.get("categories").cloned().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
@@ -402,7 +402,7 @@ impl Session {
         for (i, v) in list.into_iter().take(500).enumerate() {
             let email = v.get("accountEmail").and_then(serde_json::Value::as_str).map(str::to_string);
             let mut rule: Rule =
-                serde_json::from_value(v).map_err(|e| CmdError::Failed(format!("not a SamMail rules file: rule {}: {e}", i + 1)))?;
+                serde_json::from_value(v).map_err(|e| CmdError::Failed(format!("not an E-mail rules file: rule {}: {e}", i + 1)))?;
             rule.account = None;
             if let Some(email) = email.filter(|e| !e.is_empty()) {
                 // Its mail account's, not calendars and contacts at that address (issue #366).

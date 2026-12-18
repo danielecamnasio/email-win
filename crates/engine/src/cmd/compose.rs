@@ -14,7 +14,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if s.activate_compose(id) { Ok(json!({"active": id})) } else { Err(CmdError::Params(format!("no message {id} is being written"))) }
         })
         .params(r#"{"id": number (from compose.list)}"#),
-        CommandSpec::new("compose.keepAll", "Keep the messages being written", "Closing SamMail", |s, _| {
+        CommandSpec::new("compose.keepAll", "Keep the messages being written", "Closing E-mail", |s, _| {
             let kept = s.keep_drafts();
             Ok(json!({ "kept": kept }))
         }),

@@ -68,21 +68,7 @@ pub(crate) fn choose(system: System, windows: &Path, read: &dyn Fn(&Path) -> Opt
         regular.map(|r| UiFont { regular: Some(r), semibold, bold, ..UiFont::default() })
     };
     let found = match system {
-        System::Windows => [
-            ["SamsungSans-Regular.ttf", "SamsungSans-Medium.ttf", "SamsungSans-Bold.ttf"],
-            ["SamsungSansRegular.ttf", "SamsungSansMedium.ttf", "SamsungSansBold.ttf"],
-            ["SamsungSans.ttf", "SamsungSans-Medium.ttf", "SamsungSans-Bold.ttf"],
-            ["Samsung Sans Regular.ttf", "Samsung Sans Medium.ttf", "Samsung Sans Bold.ttf"],
-            ["SamsungSans_Regular.ttf", "SamsungSans_Medium.ttf", "SamsungSans_Bold.ttf"],
-        ].into_iter().find_map(|names| {
-            let paths = names.map(|name| windows.join(name));
-            faces([&paths[0], &paths[1], &paths[2]])
-        }).map(|mut font| {
-            // Keep the Samsung family consistent when only Regular is installed.
-            if font.semibold.is_none() { font.semibold = font.regular.clone(); }
-            if font.bold.is_none() { font.bold = font.semibold.clone(); }
-            font
-        }).or_else(|| variable(windows.join("SegUIVar.ttf"), None, &windows.join("segoeuib.ttf")))
+        System::Windows => variable(windows.join("SegUIVar.ttf"), None, &windows.join("segoeuib.ttf"))
             .or_else(|| faces([&windows.join("segoeui.ttf"), &windows.join("seguisb.ttf"), &windows.join("segoeuib.ttf")])),
         // At the interface's size (its optical-size axis): left at its default, a larger size's,
         // SF's small letters were drawn squeezed together (seen on macOS 26).

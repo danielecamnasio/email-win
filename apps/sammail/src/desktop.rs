@@ -204,7 +204,7 @@ impl Services for Desktop {
         crate::self_update::renamed::carried_over().then_some(crate::self_update::renamed::OLD_ID)
     }
     fn move_data_folder(&mut self, to: Option<&Path>) -> Result<Option<PathBuf>, String> {
-        let base = self.base.as_deref().ok_or("the data folder was chosen when SamMail started")?;
+        let base = self.base.as_deref().ok_or("the data folder was chosen when E-mail started")?;
         match to {
             Some(to) => location::schedule_move(base, to).map(Some),
             None => {

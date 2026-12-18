@@ -19,7 +19,7 @@ impl Session {
     /// calendar and contacts are the account's now. Why not, in plain words, when it can't be
     /// (nothing of the account changed then).
     pub(super) fn use_in_place(&mut self, account: &str, path: &str) -> Result<serde_json::Value, String> {
-        let Some(store) = self.store.clone() else { return Err("SamMail keeps no data files here".into()) };
+        let Some(store) = self.store.clone() else { return Err("E-mail keeps no data files here".into()) };
         let file = store.use_in_place(account, Path::new(path))?;
         let folders = store.take_on_in_place(account).and_then(|_| store.load_folders(account));
         let mut folders = match folders {

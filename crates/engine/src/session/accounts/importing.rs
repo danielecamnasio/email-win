@@ -376,7 +376,7 @@ impl Session {
         }
         if found.as_ref().is_some_and(|f| f.changed) && changes.is_none() {
             return Err(CmdError::Params(
-                "the file has changed since SamMail's copy beside it was read: pass changes: \"read\" to read what's new into the copy, or \"keep\" to open the copy as it was".into(),
+                "the file has changed since E-mail's copy beside it was read: pass changes: \"read\" to read what's new into the copy, or \"keep\" to open the copy as it was".into(),
             ));
         }
         if changes == Some(Changes::Read) && found.as_ref().is_some_and(|f| f.changed && !f.seen) {
@@ -435,7 +435,7 @@ impl Session {
                 Ok(used) => return Ok(used),
                 Err(why) => {
                     let file = file_name(path);
-                    self.notice(format!("{file} can't be used where it is, so it's copied into SamMail's data files: {why}"), false);
+                    self.notice(format!("{file} can't be used where it is, so it's copied into E-mail's data files: {why}"), false);
                 }
             }
         }

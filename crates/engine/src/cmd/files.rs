@@ -20,7 +20,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.mailto_compose(&m)
         })
         .params(r#"{"url": "mailto:…" (RFC 6068: to, cc, bcc, subject and body; nothing is attached)}"#),
-        CommandSpec::new("file.open", "Open a mail file", "Another app › Open with SamMail", open_mail_file)
+        CommandSpec::new("file.open", "Open a mail file", "Another app › Open with E-mail", open_mail_file)
             .params(r#"{"path": string (.eml and .msg show the message; .vcf opens contacts)}"#),
         CommandSpec::new("file.addToFolder", "Add message files to a folder", "Folder pane (files dropped on a folder)", add_to_folder)
             .params(r#"{"paths": [string] (.eml and Outlook .msg files), "folder"?: string (the folder open), "account"?: string}"#),

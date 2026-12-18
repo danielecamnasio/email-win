@@ -86,13 +86,13 @@ pub fn advice(why: &str, windows: bool, build: Option<u32>) -> String {
     }
     if !why.contains(NONE_FOUND) {
         return format!(
-            "{driver}, or starting SamMail with the environment variable WGPU_FORCE_FALLBACK_ADAPTER=1, which draws it with Windows' software renderer."
+            "{driver}, or starting E-mail with the environment variable WGPU_FORCE_FALLBACK_ADAPTER=1, which draws it with Windows' software renderer."
         );
     }
     match build.filter(|b| *b < WARP_12_BUILD) {
         Some(b) => format!(
             "This Windows (build {b}) is older than Windows 10 version 1709 and Windows Server 2019, whose software renderer draws \
-             SamMail where there's no graphics card to draw with, as over Remote Desktop. Here it needs a graphics card whose driver \
+             E-mail where there's no graphics card to draw with, as over Remote Desktop. Here it needs a graphics card whose driver \
              has DirectX 12 (over Remote Desktop, with the policy \"Use hardware graphics adapters for all Remote Desktop Services \
              sessions\" on), or a newer Windows."
         ),

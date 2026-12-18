@@ -111,7 +111,7 @@ pub fn from_named(values: &[(String, Named)], at: &str) -> (Option<String>, Opti
             },
             // The configuration profile's own keys, and others' values under the same key.
             n if n.starts_with("payload") || n == "pfm_version" => {}
-            _ => ignored.push(format!("{at}\\{name}: not one SamMail reads")),
+            _ => ignored.push(format!("{at}\\{name}: not one E-mail reads")),
         }
     }
     if !settings.is_empty() {

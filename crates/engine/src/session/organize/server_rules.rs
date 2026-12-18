@@ -50,7 +50,7 @@ impl Session {
     pub fn load_server_rules(&mut self, account: &str) -> CmdResult {
         let a = self.account_mut(account).ok_or_else(|| CmdError::Params(format!("no account `{account}`")))?;
         if a.config.ews.is_none() && !a.config.is_imap() {
-            return Err(CmdError::Params("only an Exchange or IMAP account keeps rules on its server that SamMail can show".into()));
+            return Err(CmdError::Params("only an Exchange or IMAP account keeps rules on its server that E-mail can show".into()));
         }
         a.server_rules = ServerRulesState::Loading;
         self.jobs.push(Job::GetServerRules { account: account.to_string() });
@@ -141,7 +141,7 @@ impl Session {
     /// first, included by SamMail's.
     pub fn resume_server_rules(&mut self, account: &str) -> CmdResult {
         if !self.rules_to_change(account, false)?.not_running {
-            return Err(CmdError::Params("SamMail's rules on this server are running already".into()));
+            return Err(CmdError::Params("E-mail's rules on this server are running already".into()));
         }
         self.change_server_rules(account, Vec::new(), false)
     }

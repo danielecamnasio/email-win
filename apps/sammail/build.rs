@@ -27,7 +27,7 @@ fn main() {
         .set("CompanyName", "Zinadin Zidan")
         .set("LegalCopyright", "Copyright (c) the MailCraft authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "E-mail.exe")
-        .set("InternalName", "sammail");
+        .set("InternalName", "E-mail");
     if let Err(e) = res.compile() {
         if std::env::var_os("SAMMAIL_REQUIRE_WINRES").is_some() {
             eprintln!("embedding Windows resources failed: {e}");
