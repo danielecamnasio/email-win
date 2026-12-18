@@ -1,0 +1,15 @@
+name: Check E-mail release notifications
+on:
+  push:
+    branches: [audit/release-check]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo +stable test -p sammail-net --lib -- updates::tests::stable_windows_installer updates::tests::releases_are_read
+      - run: cargo +stable test -p sammail-ui-egui --lib -- tests::updates::release_banner
