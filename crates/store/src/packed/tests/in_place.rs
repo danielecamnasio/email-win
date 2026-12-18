@@ -91,7 +91,7 @@ fn a_data_file_that_cant_be_used_where_it_is_is_refused() {
     // Not one: another kind of file, junk, a folder, nothing there.
     let pst = t.join("Archive.pst");
     std::fs::write(&pst, b"!BDN").unwrap();
-    assert!(refused(&pst).contains("isn't a SamMail data file"));
+    assert!(refused(&pst).contains("isn't an E-mail data file"));
     let junk = t.join("junk.sammail");
     std::fs::write(&junk, b"not a database at all").unwrap();
     assert!(refused(&junk).contains("wasn't closed properly"), "{}", refused(&junk));
@@ -102,7 +102,7 @@ fn a_data_file_that_cant_be_used_where_it_is_is_refused() {
     // An account in another data folder that still has it; open there, refused before it's read.
     let file = old_file(&t, true);
     let held = refused(&file);
-    assert!(held.contains("another SamMail data folder") && held.contains(&t.join("old").display().to_string()), "{held}");
+    assert!(held.contains("another E-mail data folder") && held.contains(&t.join("old").display().to_string()), "{held}");
     let old = Store::open_packed(t.join("old"), t.join("Old Files")).unwrap();
     old.load_folders("o1").unwrap();
     assert!(refused(&file).contains("open in another program"), "{}", refused(&file));

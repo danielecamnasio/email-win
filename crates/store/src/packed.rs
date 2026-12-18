@@ -668,7 +668,7 @@ pub(crate) fn read_data_file(
     each: &mut dyn FnMut(Vec<(String, Vec<u8>)>) -> Result<()>,
 ) -> Result<usize> {
     let io_err = |source: io::Error| StoreError::Io { path: path.display().to_string(), source };
-    let in_use = || io_err(io::Error::other("it's in use: an account in SamMail has it open"));
+    let in_use = || io_err(io::Error::other("it's in use: an account in E-mail has it open"));
     // An account here (or in another copy) has it open: its commits would tear the copy. The
     // database's locks no longer keep its data from being read, so they're asked.
     if handles::in_use(path).unwrap_or(false) {
@@ -679,7 +679,7 @@ pub(crate) fn read_data_file(
         return Err(if held_elsewhere(&e) { in_use() } else { io_err(e) });
     }
     let read = (|| -> Result<usize> {
-        let not_ours = |e: &dyn std::fmt::Display| io_err(io::Error::new(io::ErrorKind::InvalidData, format!("not a SamMail data file ({e})")));
+        let not_ours = |e: &dyn std::fmt::Display| io_err(io::Error::new(io::ErrorKind::InvalidData, format!("not an E-mail data file ({e})")));
         let db = Database::builder().set_cache_size(CACHE).open(tmp).map_err(|e| not_ours(&e))?;
         let tx = db.begin_read().map_err(|e| not_ours(&e))?;
         let Some(table) = files_of(&tx).map_err(|e| not_ours(&e))? else { return Ok(0) };

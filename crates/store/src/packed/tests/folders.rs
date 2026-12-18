@@ -61,7 +61,7 @@ fn the_apps_folder_layout_is_its_alone() {
     drop(layout(&app));
     let first = Store::open_alone(&app).unwrap();
     for refused in [Store::open_alone(&app).unwrap_err(), Store::open(&app).unwrap_err(), Store::open_packed(&app, t.join("Files")).unwrap_err()] {
-        assert!(refused.to_string().contains("open in another copy of SamMail"), "{refused}");
+        assert!(refused.to_string().contains("open in another copy of E-mail"), "{refused}");
         assert!(refused.is_open_elsewhere(), "{refused}");
     }
     assert_eq!(first.read_body(&inbox(1)).unwrap(), b"Subject: one\r\n\r\nbody");
@@ -114,7 +114,7 @@ fn another_process_on_the_folder_layout_keeps_its_folders() {
     assert!(ready, "the child got as far as opening the folders");
     let before = tree(&app.join("a1"));
     let refused = Store::open_packed(&app, t.join("Files")).unwrap_err();
-    assert!(refused.to_string().contains("open in another copy of SamMail"), "{refused}");
+    assert!(refused.to_string().contains("open in another copy of E-mail"), "{refused}");
     assert_eq!(tree(&app.join("a1")), before, "the folder and its files untouched");
 
     child.kill().unwrap();

@@ -132,7 +132,7 @@ impl Store {
             return x.take_in_place(&safe_segment(account), source);
         }
         let _ = (account, source);
-        Err("SamMail keeps no data files here".into())
+        Err("E-mail keeps no data files here".into())
     }
 
     /// `account`'s data file is a new, empty one at `source` (Outlook's New Outlook Data File,
@@ -148,7 +148,7 @@ impl Store {
             return x.name_new_in_place(&safe_segment(account), source);
         }
         let _ = (account, source);
-        Err("SamMail keeps no data files here".into())
+        Err("E-mail keeps no data files here".into())
     }
 
     /// The data file named by [`Store::use_in_place`] opened as `account`'s: this data folder's,

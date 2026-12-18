@@ -95,7 +95,7 @@ pub(crate) fn folder_layout(_root: &Path, _alone: bool) -> Result<Option<Arc<Lea
 /// bringing them in): [`StoreError::is_open_elsewhere`].
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn in_another_copy(root: &Path) -> StoreError {
-    io_err(root)(crate::open_elsewhere("its mail is open in another copy of SamMail".into()))
+    io_err(root)(crate::open_elsewhere("its mail is open in another copy of E-mail".into()))
 }
 
 /// Said once a file: the file system can't lock it.
@@ -104,7 +104,7 @@ fn no_locks(path: &Path, e: &io::Error) {
     static SAID: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
     let mut said = SAID.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if said.get_or_insert_with(HashSet::new).insert(path.to_path_buf()) {
-        log::warn!("{}: can't be locked ({e}): another copy of SamMail isn't kept from writing at the same time", path.display());
+        log::warn!("{}: can't be locked ({e}): another copy of E-mail isn't kept from writing at the same time", path.display());
     }
 }
 

@@ -509,9 +509,9 @@ fn a_copy_taken_over_isnt_opened_by_the_folder_that_had_it() {
     let problems = s1.open_progress().problems();
     assert_eq!(problems.len(), 1, "{problems:?}");
     let two_path = two.to_string_lossy().into_owned();
-    assert!(problems[0].1.contains("another SamMail data folder") && problems[0].1.contains(&two_path), "{problems:?}");
+    assert!(problems[0].1.contains("another E-mail data folder") && problems[0].1.contains(&two_path), "{problems:?}");
     let used = s1.load_folders("a1").unwrap_err().to_string();
-    assert!(used.contains("another SamMail data folder") && used.contains(&two_path), "{used}");
+    assert!(used.contains("another E-mail data folder") && used.contains(&two_path), "{used}");
     assert!(std::fs::read(&copy).unwrap() == before, "nothing of the copy written");
     // Its account removed here: the record still names the second, which holds it.
     assert_eq!(s1.remove_account("a1").unwrap().as_deref(), Some(copy.as_path()));

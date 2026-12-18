@@ -484,7 +484,7 @@ fn folders_from_before_come_into_the_data_file() {
     let held = old.clone();
     drop(old);
     let refused = Store::open_packed(&app, t.join("Files")).unwrap_err();
-    assert!(refused.to_string().contains("open in another copy of SamMail"), "{refused}");
+    assert!(refused.to_string().contains("open in another copy of E-mail"), "{refused}");
     assert_eq!(folders::tree(&app.join("a1")), before, "the folder and its files untouched");
     assert!(!t.join("Files").join("zoe@studio.example.sammail").exists(), "no data file made");
     assert_eq!(held.read_body(&k).unwrap(), b"Subject: kept\r\n\r\nbody");

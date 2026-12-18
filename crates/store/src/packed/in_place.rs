@@ -23,14 +23,14 @@ impl Packs {
         // A path named from where SamMail runs (the CLI's) is in that folder.
         let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
         if !source.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION)) {
-            return Err("it isn't a SamMail data file".into());
+            return Err("it isn't an E-mail data file".into());
         }
         match fs::symlink_metadata(&source) {
             Ok(m) if m.is_file() => {}
             Ok(_) => return Err("it isn't a file".into()),
             Err(e) => return Err(format!("it can't be read ({e})")),
         }
-        let Some(whole) = source.to_str().map(str::to_string) else { return Err("its path has characters SamMail can't keep".into()) };
+        let Some(whole) = source.to_str().map(str::to_string) else { return Err("its path has characters E-mail can't keep".into()) };
         let here = |names: &BTreeMap<String, String>| names.values().any(|n| same_key(&self.dir.join(n)) == same_key(&source));
         if here(&lock(&self.names)) {
             return Err("it's open as an account here already".into());
@@ -40,12 +40,12 @@ impl Packs {
             let db = redb::ReadOnlyDatabase::open(&source).map_err(|_| "it's open in another program, or wasn't closed properly".to_string())?;
             let tx = db.begin_read().map_err(|e| e.to_string())?;
             if tx.open_table(FILES).is_err() {
-                return Err("it isn't a SamMail data file".into());
+                return Err("it isn't an E-mail data file".into());
             }
             let (owner, owner_path) = owner_of(&tx);
             let ours = self.folder_id().is_some_and(|id| id == owner);
             if !owner.is_empty() && !ours && still_has_own(&owner_path, &owner, &source) {
-                return Err(format!("it's an account in another SamMail data folder, {owner_path}"));
+                return Err(format!("it's an account in another E-mail data folder, {owner_path}"));
             }
         }
         if OpenOptions::new().write(true).open(&source).is_err() {
@@ -75,7 +75,7 @@ impl Packs {
     pub(crate) fn name_new_in_place(&self, account: &str, source: &Path) -> std::result::Result<PathBuf, String> {
         let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
         if !source.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION)) {
-            return Err(format!("a SamMail data file's name ends in .{EXTENSION}"));
+            return Err(format!("an E-mail data file's name ends in .{EXTENSION}"));
         }
         if fs::symlink_metadata(&source).is_ok() {
             return Err("there's a file there already: open it with Open data file instead".into());
@@ -83,7 +83,7 @@ impl Packs {
         if !source.parent().is_some_and(Path::is_dir) {
             return Err("the folder it would go in isn't there".into());
         }
-        let Some(whole) = source.to_str().map(str::to_string) else { return Err("its path has characters SamMail can't keep".into()) };
+        let Some(whole) = source.to_str().map(str::to_string) else { return Err("its path has characters E-mail can't keep".into()) };
         // Made and taken away again: the folder takes a file (it isn't read-only, nor on a drive
         // refusing writes), and nothing is left there should naming it fail.
         match OpenOptions::new().write(true).create_new(true).open(&source) {

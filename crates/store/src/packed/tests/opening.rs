@@ -248,7 +248,7 @@ fn a_data_file_that_cant_be_opened_is_told() {
     let problems = progress.problems();
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert_eq!(problems[0].0, "zoe@studio.example.sammail");
-    assert!(problems[0].1.contains("another copy of SamMail"), "{problems:?}");
+    assert!(problems[0].1.contains("another copy of E-mail"), "{problems:?}");
     // Asked for, it's an error of that kind (the CLI says to close SamMail by it).
     let e = s.load_folders("a1").unwrap_err();
     assert!(e.is_open_elsewhere(), "{e}");

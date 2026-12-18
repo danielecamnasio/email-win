@@ -426,12 +426,12 @@ impl Packs {
                 return Err(other(format!("{} is being opened again after a write that failed; try again", path.display())));
             }
             Err(redb::DatabaseError::DatabaseAlreadyOpen) => {
-                return Err(crate::open_elsewhere(format!("{} is open in another copy of SamMail", path.display())));
+                return Err(crate::open_elsewhere(format!("{} is open in another copy of E-mail", path.display())));
             }
             // Open in a SamMail built with another generation of redb's lock (an older or newer
             // one): it was set aside as damaged, and that copy's mail with it.
             Err(redb::DatabaseError::LockProtocolMismatch) => {
-                return Err(crate::open_elsewhere(format!("{} is open in another copy of SamMail, an older or newer one", path.display())));
+                return Err(crate::open_elsewhere(format!("{} is open in another copy of E-mail, an older or newer one", path.display())));
             }
             // The disk failing isn't damage (a file that isn't a data file is: InvalidData).
             Err(redb::DatabaseError::Storage(redb::StorageError::Io(e))) if e.kind() != io::ErrorKind::InvalidData => return Err(e),
@@ -533,7 +533,7 @@ impl Packs {
             self.progress.opened();
         }
         if self.progress.checked() > 0 {
-            log::info!("{} data file(s) checked as they opened (SamMail wasn't closed properly)", self.progress.checked());
+            log::info!("{} data file(s) checked as they opened (E-mail wasn't closed properly)", self.progress.checked());
         }
         Ok(())
     }
@@ -556,7 +556,7 @@ pub(super) fn damaged(e: &redb::DatabaseError) -> bool {
 
 /// Why a copy beside an Outlook file isn't opened: another data folder (at `folder`) took it over.
 fn taken_over(path: &Path, folder: &str) -> io::Error {
-    other(format!("{} is an account in another SamMail data folder now, {folder}: open it there, or remove its account here", path.display()))
+    other(format!("{} is an account in another E-mail data folder now, {folder}: open it there, or remove its account here", path.display()))
 }
 
 /// A data file's name as it's shown: the file's own (a copy beside an Outlook data file is named
