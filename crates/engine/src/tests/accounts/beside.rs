@@ -240,7 +240,7 @@ fn closed(s: &Session, pst: &str) {
 /// Whether `e` is the refusal of a copy the data folder at `folder` has.
 fn refused_for(e: &CmdError, folder: &Path) -> bool {
     let e = e.to_string();
-    e.contains("another SamMail data folder") && e.contains(&*folder.to_string_lossy())
+    e.contains("another E-mail data folder") && e.contains(&*folder.to_string_lossy())
 }
 
 /// Opened in one data folder, then closed: another data folder (the CLI's, a `--data` run) is
@@ -312,7 +312,7 @@ fn a_copy_taken_over_stays_taken_when_the_first_removes_its_account() {
     let mut s = on_folder(&dir, "app");
     assert!(s.account(&id).is_some(), "still listed in the first");
     let used = s.store.as_ref().unwrap().load_folders(&id).unwrap_err();
-    assert!(used.to_string().contains("another SamMail data folder"), "{used}");
+    assert!(used.to_string().contains("another E-mail data folder"), "{used}");
     assert!(std::fs::read(&copy).unwrap() == before, "nothing of the copy written by the first");
     s.run("account.remove", &json!({"account": id})).unwrap();
     assert!(s.account(&id).is_none());
