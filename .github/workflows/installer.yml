@@ -86,10 +86,13 @@ jobs:
               if ($cert.Subject -ne $cert.Issuer) { throw 'Expected the configured self-signed certificate' }
               Export-Certificate -Cert $cert -FilePath $cer | Out-Null
               # Trust this exact public certificate only on the disposable CI runner.
-              if (!(Test-Path "Cert:\CurrentUser\Root\$thumb")) {
-                  Import-Certificate -FilePath $cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
+              if (!(Test-Path "Cert:\LocalMachine\Root\$thumb")) {
+                  Write-Host 'Trusting the public certificate on the disposable hosted runner only'
+                  & certutil.exe -f -addstore Root $cer
+                  if ($LASTEXITCODE -ne 0) { throw 'Temporary signing trust failed' }
                   $rootAdded = $true
               }
+              if (!(Test-Path "Cert:\LocalMachine\Root\$thumb")) { throw 'Temporary public certificate missing' }
               function Sign-AndVerify([string]$Path) {
                   $resolved = (Resolve-Path -LiteralPath $Path).Path
                   $signature = Set-AuthenticodeSignature -FilePath $resolved -Certificate $cert -HashAlgorithm SHA256
@@ -112,7 +115,7 @@ jobs:
               (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash + '  E-mail-Setup-x64.exe' | Set-Content 'installer/inno/output/SHA256.txt'
           } finally {
               Remove-Item Env:SIGNING_CERTIFICATE, Env:SIGNING_PASSWORD -ErrorAction SilentlyContinue
-              if ($rootAdded -and $thumb) { Remove-Item "Cert:\CurrentUser\Root\$thumb" -ErrorAction SilentlyContinue }
+              if ($rootAdded -and $thumb) { Remove-Item "Cert:\LocalMachine\Root\$thumb" -ErrorAction SilentlyContinue }
               foreach ($item in $imported) {
                   if ($item.HasPrivateKey) {
                       Remove-Item "Cert:\CurrentUser\My\$($item.Thumbprint)" -DeleteKey -ErrorAction SilentlyContinue
@@ -169,3 +172,39 @@ jobs:
             installer/inno/output/commit.txt
             installer/inno/output/uninstall-smoke.log
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'e1635d5cecbe14c0366c3dce9583f0a87ef4703a'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require only packaging workflow changes since tested revision
+        run: |
+          test "$(git rev-parse HEAD^)" = 'e1635d5cecbe14c0366c3dce9583f0a87ef4703a'
+          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/installer.yml'
+      - uses: actions/download-artifact@v4
+        with:
+          name: E-mail-Inno-Setup-x64-test-${{ github.run_number }}
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: E-mail-verification-x64-${{ github.run_number }}
+          path: verification
+      - name: Publish verified Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < verification/commit.txt)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          cd release
+          tr -d '\r' < ../verification/SHA256.txt | sha256sum --check -
+          digest=$(sha256sum E-mail-Setup-x64.exe | cut -d ' ' -f1)
+          printf 'Client di posta elettronica per Windows 10 e 11 x64. Scarica E-mail-Setup-x64.exe per installare il programma.\n\nLa firma è autofirmata. Windows può indicare un editore sconosciuto.\n\nSHA-256 del programma di installazione\n\n`%s`\n' "$digest" > notes.md
+          gh release create v1.0.0 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.0.0' --notes-file notes.md
