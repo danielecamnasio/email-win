@@ -1,0 +1,15 @@
+name: Settings and archive compatibility
+on:
+  push:
+    branches: [audit/local-email-profile]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo +stable test -p sammail-ui-egui --lib -- display_name_tests:: tests::activity:: tests::accounts::options_look:: tests::updates::release_banner
+      - run: cargo +stable test -p sammail-net --lib -- worker::data_files::imports::tests::beside worker::data_files::imports::tests::read_back
