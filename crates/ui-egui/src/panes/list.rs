@@ -552,8 +552,39 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
                 ui.vertical_centered(|ui| footer(s, &t, ui, acts));
             });
         }
+        // A group may continue below the viewport. Clip the visible card, including
+        // selection and hover paint, without moving the rows or changing scroll range.
+        if total > viewport.bottom() && s.prefs.groups && !s.prefs.single_line {
+            round_list_bottom(ui.painter(), bounds, t.surface);
+        }
     });
     st.list_rows = Some(cached);
+}
+
+/// Cover only the two slivers outside the bottom quarter circles with the pane colour.
+fn round_list_bottom(painter: &egui::Painter, bounds: Rect, surface: Color32) {
+    let card = bounds.shrink2(vec2(5.0, 0.0));
+    let radius = 16.0_f32.min(card.width() * 0.5).min(card.height());
+    if radius <= 0.0 {
+        return;
+    }
+    let mut mesh = egui::Mesh::default();
+    for (edge, side, sign) in [(bounds.left(), card.left(), 1.0), (bounds.right(), card.right(), -1.0)] {
+        let start = mesh.vertices.len() as u32;
+        for i in 0..=16_u32 {
+            let angle = std::f32::consts::FRAC_PI_2 * i as f32 / 16.0;
+            let y = card.bottom() - radius * (1.0 - angle.sin());
+            let x = side + sign * radius * (1.0 - angle.cos());
+            mesh.colored_vertex(pos2(edge, y), surface);
+            mesh.colored_vertex(pos2(x, y), surface);
+            if i > 0 {
+                let j = start + 2 * i;
+                mesh.add_triangle(j - 2, j - 1, j);
+                mesh.add_triangle(j, j - 1, j + 1);
+            }
+        }
+    }
+    painter.add(egui::Shape::mesh(mesh));
 }
 
 /// The list's footer's height.
