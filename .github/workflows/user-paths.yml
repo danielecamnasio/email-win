@@ -1,4 +1,4 @@
-name: Audit file extensions and profile paths
+name: Audit remaining display strings
 on:
   push:
     branches: [audit/windows-user-paths]
@@ -12,4 +12,4 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          git grep -nEi '([.]sammail|\bsammail-backup|\bEXTENSION\b|SamMail Files|SamMailData|sammail\.log|samMail\\\\)' -- 'apps/sammail/*.rs' 'crates/*.rs' | grep -vE ':[0-9]+:[ ]*//|\.github\.|\.sammail\.(com|example)|\.extension\(' | cut -c1-200 || true
+          git grep -nE 'SamMail|sammail(-|[.])' -- 'apps/sammail/src/*.rs' 'crates/*/src/*.rs' | grep -vE ':[0-9]+:[ ]*(//|#|use )|tl!\(|tf!\(|test|github|example|sample|\.rs:[0-9]+:[ ]*".*",$|website' | cut -c1-220 || true
