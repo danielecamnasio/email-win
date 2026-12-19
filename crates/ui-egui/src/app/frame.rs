@@ -598,7 +598,8 @@ impl MailApp {
             // No line of its own round it: the panels' lines between the panes are one each (with
             // it, each was two, 2 points beside 1).
             let mail_surface = || egui::Frame::new().fill(t.surface).corner_radius(crate::sizes::SURFACE_RADIUS).outer_margin(Margin { left: 4, right: 4, top: 4, bottom: 0 });
-            let list_frame = mail_surface();
+            // The scroll area clips to a rectangle. Keep its bottom above the curved corners.
+            let list_frame = mail_surface().inner_margin(Margin { bottom: crate::sizes::SURFACE_RADIUS as i8, ..Default::default() });
             // Calendar, People, Tasks and Notes: their pane fills the rest.
             let other: Option<fn(&Session, &mut UiState, &mut Ui, &mut Vec<Action>)> = match module {
                 Module::Calendar => Some(calendar::show),

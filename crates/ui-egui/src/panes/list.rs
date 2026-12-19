@@ -428,6 +428,8 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
     // After the last message: more on the server, or searching it (issue #4).
     let has_footer = s.more_on_server().is_some() || s.search.is_some();
     // A page (Page Up, Page Down): the rows shown at once, less one kept in view.
+    let bounds = ui.available_rect_before_wrap();
+    ui.set_clip_rect(ui.clip_rect().intersect(bounds));
     st.list_page = ((ui.available_height() / mh.max(1.0)).floor() as u64).saturating_sub(1).max(1);
     egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("list").show_viewport(ui, |ui, viewport| {
         ui.set_height(total + if has_footer { FOOTER_H } else { 0.0 });
