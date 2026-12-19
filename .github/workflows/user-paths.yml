@@ -1,0 +1,16 @@
+name: Audit visible E-mail paths
+on:
+  push:
+    branches: [audit/windows-user-paths]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -nEi '["]([^"]*\.)?sammail([. "\\/]|$)|[.]sammail[^a-zA-Z_]|SamMail Files|SamMailData' -- 'apps/sammail/src/*.rs' 'crates/*/src/*.rs' ':!*test*' | grep -vE ':[0-9]+:[ ]*(//|#|use )|tl!\(|tf!\(' | cut -c1-220 || true
+          git grep -nE 'account_markers|account_marker_choices|account_color\(' -- 'crates/ui-egui/src/*.rs' || true
