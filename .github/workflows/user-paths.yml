@@ -1,4 +1,4 @@
-name: Audit visible E-mail paths
+name: Audit file extensions and profile paths
 on:
   push:
     branches: [audit/windows-user-paths]
@@ -12,5 +12,4 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          git grep -nEi '["]([^"]*\.)?sammail([. "\\/]|$)|[.]sammail[^a-zA-Z_]|SamMail Files|SamMailData' -- 'apps/sammail/src/*.rs' 'crates/*/src/*.rs' ':!*test*' | grep -vE ':[0-9]+:[ ]*(//|#|use )|tl!\(|tf!\(' | cut -c1-220 || true
-          git grep -nE 'account_markers|account_marker_choices|account_color\(' -- 'crates/ui-egui/src/*.rs' || true
+          git grep -nEi '([.]sammail|\bsammail-backup|\bEXTENSION\b|SamMail Files|SamMailData|sammail\.log|samMail\\\\)' -- 'apps/sammail/*.rs' 'crates/*.rs' | grep -vE ':[0-9]+:[ ]*//|\.github\.|\.sammail\.(com|example)|\.extension\(' | cut -c1-200 || true
