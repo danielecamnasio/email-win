@@ -6,12 +6,13 @@ use egui::accesskit::Role;
 
 use super::*;
 
-const TALL: egui::Vec2 = egui::vec2(1280.0, 3000.0);
+const TALL: egui::Vec2 = egui::vec2(1280.0, 5000.0);
 
 fn options(name: &str, section: crate::backstage::Section) -> (MailApp, egui::Context) {
     let (mut a, _) = app(name);
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("settings-content-height"), TALL.y - 96.0));
     frame(&ctx, &mut a, vec![]);
     a.act(crate::Action::Backstage(crate::backstage::Page::Options));
     options_part(&mut a, section);
@@ -70,7 +71,9 @@ fn work_days_are_toggles() {
         named(&ctx, &mut a, TALL).into_iter().filter(|n| n.role == Role::CheckBox && n.label.as_deref() == Some("Monday")).collect();
     assert_eq!(days.len(), 1, "Monday a toggle");
     assert!(days[0].selected, "worked");
+    windows::layout::SIZE.with(|s| s.set(TALL));
     click_named(&ctx, &mut a, "Saturday");
+    windows::layout::SIZE.with(|s| s.set(egui::vec2(1280.0, 800.0)));
     assert!(a.session.work_time().works_on(5), "Saturday on");
 }
 
@@ -80,6 +83,7 @@ fn info_puts_the_everyday_first() {
     let (mut a, _) = app("info-order");
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("settings-content-height"), TALL.y - 96.0));
     frame(&ctx, &mut a, vec![]);
     a.act(crate::Action::Backstage(crate::backstage::Page::Info));
     for _ in 0..3 {
@@ -168,4 +172,23 @@ fn a_switch_is_mirrored_right_to_left() {
         }
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
+}
+
+/// At normal window size the popup is bounded and labels use the new app identity.
+#[test]
+fn settings_popup_uses_the_app_name_and_has_no_colour_picker() {
+    let (mut a, _) = app("settings-popup-branding");
+    let ctx = egui::Context::default();
+    let size = egui::vec2(1280.0, 800.0);
+    frame(&ctx, &mut a, vec![]);
+    for page in [crate::backstage::Page::Info, crate::backstage::Page::About] {
+        a.act(crate::Action::Backstage(page));
+        for _ in 0..3 {
+            let _ = drawn_text(&ctx, &mut a, size);
+        }
+        let texts = drawn_strings(&ctx, &mut a, size);
+        assert!(has(&texts, "Settings"));
+        assert!(!has(&texts, "Account color"));
+        assert!(!texts.iter().any(|text| text.contains("SamMail")));
+    }
 }
