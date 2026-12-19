@@ -214,9 +214,11 @@ impl LangInfo {
                     .replace("SamMail", "E-mail")
                     .replace("Samsung", "E-mail")
                     .replace("a E-mail data file", "an E-mail data file")
-                    .replace("E-mailData", "SamMailData")
-                    .replace("E-mail Files", "SamMail Files")
-                    .replace("E-mail\\\\", "SamMail\\\\")
+                    .replace(".sammail-backup", ".email-backup")
+                    .replace(".sammail", ".emaildb")
+                    .replace("E-mail Files", "Dati")
+                    .replace("E-mailData", "E-mail")
+                    .replace("SAMMAIL_DATA", "EMAIL_DATA")
             };
             for (key, translation) in entries {
                 let translation = display_brand(&translation);
@@ -231,7 +233,7 @@ impl LangInfo {
             if self.code == "en" {
                 let (entries, _) = parse(include_str!("i18n/it.tsv"));
                 for (key, _) in entries {
-                    if key.contains("SamMail") || key.contains("Samsung") {
+                    if key.contains("SamMail") || key.contains("Samsung") || key.contains(".sammail") || key.contains("SAMMAIL_DATA") {
                         if let Some((ctx, source)) = key.split_once(CTX) {
                             catalog.contexted.entry(ctx.to_string()).or_default().insert(source.to_string(), display_brand(source));
                         } else {
@@ -676,6 +678,9 @@ mod display_name_tests {
                 assert!(label.contains("E-mail") && !label.contains("SamMail"), "{label}");
             }
         }
+        let it = lang_from_tag("it").unwrap();
+        assert_eq!(tr(it, "Settings"), "Impostazioni");
+        assert_eq!(tr(it, "About"), "Informazioni");
         assert_eq!(fmt("{sender}", &[("sender", "SamMail")]), "SamMail");
     }
 }

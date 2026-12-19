@@ -55,7 +55,7 @@ fn a_chosen_data_file_is_the_accounts_where_it_is() {
     assert_eq!(s.outbox("p7").len(), 1, "its unsent mail is this account's to send");
     // Nothing was copied: the data files' folder has no file of it.
     let files = t.join("SamMail Files");
-    assert!(std::fs::read_dir(&files).unwrap().flatten().all(|e| e.path().extension().is_none_or(|x| x != "sammail")), "nothing copied in");
+    assert!(std::fs::read_dir(&files).unwrap().flatten().all(|e| e.path().extension().is_none_or(|x| x != "emaildb")), "nothing copied in");
     assert!(std::fs::metadata(&file).unwrap().len() >= size);
 
     // Deleted as an account's data file is (an import thrown away, an account started again):
@@ -92,13 +92,13 @@ fn a_data_file_that_cant_be_used_where_it_is_is_refused() {
     let pst = t.join("Archive.pst");
     std::fs::write(&pst, b"!BDN").unwrap();
     assert!(refused(&pst).contains("isn't an E-mail data file"));
-    let junk = t.join("junk.sammail");
+    let junk = t.join("junk.emaildb");
     std::fs::write(&junk, b"not a database at all").unwrap();
     assert!(refused(&junk).contains("wasn't closed properly"), "{}", refused(&junk));
-    let dir = t.join("dir.sammail");
+    let dir = t.join("dir.emaildb");
     std::fs::create_dir_all(&dir).unwrap();
     assert!(refused(&dir).contains("isn't a file"));
-    assert!(refused(&t.join("gone.sammail")).contains("can't be read"));
+    assert!(refused(&t.join("gone.emaildb")).contains("can't be read"));
     // An account in another data folder that still has it; open there, refused before it's read.
     let file = old_file(&t, true);
     let held = refused(&file);
@@ -119,8 +119,8 @@ fn a_data_file_that_cant_be_used_where_it_is_is_refused() {
     // Nothing was named for the account.
     assert_eq!(s.data_file("p1"), None);
     // Free, and in the data files' folder: named as theirs are, so it moves with them.
-    let inside = t.join("SamMail Files").join("zoe@studio.example (old).sammail");
+    let inside = t.join("SamMail Files").join("zoe@studio.example (old).emaildb");
     std::fs::copy(&file, &inside).unwrap();
     assert_eq!(s.use_in_place("p1", &inside).unwrap(), inside);
-    assert_eq!(listed(&t.join("app"))["p1"], "zoe@studio.example (old).sammail");
+    assert_eq!(listed(&t.join("app"))["p1"], "zoe@studio.example (old).emaildb");
 }

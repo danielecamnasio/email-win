@@ -282,6 +282,7 @@ const NAME_AFTER: f32 = 14.0;
 fn rail_width(ui: &Ui, t: &Tokens) -> f32 {
     let longest = RAIL_LABELS
         .iter()
+        .chain(["Customize toolbar…"].iter())
         .copied()
         .chain(options::Section::ALL.iter().map(|s| s.label()))
         .map(|l| ui.painter().layout_no_wrap(tl!(l).to_string(), theme::semibold(crate::sizes::BODY), t.text).size().x)
@@ -689,11 +690,20 @@ fn about(
     ui: &mut Ui,
     acts: &mut Vec<Action>,
 ) {
-    heading(ui, t, "About SamMail");
+    heading(ui, t, "About");
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(56.0, 56.0), Sense::hover());
-        ui.painter().rect_filled(r, 12.0, t.accent);
-        icons::paint(ui.painter(), icons::centered(r, 34.0), Icon::Unread, egui::Color32::WHITE);
+        let id = egui::Id::new("email-brand-icon");
+        let texture = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id)).or_else(|| {
+            let rgba = image::load_from_memory(include_bytes!("../../../../assets/app-icon/email.png")).ok()?.into_rgba8();
+            let pixels = egui::ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw());
+            let texture = ui.ctx().load_texture("email-brand-icon", pixels, egui::TextureOptions::LINEAR);
+            ui.ctx().data_mut(|d| d.insert_temp(id, texture.clone()));
+            Some(texture)
+        });
+        if let Some(texture) = texture {
+            ui.painter().image(texture.id(), r, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
+        }
         ui.add_space(10.0);
         crate::bidi::vertical(ui, |ui| {
             ui.label(

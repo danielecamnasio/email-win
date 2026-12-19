@@ -31,7 +31,7 @@ impl Launch {
     /// The launch for `args` (the options, and the files to send after `--attach`; `opened`: what
     /// follows `--open`, `args.rs`).
     pub(crate) fn resolve(args: Vec<String>, opened: Option<Vec<String>>) -> Launch {
-        let env_data = std::env::var_os("SAMMAIL_DATA").is_some_and(|d| !d.is_empty());
+        let env_data = ["EMAIL_DATA", "SAMMAIL_DATA"].iter().any(|k| std::env::var_os(k).is_some_and(|d| !d.is_empty()));
         Launch::resolve_with(args, opened, env_data, portable::current)
     }
 
@@ -42,9 +42,7 @@ impl Launch {
         let open = opened.unwrap_or_else(|| args::handed(&args));
         let handed = args::Handed::new(open, attach);
         let sample = args.iter().any(|a| a == "--sample");
-        // Each account is a data file in Documents\SamMail Files (as Outlook keeps .pst files
-        // in Outlook Files); the account list and the app's state stay in the app folder. The
-        // data files' folder can be moved (File › Options) when it's the usual one.
+        // Managed archives live under the local app profile by default.
         let chosen = sample || args.iter().any(|a| a == "--data") || env_data;
         let portable = if chosen { portable::Portable::default() } else { portable().clone() };
         let base = (!chosen && portable.dir.is_none()).then(location::base_root).flatten();
@@ -82,7 +80,10 @@ impl Launch {
     /// Asked after a move waiting for this start was carried out.
     pub(crate) fn files(&self) -> Option<PathBuf> {
         (!self.sample)
-            .then(|| self.root.as_ref().map(|r| self.base.as_deref().map_or_else(|| r.join(location::FILES_FOLDER), location::files_dir)))
+            .then(|| self.root.as_ref().map(|r| self.base.as_deref().map_or_else(|| {
+                let legacy = r.join("SamMail Files");
+                if legacy.is_dir() && !r.join(location::FILES_FOLDER).exists() { legacy } else { r.join(location::FILES_FOLDER) }
+            }, location::files_dir)))
             .flatten()
     }
 

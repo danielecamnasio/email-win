@@ -353,6 +353,29 @@ fn main() -> eframe::Result {
         Some(single_instance::Claim::Primary(server)) => Some(server),
         _ => None,
     };
+    #[cfg(windows)]
+    if let Some(base) = &launch.base {
+        let migrate = || -> std::io::Result<()> {
+            let old = std::env::var_os("APPDATA").map(std::path::PathBuf::from)
+                .filter(|p| p.is_absolute()).ok_or_else(|| std::io::Error::other("APPDATA non disponibile"))?.join("SamMail");
+            let _previous = if old.try_exists()? && !base.try_exists()? {
+                match single_instance::claim(&old, &launch.handed) {
+                    single_instance::Claim::Primary(server) => Some(server),
+                    _ => return Err(std::io::Error::other("Chiudi la precedente versione di E-mail e riprova.")),
+                }
+            } else { None };
+            location::prepare_profile(&old, base)
+        };
+        if let Err(e) = migrate() {
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title("E-mail")
+                .set_description(format!("Trasferimento locale non completato. Verifica lo spazio libero e la disponibilità degli archivi, quindi riapri E-mail.\n\n{e}"))
+                .set_buttons(rfd::MessageButtons::Ok)
+                .show();
+            return Ok(());
+        }
+    }
     // A move of the data files' folder asked for (File › Options) is carried out now, before
     // anything opens them.
     let mut moved = match launch.base.as_deref().map(location::apply_pending_move) {
@@ -449,7 +472,7 @@ fn main() -> eframe::Result {
     std::process::exit(1)
 }
 
-/// Diagnostics to `sammail.log` in the data folder, panics logged; then what this start should
+/// Diagnostics to `E-mail.log` in the data folder, panics logged; then what this start should
 /// note there.
 fn start_logging(launch: &Launch) {
     let echo = cfg!(debug_assertions) || launch.has("--log");
@@ -476,7 +499,7 @@ fn start_logging(launch: &Launch) {
 /// which a launch from another program can leave it as (PdfCraft and GridCraft found).
 fn say(what: &str) {
     log::warn!("{what}");
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("sammail: {what}\n"));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("E-mail: {what}\n"));
 }
 
 /// Tell standard output, as `println!` would without its panic on a closed pipe. On Windows the
@@ -491,7 +514,7 @@ fn say_out(what: &str) {
 
 /// What the message box says when the window can't open.
 fn cant_open(why: &str, build: Option<u32>) -> String {
-    let log = if cfg!(windows) { "%APPDATA%\\SamMail\\sammail.log" } else { "sammail.log, in SamMail's data folder" };
+    let log = if cfg!(windows) { r"%LOCALAPPDATA%\E-mail\E-mail.log" } else { "E-mail.log, in the E-mail data folder" };
     let help = graphics::advice(why, cfg!(windows), build);
     format!("E-mail's window couldn't open:\n{why}\n\n{help}\n\nThe details are in {log}.")
 }
@@ -772,7 +795,7 @@ mod tests {
     fn a_window_that_cant_open_says_why() {
         let m = cant_open("no graphics adapter", None);
         assert!(m.starts_with("E-mail's window couldn't open:\nno graphics adapter\n"), "{m}");
-        assert!(m.contains("sammail.log") && !m.contains("  "), "{m}");
+        assert!(m.contains("E-mail.log") && !m.contains("  "), "{m}");
     }
 
     /// Issue #256: Windows Server 2016 over Remote Desktop, where DirectX 12 offers nothing at all.

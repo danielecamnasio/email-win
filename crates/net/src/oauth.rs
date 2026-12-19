@@ -99,7 +99,7 @@ fn microsoft(org: Option<&OrganisationApp>) -> Option<Provider> {
     })
 }
 
-/// A provider by id, when SamMail has a registration for it.
+/// A provider by id, when E-mail has a registration for it.
 pub fn provider(id: &str) -> Option<Provider> {
     provider_of(id, "")
 }
@@ -459,10 +459,10 @@ fn authorize_with(
             continue;
         }
         let (status, page) = match (get("code"), get("error")) {
-            (Some(_), _) => ("200 OK", "You're signed in to SamMail. You can close this window."),
-            _ => ("400 Bad Request", "SamMail wasn't allowed to sign in. You can close this window and try again."),
+            (Some(_), _) => ("200 OK", "You're signed in to E-mail. You can close this window."),
+            _ => ("400 Bad Request", "E-mail wasn't allowed to sign in. You can close this window and try again."),
         };
-        let body = format!("<!doctype html><meta charset=utf-8><title>SamMail</title><p style=\"font:16px sans-serif;margin:3em\">{page}</p>");
+        let body = format!("<!doctype html><meta charset=utf-8><title>E-mail</title><p style=\"font:16px sans-serif;margin:3em\">{page}</p>");
         let _ = (&sock).write_all(
             format!(
                 "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",

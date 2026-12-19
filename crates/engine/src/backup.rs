@@ -245,7 +245,7 @@ impl crate::Session {
         let backup = Backup { files: store.snapshot(|path| keeps(path, mail)), state, made: now };
         let file = write(&backup, password, random).map_err(|e| crate::CmdError::Failed(e.to_string()))?;
         let day = now.saturating_add(i64::from(self.clock.offset)).div_euclid(86_400);
-        Ok((format!("E-mail backup {}.sammail-backup", sammail_model::dates::day_string(day)), file))
+        Ok((format!("E-mail backup {}.email-backup", sammail_model::dates::day_string(day)), file))
     }
 }
 
@@ -367,7 +367,7 @@ mod tests {
         let mut s = crate::Session::open(Some(store.clone()), sammail_model::dates::Clock::new(1_794_500_000, 0));
         assert!(s.backs_up());
         let (name, small) = s.make_backup(None, false, serde_json::json!({"dark": true}), None).unwrap();
-        assert_eq!(name, "E-mail backup 2026-11-12.sammail-backup");
+        assert_eq!(name, "E-mail backup 2026-11-12.email-backup");
         let (_, whole) = s.make_backup(None, true, serde_json::json!({"dark": true}), Some([5; 28])).unwrap();
         let (small, whole) = (read(&small, None).unwrap(), read(&whole, None).unwrap());
         assert!(small.files.iter().any(|(p, _)| p == "accounts.json") && !small.files.iter().any(|(p, _)| p.ends_with(".eml")));

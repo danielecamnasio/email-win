@@ -14,7 +14,7 @@ impl Pool {
     /// for the account; `smtp_password` the outgoing server's own likewise.
     pub(super) fn check_account(&self, check: u64, account: AccountConfig, password: Option<Secret>, smtp_password: Option<Secret>) {
         if self.offline {
-            let why = "SamMail is working offline: turn Work offline off to check the settings";
+            let why = "E-mail is working offline: turn Work offline off to check the settings";
             let failed = || Checked::Failed { error: why.into(), at: CheckedAt::Other, certificate: None };
             return self.sink.emit(Event::AccountChecked { check, incoming: failed(), outgoing: failed() });
         }

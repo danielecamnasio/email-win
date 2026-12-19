@@ -24,9 +24,9 @@ pub(super) fn old_store(t: &std::path::Path, kept: &Kept) -> Store {
     let (app, files) = (t.join("app"), t.join("Files"));
     std::fs::create_dir_all(&app).unwrap();
     std::fs::create_dir_all(&files).unwrap();
-    std::fs::write(app.join("datafiles.json"), br#"{"a1": "old.sammail"}"#).unwrap();
+    std::fs::write(app.join("datafiles.json"), br#"{"a1": "old.emaildb"}"#).unwrap();
     {
-        let db = redb::Database::create(files.join("old.sammail")).unwrap();
+        let db = redb::Database::create(files.join("old.emaildb")).unwrap();
         let tx = db.begin_write().unwrap();
         {
             let mut tables =
@@ -287,7 +287,7 @@ fn a_recompress_never_brings_back_the_data_file_of_an_account_removed() {
         Removing { inner: Account { packs: p, account: "a1", reopened: p.reopened("a1"), kept: &kept_while }, store: &s, commits: AtomicU32::new(0) };
     let r = super::super::compact::recompress(&target, &AtomicBool::new(false), &mut |_| {});
     assert_eq!(r.map_err(|e| e.kind()).err(), Some(std::io::ErrorKind::NotFound), "stopped");
-    assert_eq!(data_files(&t), ["old.sammail"], "no file made");
+    assert_eq!(data_files(&t), ["old.emaildb"], "no file made");
     assert_eq!(p.file("a1"), None, "none named");
     drop(s);
 
@@ -304,7 +304,7 @@ fn a_recompress_never_brings_back_the_data_file_of_an_account_removed() {
         })
         .unwrap();
     assert_eq!(r, None);
-    assert_eq!(data_files(&t2), ["old.sammail"]);
+    assert_eq!(data_files(&t2), ["old.emaildb"]);
     assert_eq!(packs(&s).file("a1"), None);
     drop(s);
 }

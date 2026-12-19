@@ -52,7 +52,7 @@ pub use owner::fuzz_data_folder;
 use shrink::Journal;
 
 /// A data file's extension.
-pub const EXTENSION: &str = "sammail";
+pub const EXTENSION: &str = "emaildb";
 /// Which data file is whose (in the root).
 const NAMES: &str = "datafiles.json";
 

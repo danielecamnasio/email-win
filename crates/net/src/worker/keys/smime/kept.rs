@@ -122,7 +122,7 @@ fn keep_older(creds: &dyn Credentials, account: &AccountConfig, me: &Me, leaving
     // more than it may for a moment.
     list.retain(|f| *f != fp && Some(f.as_str()) != leaving);
     if list.len() >= OLDER_MAX {
-        return Err(format!("SamMail keeps at most {OLDER_MAX} older certificates: remove one first (File › Info › Security)"));
+        return Err(format!("E-mail keeps at most {OLDER_MAX} older certificates: remove one first (File › Info › Security)"));
     }
     write(creds, account, &older_entry(&fp), me)?;
     list.insert(0, fp);

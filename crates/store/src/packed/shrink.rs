@@ -128,7 +128,7 @@ pub(super) fn copy_path(path: &Path) -> PathBuf {
 /// Whether `name` is a copy left by a compaction that didn't end (a crash).
 pub(super) fn is_copy(name: &str) -> bool {
     let data_file = name.strip_suffix(COPY_EXTENSION).and_then(|n| n.strip_suffix('.'));
-    data_file.and_then(|n| n.strip_suffix(EXTENSION)).and_then(|n| n.strip_suffix('.')).is_some_and(|stem| !stem.is_empty())
+    data_file.and_then(|n| n.strip_suffix(EXTENSION).or_else(|| n.strip_suffix("sammail"))).and_then(|n| n.strip_suffix('.')).is_some_and(|stem| !stem.is_empty())
 }
 
 /// A file's bytes as kept (`v`, its value in `FILES`: whole, or the note of one in pieces read

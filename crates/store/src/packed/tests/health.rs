@@ -202,10 +202,10 @@ fn an_old_data_file_without_meta() {
     let (app, files) = (t.join("app"), t.join("Files"));
     std::fs::create_dir_all(&app).unwrap();
     std::fs::create_dir_all(&files).unwrap();
-    std::fs::write(app.join("datafiles.json"), br#"{"a1": "old.sammail"}"#).unwrap();
+    std::fs::write(app.join("datafiles.json"), br#"{"a1": "old.emaildb"}"#).unwrap();
     let (mut base64_bytes, mut picture_bytes, mut index_bytes) = (0u64, 0u64, 0u64);
     {
-        let db = redb::Database::create(files.join("old.sammail")).unwrap();
+        let db = redb::Database::create(files.join("old.emaildb")).unwrap();
         let tx = db.begin_write().unwrap();
         {
             let mut tables = super::super::Tables {
@@ -344,7 +344,7 @@ fn a_compaction_sets_the_baseline() {
         s.remove_body(&inbox(uid));
     }
     drop(s);
-    let file = t.join("Files").join("zoe@studio.example.sammail");
+    let file = t.join("Files").join("zoe@studio.example.emaildb");
     {
         let mut db = redb::Database::create(&file).unwrap();
         db.compact(super::super::shrink::COMPACTION).unwrap();

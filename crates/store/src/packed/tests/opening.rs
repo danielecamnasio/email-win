@@ -78,10 +78,10 @@ fn data_files_open_later_and_a_check_is_told() {
 #[test]
 fn a_check_names_its_file() {
     let p = crate::OpenProgress::default();
-    p.opening("ana@studio.example.sammail");
-    p.checking("zoe@studio.example.sammail", 0.25);
-    assert_eq!((p.stage(), p.file(), p.permille(), p.checked()), (OpenStage::Checking, "zoe@studio.example.sammail".to_string(), 250, 1));
-    p.checking("zoe@studio.example.sammail", 0.5);
+    p.opening("ana@studio.example.emaildb");
+    p.checking("zoe@studio.example.emaildb", 0.25);
+    assert_eq!((p.stage(), p.file(), p.permille(), p.checked()), (OpenStage::Checking, "zoe@studio.example.emaildb".to_string(), 250, 1));
+    p.checking("zoe@studio.example.emaildb", 0.5);
     assert_eq!((p.permille(), p.checked()), (500, 1));
     p.opened();
     assert_eq!(p.stage(), OpenStage::Opening);
@@ -98,28 +98,28 @@ fn a_check_says_how_far_its_pass_has_read() {
         assert!(got.abs_diff(want) <= 1, "{got}, not {want}");
     };
     let p = crate::OpenProgress::default();
-    p.opening("zoe@studio.example.sammail");
+    p.opening("zoe@studio.example.emaildb");
     p.read(5000);
     p.sized(1000);
-    p.checking("zoe@studio.example.sammail", 0.0);
+    p.checking("zoe@studio.example.emaildb", 0.0);
     near(&p, 0);
     p.read(500);
     near(&p, 297);
     p.read(5000);
     near(&p, 594);
-    p.checking("zoe@studio.example.sammail", 0.6);
+    p.checking("zoe@studio.example.emaildb", 0.6);
     near(&p, 600);
     p.read(250);
     near(&p, 674);
     // Rolled back to the last commit, the database says less; the card doesn't.
-    p.checking("zoe@studio.example.sammail", 0.3);
+    p.checking("zoe@studio.example.emaildb", 0.3);
     near(&p, 674);
     // The next file starts again, whether opening it was said (the app's way) or not (the
     // command line's, which opens a file when it's first asked for).
     p.checked_one();
-    p.checking("ana@studio.example.sammail", 0.0);
+    p.checking("ana@studio.example.emaildb", 0.0);
     near(&p, 0);
-    p.opening("lee@studio.example.sammail");
+    p.opening("lee@studio.example.emaildb");
     near(&p, 0);
 }
 
@@ -130,16 +130,16 @@ fn a_check_says_how_far_its_pass_has_read() {
 #[test]
 fn a_frame_between_checks_carries_nothing_over() {
     let p = crate::OpenProgress::default();
-    p.checking("ana@studio.example.sammail", 0.9);
+    p.checking("ana@studio.example.emaildb", 0.9);
     assert_eq!(p.permille(), 900);
     p.checked_one();
     assert_eq!(p.permille(), 0, "drawn as the check ended");
-    p.checking("zoe@studio.example.sammail", 0.0);
+    p.checking("zoe@studio.example.emaildb", 0.0);
     assert_eq!(p.permille(), 0);
-    p.checking("zoe@studio.example.sammail", 0.9);
-    p.opening("lee@studio.example.sammail");
+    p.checking("zoe@studio.example.emaildb", 0.9);
+    p.opening("lee@studio.example.emaildb");
     assert_eq!(p.permille(), 0, "drawn as the next file began to open");
-    p.checking("lee@studio.example.sammail", 0.0);
+    p.checking("lee@studio.example.emaildb", 0.0);
     assert_eq!(p.permille(), 0);
 }
 
@@ -149,10 +149,10 @@ fn a_frame_between_checks_carries_nothing_over() {
 #[test]
 fn every_check_is_told() {
     let p = crate::OpenProgress::default();
-    p.checking("ana@studio.example.sammail", 0.5);
+    p.checking("ana@studio.example.emaildb", 0.5);
     p.checked_one();
-    p.checking("zoe@studio.example.sammail", 0.1);
-    assert_eq!((p.stage(), p.file(), p.checked()), (OpenStage::Checking, "zoe@studio.example.sammail".to_string(), 2));
+    p.checking("zoe@studio.example.emaildb", 0.1);
+    assert_eq!((p.stage(), p.file(), p.checked()), (OpenStage::Checking, "zoe@studio.example.emaildb".to_string(), 2));
 }
 
 /// A data file checked as it opens is sealed then: the process ending without closing it (a window
@@ -206,7 +206,7 @@ fn a_check_holds_up_only_its_own_account() {
         std::thread::spawn(move || s.open_data_files())
     };
     assert!(until(|| progress.stage() == OpenStage::Checking), "zoe's file wasn't checked");
-    assert_eq!(progress.file(), "zoe@studio.example.sammail");
+    assert_eq!(progress.file(), "zoe@studio.example.emaildb");
 
     let (tx, rx) = mpsc::channel();
     let other = s.clone();
@@ -247,7 +247,7 @@ fn a_data_file_that_cant_be_opened_is_told() {
     assert_eq!((progress.stage(), progress.files()), (OpenStage::Done, (2, 2)));
     let problems = progress.problems();
     assert_eq!(problems.len(), 1, "{problems:?}");
-    assert_eq!(problems[0].0, "zoe@studio.example.sammail");
+    assert_eq!(problems[0].0, "zoe@studio.example.emaildb");
     assert!(problems[0].1.contains("another copy of E-mail"), "{problems:?}");
     // Asked for, it's an error of that kind (the CLI says to close SamMail by it).
     let e = s.load_folders("a1").unwrap_err();
@@ -298,7 +298,7 @@ fn reads_through_handles_of_their_own_see_every_write() {
     let value = |i: u64| vec![u8::try_from(i % 251).unwrap(); 4096 + usize::try_from(i % 7).unwrap() * 1000];
     let t = temp("handles");
     std::fs::create_dir_all(&t).unwrap();
-    let path = t.join("a.sammail");
+    let path = t.join("a.emaildb");
     let file = super::super::handles::DataFile::open(&path).unwrap();
     assert_eq!(file.read_handles(), if cfg!(windows) { 10 } else { 0 });
     let db = redb::Database::builder().create_with_backend(file).unwrap();
@@ -357,7 +357,7 @@ fn reads_through_handles_of_their_own_see_every_write() {
 fn a_data_file_locked_whole_is_in_use() {
     let t = temp("whole-lock");
     std::fs::create_dir_all(&t).unwrap();
-    let path = t.join("a.sammail");
+    let path = t.join("a.emaildb");
     let db = redb::Database::builder().create_with_backend(super::super::handles::DataFile::open(&path).unwrap()).unwrap();
     #[cfg(any(target_os = "freebsd", windows))]
     assert!(super::super::handles::whole_file_held(&path).unwrap(), "open to write");
@@ -425,7 +425,7 @@ fn a_damaged_list_of_data_files_finds_them_again() {
     assert_eq!(s.read_body(&k("a1", 1)).unwrap(), b"Subject: kept\r\n\r\nkept");
     s.write_body(&k("a1", 2), b"Subject: more\r\n\r\nmore").unwrap();
     assert_eq!(
-        std::fs::read_dir(&files).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "sammail")).count(),
+        std::fs::read_dir(&files).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "emaildb")).count(),
         1,
         "no second file"
     );
@@ -449,7 +449,7 @@ fn two_of_one_address(name: &str) -> (std::path::PathBuf, std::path::PathBuf, Ve
         s.write_body(&k(a), format!("Subject: of {a}\r\n\r\nx").as_bytes()).unwrap();
     }
     let made: Vec<_> = ["a1", "a2", "a3"].iter().map(|a| s.data_file(a).unwrap()).collect();
-    assert!(made[1].to_string_lossy().ends_with("zoe@studio.example (2).sammail"));
+    assert!(made[1].to_string_lossy().ends_with("zoe@studio.example (2).emaildb"));
     s.save_accounts(&[account("a3", "ana@studio.example"), account("a2", "zoe@studio.example"), account("a1", "zoe@studio.example")]).unwrap();
     (app, files, made)
 }
@@ -522,9 +522,9 @@ fn the_folders_copied_elsewhere_open_with_everything() {
     let s = Store::open_packed(app, files.clone()).unwrap();
     assert_eq!(s.read_body(&inbox(7)).unwrap(), b"Subject: kept\r\n\r\nx");
     assert_eq!(s.read_body(&MessageKey { account: "a2".into(), ..inbox(8) }).unwrap(), b"Subject: also kept\r\n\r\ny");
-    assert_eq!(s.data_file("a1"), Some(files.join("zoe@studio.example.sammail")), "its own file, not a new one");
+    assert_eq!(s.data_file("a1"), Some(files.join("zoe@studio.example.emaildb")), "its own file, not a new one");
     assert_eq!(
-        std::fs::read_dir(&files).unwrap().filter(|e| e.as_ref().is_ok_and(|e| e.path().extension().is_some_and(|x| x == "sammail"))).count(),
+        std::fs::read_dir(&files).unwrap().filter(|e| e.as_ref().is_ok_and(|e| e.path().extension().is_some_and(|x| x == "emaildb"))).count(),
         2
     );
 }

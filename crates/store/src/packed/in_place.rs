@@ -22,7 +22,7 @@ impl Packs {
     pub(crate) fn take_in_place(&self, account: &str, source: &Path) -> std::result::Result<PathBuf, String> {
         // A path named from where SamMail runs (the CLI's) is in that folder.
         let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
-        if !source.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION)) {
+        if !source.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION) || x.eq_ignore_ascii_case("sammail")) {
             return Err("it isn't an E-mail data file".into());
         }
         match fs::symlink_metadata(&source) {

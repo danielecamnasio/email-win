@@ -1,13 +1,4 @@
-//! Where SamMail keeps its things, and moving its data files (as Outlook moves a `.pst`).
-//!
-//! As Outlook keeps each account in a `.pst` in Documents\Outlook Files and its settings
-//! elsewhere, SamMail keeps each account in a data file (`<address>.sammail`) in
-//! Documents\SamMail Files ([`files_dir`]), and its account list and window state in the
-//! per-user app folder ([`base_root`]). The data files' folder can be moved: the move is asked
-//! for while SamMail runs ([`schedule_move`]) and carried out when it next starts, before
-//! anything is open ([`apply_pending_move`]); then `location.json` in the app folder points at
-//! the new folder. The old files go only once every file has been copied and checked.
-
+//! Local E-mail settings and archives, including verified folder moves.
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -16,8 +7,13 @@ use std::path::{Path, PathBuf};
 const LOCATION: &str = "location.json";
 /// In the app folder: a move asked for, carried out at the next start.
 const PENDING: &str = "move-pending.json";
-/// The data files' folder, in Documents (or wherever it's moved to inside a folder in use).
-pub const FILES_FOLDER: &str = "SamMail Files";
+/// Default child folder for managed archives.
+pub const FILES_FOLDER: &str = "Dati";
+
+#[cfg(not(target_arch = "wasm32"))]
+mod migrate;
+#[cfg(not(target_arch = "wasm32"))]
+pub use migrate::prepare_profile;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Pointer {
@@ -34,7 +30,7 @@ fn write_pointer(file: &Path, path: &Path) -> Result<(), String> {
     crate::write_atomic(file, &json).map_err(|e| e.to_string())
 }
 
-/// The per-user app folder: `%APPDATA%\SamMail` on Windows, `~/Library/Application
+/// The per-user app folder: `%LOCALAPPDATA%\E-mail` on Windows, `~/Library/Application
 /// Support/SamMail` on macOS, `$XDG_DATA_HOME/sammail` (or `~/.local/share/sammail`)
 /// elsewhere.
 pub fn base_root() -> Option<PathBuf> {
@@ -42,7 +38,7 @@ pub fn base_root() -> Option<PathBuf> {
     // started from; the XDG spec says to ignore one (craft-libs' app folders found this).
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     if cfg!(target_os = "windows") {
-        return var("APPDATA").map(|d| d.join("SamMail"));
+        return var("LOCALAPPDATA").map(|d| d.join("E-mail"));
     }
     let home = var("HOME")?;
     if cfg!(target_os = "macos") {
@@ -58,7 +54,7 @@ pub fn base_root() -> Option<PathBuf> {
 /// holds.
 pub const PORTABLE_MARKERS: [&str; 2] = ["portable.txt", "SamMail.portable"];
 /// The folder a portable copy keeps everything in, beside its executable.
-pub const PORTABLE_DATA: &str = "SamMailData";
+pub const PORTABLE_DATA: &str = "E-mail";
 
 /// The folder a copy's markers go in: the executable's, or on macOS the folder its `.app`
 /// bundle is in (writing inside a signed bundle breaks its signature).
@@ -79,16 +75,18 @@ pub fn portable_base(exe_dir: &Path) -> &Path {
 /// looked in the user's folder, and didn't find the window).
 pub fn portable_data(exe_dir: &Path) -> Option<PathBuf> {
     let base = portable_base(exe_dir);
-    PORTABLE_MARKERS.iter().any(|m| base.join(m).is_file()).then(|| base.join(PORTABLE_DATA))
+    PORTABLE_MARKERS.iter().any(|m| base.join(m).is_file()).then(|| portable_root(base))
 }
 
-/// Where the data files go unless moved: "SamMail Files" in Documents (wherever the system
-/// keeps Documents), or in the app folder when there's no Documents folder.
+/// Older portable drives keep using their own profile until it can be renamed.
+pub fn portable_root(base: &Path) -> PathBuf {
+    let old = base.join("SamMailData");
+    let new = base.join(PORTABLE_DATA);
+    if !new.exists() && old.is_dir() { old } else { new }
+}
+
+/// New profiles keep their archives with settings, outside redirected Documents.
 pub fn default_files_dir(base: &Path) -> PathBuf {
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(docs) = dirs::document_dir() {
-        return docs.join(FILES_FOLDER);
-    }
     base.join(FILES_FOLDER)
 }
 

@@ -43,7 +43,7 @@ pub fn current() -> &'static Portable {
 pub fn resolve(exe_dir: Option<&Path>) -> Portable {
     let Some(base) = exe_dir.map(sammail_engine::store::location::portable_base) else { return Portable::default() };
     let Some(marker) = MARKERS.iter().map(|m| base.join(m)).find(|p| p.is_file()) else { return Portable::default() };
-    let folder = base.join(DATA_DIR);
+    let folder = sammail_engine::store::location::portable_root(base);
     match writable(&folder) {
         Ok(()) => Portable { dir: Some(folder), unwritable: None },
         Err(e) => Portable {

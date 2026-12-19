@@ -27,7 +27,7 @@ pub(super) fn stem(root: &Path, account: &str) -> String {
 
 fn stem_of(email: Option<&str>, account: &str) -> String {
     let stem = email.map(str::trim).filter(|e| !e.is_empty()).unwrap_or(account);
-    let stem = stem.strip_suffix(".pst").or_else(|| stem.strip_suffix(".ost")).or_else(|| stem.strip_suffix(".sammail")).unwrap_or(stem);
+    let stem = stem.strip_suffix(".pst").or_else(|| stem.strip_suffix(".ost")).or_else(|| stem.strip_suffix(".emaildb")).or_else(|| stem.strip_suffix(".sammail")).unwrap_or(stem);
     let stem: String = stem
         .chars()
         .map(|c| if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') { '_' } else { c })
@@ -74,7 +74,7 @@ fn found_again(root: &Path, dir: &Path) -> BTreeMap<String, String> {
     let mut says: BTreeMap<String, Option<String>> = BTreeMap::new();
     for e in fs::read_dir(dir).into_iter().flatten().flatten().take(FILES_MAX) {
         let path = e.path();
-        let is_one = path.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION)) && e.file_type().is_ok_and(|t| t.is_file());
+        let is_one = path.extension().is_some_and(|x| x.eq_ignore_ascii_case(EXTENSION) || x.eq_ignore_ascii_case("sammail")) && e.file_type().is_ok_and(|t| t.is_file());
         if let (true, Some(name)) = (is_one, e.file_name().to_str()) {
             says.insert(name.to_string(), owner::account_named(&path, root, me.as_deref()));
         }

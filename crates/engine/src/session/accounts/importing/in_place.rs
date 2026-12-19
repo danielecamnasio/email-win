@@ -11,7 +11,7 @@ use super::*;
 
 /// Whether `path` names SamMail's own data file.
 pub(super) fn is_own(path: &str) -> bool {
-    path.to_ascii_lowercase().ends_with(".sammail")
+    path.to_ascii_lowercase().ends_with(".emaildb") || path.to_ascii_lowercase().ends_with(".sammail")
 }
 
 impl Session {

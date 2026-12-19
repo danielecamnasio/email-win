@@ -41,7 +41,7 @@ fn only_windows_sharing_violations_say_a_data_file_is_in_use() {
         use std::os::windows::fs::OpenOptionsExt;
         let t = temp("held");
         std::fs::create_dir_all(&t).unwrap();
-        let file = t.join("held.sammail");
+        let file = t.join("held.emaildb");
         std::fs::write(&file, b"anything").unwrap();
         let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap();
         let e = super::read_data_file(&file, &t.join("read.tmp"), &|| false, &mut |_| Ok(())).unwrap_err();
@@ -140,7 +140,7 @@ fn an_account_starts_from_an_existing_data_file() {
     assert!(!t.join("SamMail Files").join(".import-p6.tmp").exists(), "the copy read from is gone");
     // …and while the file is still being copied to be read (a big one takes minutes): it stops
     // part-way through the copy, which goes too.
-    let big = t.join("big.sammail");
+    let big = t.join("big.emaildb");
     std::fs::write(&big, vec![7u8; 3 * super::COPY_CHUNK]).unwrap();
     let asked = std::cell::Cell::new(0);
     let stop = || {
@@ -154,13 +154,13 @@ fn an_account_starts_from_an_existing_data_file() {
     assert!(!tmp.exists(), "the copy part-way is gone");
 
     // Junk: refused, and nothing written.
-    let junk = t.join("junk.sammail");
+    let junk = t.join("junk.emaildb");
     std::fs::write(&junk, b"not a database at all").unwrap();
     assert!(s.import_data_file("p8", &junk).is_err());
     assert!(s.load_folders("p8").unwrap().is_empty());
 
     // A crafted file: paths that climb out of the account are left out.
-    let crafted = t.join("crafted.sammail");
+    let crafted = t.join("crafted.emaildb");
     {
         let db = redb::Database::create(&crafted).unwrap();
         let tx = db.begin_write().unwrap();
@@ -192,9 +192,9 @@ fn each_account_is_one_data_file_named_after_it() {
     let mut files: Vec<String> =
         std::fs::read_dir(t.join("SamMail Files")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
     files.sort();
-    assert_eq!(files, ["old.sammail", "zoe@studio.example.sammail"]);
+    assert_eq!(files, ["old.emaildb", "zoe@studio.example.emaildb"]);
     assert!(!t.join("app").join("a1").exists());
-    assert_eq!(s.data_file("a1"), Some(t.join("SamMail Files").join("zoe@studio.example.sammail")));
+    assert_eq!(s.data_file("a1"), Some(t.join("SamMail Files").join("zoe@studio.example.emaildb")));
     // Read back, also after opening again.
     drop(s);
     let s = Store::open_packed(t.join("app"), t.join("SamMail Files")).unwrap();
@@ -207,7 +207,7 @@ fn each_account_is_one_data_file_named_after_it() {
     assert_eq!(s.load_folder("a1", "Kept").unwrap().messages.len(), 1);
     assert!(s.read_body(&MessageKey { folder: "Kept".into(), ..k.clone() }).is_some(), "its messages moved too");
     // Removing the account keeps its file, as Outlook keeps a .pst: closed, and no one's.
-    let kept = t.join("SamMail Files").join("zoe@studio.example.sammail");
+    let kept = t.join("SamMail Files").join("zoe@studio.example.emaildb");
     assert_eq!(s.remove_account("a1").unwrap(), Some(kept.clone()));
     assert!(kept.exists() && s.data_file("a1").is_none());
     // It still reads (as a file opened from Open & Export).
@@ -222,11 +222,11 @@ fn each_account_is_one_data_file_named_after_it() {
     let before = std::fs::read(&kept).unwrap();
     s.save_accounts(&[account("a1", "zoe@studio.example")]).unwrap();
     s.save_folder("a1", "INBOX", &st).unwrap();
-    assert_eq!(s.data_file("a1"), Some(t.join("SamMail Files").join("zoe@studio.example (2).sammail")));
+    assert_eq!(s.data_file("a1"), Some(t.join("SamMail Files").join("zoe@studio.example (2).emaildb")));
     assert_eq!(std::fs::read(&kept).unwrap(), before);
     // Deleting (what never held anyone's mail) takes the file.
     s.delete_account("a1").unwrap();
-    assert!(!t.join("SamMail Files").join("zoe@studio.example (2).sammail").exists() && kept.exists());
+    assert!(!t.join("SamMail Files").join("zoe@studio.example (2).emaildb").exists() && kept.exists());
 }
 
 /// Big files go in pieces that fill their pages (a whole value took the next power of two
@@ -486,7 +486,7 @@ fn folders_from_before_come_into_the_data_file() {
     let refused = Store::open_packed(&app, t.join("Files")).unwrap_err();
     assert!(refused.to_string().contains("open in another copy of E-mail"), "{refused}");
     assert_eq!(folders::tree(&app.join("a1")), before, "the folder and its files untouched");
-    assert!(!t.join("Files").join("zoe@studio.example.sammail").exists(), "no data file made");
+    assert!(!t.join("Files").join("zoe@studio.example.emaildb").exists(), "no data file made");
     assert_eq!(held.read_body(&k).unwrap(), b"Subject: kept\r\n\r\nbody");
     // Its last clone let go of, the lease goes with it.
     drop(held);
@@ -494,7 +494,7 @@ fn folders_from_before_come_into_the_data_file() {
     assert!(!app.join("a1").exists(), "the folder went once it was in");
     assert_eq!(s.read_body(&k).unwrap(), b"Subject: kept\r\n\r\nbody");
     assert_eq!(s.load_account_doc::<Vec<String>>("a1", "pop-seen.json").unwrap(), vec!["u1".to_string()]);
-    assert!(t.join("Files").join("zoe@studio.example.sammail").is_file());
+    assert!(t.join("Files").join("zoe@studio.example.emaildb").is_file());
 }
 
 #[test]
@@ -502,14 +502,14 @@ fn a_damaged_data_file_is_set_aside() {
     let t = temp("damaged");
     let files = t.join("Files");
     std::fs::create_dir_all(&files).unwrap();
-    std::fs::write(files.join("zoe@studio.example.sammail"), b"not a database at all, just junk bytes").unwrap();
+    std::fs::write(files.join("zoe@studio.example.emaildb"), b"not a database at all, just junk bytes").unwrap();
     std::fs::create_dir_all(t.join("app")).unwrap();
-    std::fs::write(t.join("app").join("datafiles.json"), br#"{"a1": "zoe@studio.example.sammail"}"#).unwrap();
+    std::fs::write(t.join("app").join("datafiles.json"), br#"{"a1": "zoe@studio.example.emaildb"}"#).unwrap();
     let s = Store::open_packed(t.join("app"), &files).unwrap();
     let k = MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 1 };
     assert!(s.read_body(&k).is_none());
     s.write_body(&k, b"x").unwrap();
-    assert!(files.join("zoe@studio.example.sammail.damaged").exists());
+    assert!(files.join("zoe@studio.example.emaildb.damaged").exists());
     // Started again, it's a file this build made: everything in it is kept as this build keeps it.
     assert!(s.data_file_health("a1").unwrap().unwrap().recompressed);
     drop(s);

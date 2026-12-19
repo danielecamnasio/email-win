@@ -54,7 +54,7 @@ fn imported_as(s: &mut Session, account: &str, path: &str, state: &str, seen: bo
 #[test]
 fn an_opened_file_keeps_its_copy_beside_it_and_goes_on_with_it() {
     let (mut s, dir, pst) = with_file("reopen");
-    let copy = dir.join("Documents").join("Archive.sammail");
+    let copy = dir.join("Documents").join("Archive.emaildb");
     let id = s.run("account.importPst", &json!({"path": pst})).unwrap()["account"].as_str().unwrap().to_string();
     assert!(matches!(s.take_jobs().as_slice(), [Job::ImportPst { resume: false, .. }]));
     assert_eq!(s.store.as_ref().unwrap().data_file(&id).as_deref(), Some(copy.as_path()), "its copy goes beside the file");
@@ -174,7 +174,7 @@ fn a_copy_with_no_note_of_what_came_in_isnt_read_into_again() {
 #[test]
 fn a_copy_gone_on_with_survives_a_run_that_fails() {
     let (mut s, dir, pst) = with_file("resume-fails");
-    let copy = dir.join("Documents").join("Archive.sammail");
+    let copy = dir.join("Documents").join("Archive.emaildb");
     let id = s.run("account.importPst", &json!({"path": pst})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
     imported_as(&mut s, &id, &pst, "running", true);
@@ -205,7 +205,7 @@ fn another_copy_is_a_new_one_beside_the_file() {
     let second = s.run("account.importPst", &json!({"path": pst, "again": true})).unwrap()["account"].as_str().unwrap().to_string();
     s.take_jobs();
     imported(&mut s, &second, &pst);
-    assert_eq!(s.store.as_ref().unwrap().data_file(&second), Some(docs.join("Archive (2).sammail")));
+    assert_eq!(s.store.as_ref().unwrap().data_file(&second), Some(docs.join("Archive (2).emaildb")));
     // The second goes; the file changed since; another copy again is a new one, not that one.
     s.run("account.remove", &json!({"account": second})).unwrap();
     s.take_jobs();
@@ -214,8 +214,8 @@ fn another_copy_is_a_new_one_beside_the_file() {
     assert_eq!(third["importing"].as_bool(), Some(true), "{third}");
     let third = third["account"].as_str().unwrap().to_string();
     assert!(matches!(s.take_jobs().as_slice(), [Job::ImportPst { resume: false, .. }]));
-    assert_eq!(s.store.as_ref().unwrap().data_file(&third), Some(docs.join("Archive (3).sammail")));
-    assert!(docs.join("Archive (2).sammail").is_file(), "the earlier copy is left as it was");
+    assert_eq!(s.store.as_ref().unwrap().data_file(&third), Some(docs.join("Archive (3).emaildb")));
+    assert!(docs.join("Archive (2).emaildb").is_file(), "the earlier copy is left as it was");
     drop(s);
 }
 
@@ -270,7 +270,7 @@ fn a_copy_another_data_folder_has_is_refused_until_taken_over() {
     assert!(other.notices.last().is_some_and(|n| n.error && n.text.contains(&app)), "{:?}", other.notices.last());
     let facts = other.data_file_facts(&pst).unwrap();
     assert_eq!(facts.copy_held_by, app);
-    assert_eq!(Path::new(&facts.copy), dir.join("Documents").join("Archive.sammail"));
+    assert_eq!(Path::new(&facts.copy), dir.join("Documents").join("Archive.emaildb"));
     assert!(other.accounts.is_empty() && other.take_jobs().is_empty(), "nothing opened");
     // Taken over: opened as it was left, and this folder's from now on.
     let opened = other.run("account.importPst", &json!({"path": pst, "takeOver": true})).unwrap();
@@ -307,7 +307,7 @@ fn a_copy_taken_over_stays_taken_when_the_first_removes_its_account() {
     drop(other);
     closed(&on_folder(&dir, "looking"), &pst);
 
-    let copy = dir.join("Documents").join("Archive.sammail");
+    let copy = dir.join("Documents").join("Archive.emaildb");
     let before = std::fs::read(&copy).unwrap();
     let mut s = on_folder(&dir, "app");
     assert!(s.account(&id).is_some(), "still listed in the first");

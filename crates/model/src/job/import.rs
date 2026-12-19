@@ -289,7 +289,7 @@ impl DataFileKind {
     /// The kind the file at `path` is, by its name's ending (in any case).
     pub fn of(path: &str) -> DataFileKind {
         let lower = path.to_ascii_lowercase();
-        [(".pst", DataFileKind::Pst), (".ost", DataFileKind::Ost), (".sammail", DataFileKind::SamMail)]
+        [(".pst", DataFileKind::Pst), (".ost", DataFileKind::Ost), (".emaildb", DataFileKind::SamMail), (".sammail", DataFileKind::SamMail)]
             .into_iter()
             .find_map(|(end, kind)| lower.ends_with(end).then_some(kind))
             .unwrap_or_default()
@@ -370,6 +370,7 @@ mod tests {
         assert_eq!(kind("C:/Mail/Archive.pst"), DataFileKind::Pst);
         assert_eq!(kind("C:/Mail/OLD.PST"), DataFileKind::Pst);
         assert_eq!(kind("C:/Mail/me@corp.ost"), DataFileKind::Ost);
+        assert_eq!(kind("D:/Copy.emaildb"), DataFileKind::SamMail);
         assert_eq!(kind("D:/Copy.SamMail"), DataFileKind::SamMail);
         for p in ["C:/Mail/Archive.pst.bak", "notes.txt", "", "pst"] {
             assert_eq!(kind(p), DataFileKind::Unknown, "{p}");

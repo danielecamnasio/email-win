@@ -237,9 +237,7 @@ pub(super) fn data_files(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<
         ui,
         &t,
         tl!("Data files"),
-        Some(tl!(
-            "Each account's mail, contacts and calendar are kept in a SamMail data file (.sammail) in this folder, as Outlook keeps each account in a .pst in Outlook Files. An Outlook data file you open gets a .sammail file of its own here; Outlook's file is left as it was. To have a copy as a .pst, use Save as an Outlook data file under Info."
-        )),
+        Some(tl!("Mail is saved in the E-mail data folder on this computer.")),
         |ui| {
             let path = dir.display().to_string();
             setting(ui, &t, true, tl!("Folder"), Some(&path), |ui| {

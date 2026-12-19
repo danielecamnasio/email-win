@@ -92,7 +92,7 @@ fn the_leases_folder_stays_out_of_data_files() {
     assert!(app.join(".locks").join("folders.lock").is_file(), "left where it is");
     assert!(!app.join("a1").exists(), "the account's folder came in");
     let files: Vec<String> = std::fs::read_dir(t.join("Files")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-    assert_eq!(files, ["zoe@studio.example.sammail"]);
+    assert_eq!(files, ["zoe@studio.example.emaildb"]);
     assert_eq!(s.load_accounts().unwrap().len(), 2, "the accounts are accounts.json's");
     assert_eq!(s.read_body(&inbox(1)).unwrap(), b"Subject: one\r\n\r\nbody");
     drop(s);

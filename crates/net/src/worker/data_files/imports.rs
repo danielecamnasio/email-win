@@ -311,7 +311,7 @@ fn run(store: &Store, sink: &Sink, account: &str, path: &str, stop: &Stop, plann
     let own = file.is_none();
     let mut told = Told::new(sink, store, account, stop, file, own);
     told.say(ImportPhase::Planning);
-    if path.to_ascii_lowercase().ends_with(".sammail") {
+    if path.to_ascii_lowercase().ends_with(".emaildb") || path.to_ascii_lowercase().ends_with(".sammail") {
         return copy_in(&mut told, path);
     }
     let opts = ImportOptions { stop: stop.clone(), planned, resume, ..ImportOptions::default() };

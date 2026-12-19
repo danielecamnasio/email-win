@@ -82,7 +82,7 @@ fn take(creds: &dyn Credentials, account: &AccountConfig, key: &pgp::Unlocked) -
     let mut l = list(creds, account);
     l.retain(|f| !f.eq_ignore_ascii_case(&fp));
     if l.len() >= KEYS_MAX {
-        return Err(format!("SamMail keeps at most {KEYS_MAX} OpenPGP keys for an account: remove one first (File › Info › Security)"));
+        return Err(format!("E-mail keeps at most {KEYS_MAX} OpenPGP keys for an account: remove one first (File › Info › Security)"));
     }
     creds.set_secret(account, &entry(&fp), &hex(&key.secret))?;
     l.insert(0, fp);

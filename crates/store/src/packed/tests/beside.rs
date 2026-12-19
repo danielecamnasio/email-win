@@ -50,22 +50,22 @@ fn an_opened_files_copy_is_kept_beside_it_and_found_again() {
 
     // Where it goes: beside the file, nothing made there yet.
     let b = s.copy_beside(&pst).unwrap();
-    assert_eq!((b.path.clone(), b.found.clone(), b.elsewhere), (docs.join("Archive.sammail"), None, false));
-    assert!(!docs.join("Archive.sammail").exists(), "only looked: the file made to try the folder is gone");
+    assert_eq!((b.path.clone(), b.found.clone(), b.elsewhere), (docs.join("Archive.emaildb"), None, false));
+    assert!(!docs.join("Archive.emaildb").exists(), "only looked: the file made to try the folder is gone");
     // Taken as the account's: its mail goes there, nothing in SamMail's own folder.
-    assert_eq!(s.place_beside("a1", &pst).unwrap().path, docs.join("Archive.sammail"));
+    assert_eq!(s.place_beside("a1", &pst).unwrap().path, docs.join("Archive.emaildb"));
     assert_eq!(s.place_beside("a1", &pst), None, "it has one already");
     put(&s, "a1", "INBOX", 1, "one@x", false);
     note(&s, "a1", &pst, "done");
-    assert_eq!(s.data_file("a1").unwrap(), docs.join("Archive.sammail"));
-    assert!(docs.join("Archive.sammail").is_file());
-    assert!(!t.join("SamMail Files").join("Archive.sammail").exists());
+    assert_eq!(s.data_file("a1").unwrap(), docs.join("Archive.emaildb"));
+    assert!(docs.join("Archive.emaildb").is_file());
+    assert!(!t.join("SamMail Files").join("Archive.emaildb").exists());
     // While it's the account's, opening the file again gets a second copy beside the first.
-    assert_eq!(s.copy_beside(&pst).unwrap().path, docs.join("Archive (2).sammail"));
+    assert_eq!(s.copy_beside(&pst).unwrap().path, docs.join("Archive (2).emaildb"));
     // The account removed: its copy stays, and opening the file again finds it.
-    assert_eq!(s.remove_account("a1").unwrap().as_deref(), Some(docs.join("Archive.sammail").as_path()));
+    assert_eq!(s.remove_account("a1").unwrap().as_deref(), Some(docs.join("Archive.emaildb").as_path()));
     let found = s.copy_beside(&pst).unwrap();
-    assert_eq!(found.path, docs.join("Archive.sammail"));
+    assert_eq!(found.path, docs.join("Archive.emaildb"));
     let f = found.found.unwrap();
     assert_eq!((f.state.as_str(), f.changed, f.account.as_str()), ("done", false, "a1"));
     // Opened by SamMail started again, too (the account list kept apart from the files).
@@ -84,9 +84,9 @@ fn an_opened_files_copy_is_kept_beside_it_and_found_again() {
     // A file of the copy's name that isn't a copy of this one: passed over.
     let other = docs.join("Notes.pst");
     std::fs::write(&other, b"x").unwrap();
-    std::fs::write(docs.join("Notes.sammail"), b"someone else's file").unwrap();
-    assert_eq!(s.copy_beside(&other).unwrap().path, docs.join("Notes (2).sammail"));
-    assert_eq!(std::fs::read(docs.join("Notes.sammail")).unwrap(), b"someone else's file", "left as it was");
+    std::fs::write(docs.join("Notes.emaildb"), b"someone else's file").unwrap();
+    assert_eq!(s.copy_beside(&other).unwrap().path, docs.join("Notes (2).emaildb"));
+    assert_eq!(std::fs::read(docs.join("Notes.emaildb")).unwrap(), b"someone else's file", "left as it was");
     // A file named from where SamMail runs is in that folder: asked by a process of its own,
     // run from a scratch folder (this one's is the crate's source), which only looks there.
     let here = t.join("here");
@@ -114,7 +114,7 @@ fn named_from_where_it_runs() {
     assert_eq!(here.canonicalize().unwrap(), t.join("here").canonicalize().unwrap(), "run from the scratch folder");
     let s = Store::open_packed(t.join("child"), t.join("Child Files")).unwrap();
     let b = s.copy_beside(std::path::Path::new("Archive.pst")).unwrap();
-    assert!(!b.elsewhere && b.path == here.join("Archive.sammail"), "{b:?}");
+    assert!(!b.elsewhere && b.path == here.join("Archive.emaildb"), "{b:?}");
     println!("beside where it runs");
 }
 
@@ -131,7 +131,7 @@ fn a_folder_gone_has_the_copy_go_with_the_others() {
     assert!(b.elsewhere && b.found.is_none(), "{b:?}");
     assert_eq!(b.path, t.join("SamMail Files"));
     put(&s, "a1", "INBOX", 1, "one@x", false);
-    assert_eq!(s.data_file("a1").unwrap(), t.join("SamMail Files").join("Old.sammail"));
+    assert_eq!(s.data_file("a1").unwrap(), t.join("SamMail Files").join("Old.emaildb"));
     assert!(!t.join("disc").exists(), "nothing was made where the file was");
     drop(s);
 }
@@ -155,7 +155,7 @@ fn a_folder_that_cant_be_written_has_the_copy_go_with_the_others() {
     if b.elsewhere {
         assert_eq!(b.path, t.join("SamMail Files"));
         put(&s, "a1", "INBOX", 1, "one@x", false);
-        assert_eq!(s.data_file("a1").unwrap(), t.join("SamMail Files").join("Old.sammail"));
+        assert_eq!(s.data_file("a1").unwrap(), t.join("SamMail Files").join("Old.emaildb"));
     }
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o755)).unwrap();
     drop(s);
@@ -249,11 +249,11 @@ fn trying_the_folder_never_takes_the_copys_name() {
     std::fs::create_dir_all(&docs).unwrap();
     let pst = docs.join("Fresh.pst");
     std::fs::write(&pst, b"x").unwrap();
-    std::fs::write(docs.join("Fresh.sammail-probe"), b"").unwrap();
+    std::fs::write(docs.join("Fresh.emaildb-probe"), b"").unwrap();
     let s = Store::open_packed(t.join("app"), t.join("SamMail Files")).unwrap();
     let b = s.copy_beside(&pst).unwrap();
-    assert_eq!((b.path, b.elsewhere), (docs.join("Fresh.sammail"), false));
-    assert!(!docs.join("Fresh.sammail").exists() && !docs.join("Fresh.sammail-probe").exists());
+    assert_eq!((b.path, b.elsewhere), (docs.join("Fresh.emaildb"), false));
+    assert!(!docs.join("Fresh.emaildb").exists() && !docs.join("Fresh.emaildb-probe").exists());
     drop(s);
 }
 
@@ -273,13 +273,13 @@ fn a_copy_found_is_taken_only_when_it_can_be_written_and_wanted() {
     note(&s, "a1", &pst, "done");
     s.note_imported("a1").unwrap();
     s.remove_account("a1").unwrap();
-    let copy = docs.join("Archive.sammail");
+    let copy = docs.join("Archive.emaildb");
     let found = s.copy_beside(&pst).unwrap();
     assert_eq!(found.path, copy);
     assert!(found.found.is_some_and(|f| f.seen), "it notes what came in");
     // Another copy of its own: the next name, the one found left alone.
     let fresh = s.place_new_beside("a2", &pst).unwrap();
-    assert_eq!((fresh.path, fresh.found), (docs.join("Archive (2).sammail"), None));
+    assert_eq!((fresh.path, fresh.found), (docs.join("Archive (2).emaildb"), None));
     s.remove_account("a2").unwrap();
     // Read-only: passed over (running as root on Unix, everything can be written).
     let mut perms = std::fs::metadata(&copy).unwrap().permissions();
@@ -287,7 +287,7 @@ fn a_copy_found_is_taken_only_when_it_can_be_written_and_wanted() {
     std::fs::set_permissions(&copy, perms.clone()).unwrap();
     if std::fs::OpenOptions::new().write(true).open(&copy).is_err() {
         let b = s.copy_beside(&pst).unwrap();
-        assert_eq!((b.path, b.found, b.elsewhere), (docs.join("Archive (2).sammail"), None, false));
+        assert_eq!((b.path, b.found, b.elsewhere), (docs.join("Archive (2).emaildb"), None, false));
     }
     #[allow(clippy::permissions_set_readonly_false)]
     perms.set_readonly(false);
@@ -372,7 +372,7 @@ fn a_copy_is_its_data_folders_and_another_is_told() {
     std::fs::create_dir_all(&docs).unwrap();
     let pst = docs.join("Archive.pst");
     std::fs::write(&pst, b"!BDN not really a pst").unwrap();
-    let copy = docs.join("Archive.sammail");
+    let copy = docs.join("Archive.emaildb");
     let (one, two) = (t.join("one"), t.join("two"));
     let s1 = Store::open_packed(&one, t.join("Files 1")).unwrap();
     let id1 = s1.data_folder_id().unwrap();
@@ -394,7 +394,7 @@ fn a_copy_is_its_data_folders_and_another_is_told() {
     assert_eq!(again.data_folder_id(), Some(id1.clone()), "the same id, read back");
     // Named by the first as a1's: not one of its to place again, but the next name for one.
     let b = again.copy_beside(&pst).unwrap();
-    assert_eq!((b.path, b.found), (docs.join("Archive (2).sammail"), None));
+    assert_eq!((b.path, b.found), (docs.join("Archive (2).emaildb"), None));
     drop(again);
 
     // Taken over: the second's now, and held by it as the first sees it.
@@ -416,7 +416,7 @@ fn a_copy_is_its_data_folders_and_another_is_told() {
     let s1 = Store::open_packed(&one, t.join("Files 1")).unwrap();
     let f = s1.copy_beside(&docs.join("Archive.pst")).unwrap();
     // The first still names it a1's: the next name for it, as for any copy an account has.
-    assert_eq!(f.path, docs.join("Archive (2).sammail"));
+    assert_eq!(f.path, docs.join("Archive (2).emaildb"));
     drop(s1);
     // Another data folder's view: held by the second, which names it b2's.
     let s3 = Store::open_packed(t.join("three"), t.join("Files 3")).unwrap();
@@ -488,7 +488,7 @@ fn a_copy_taken_over_isnt_opened_by_the_folder_that_had_it() {
     std::fs::create_dir_all(&docs).unwrap();
     let pst = docs.join("Archive.pst");
     std::fs::write(&pst, b"!BDN not really a pst").unwrap();
-    let copy = docs.join("Archive.sammail");
+    let copy = docs.join("Archive.emaildb");
     let (one, two) = (t.join("one"), t.join("two"));
     let s1 = Store::open_packed(&one, t.join("Files 1")).unwrap();
     s1.save_accounts(&[account("a1", "Archive.pst")]).unwrap();
@@ -532,7 +532,7 @@ fn a_copy_taken_over_isnt_opened_by_the_folder_that_had_it() {
 #[test]
 fn an_owner_on_a_share_is_never_looked_at() {
     use super::super::owner::{local_root, still_has};
-    let copy = std::path::Path::new("C:/Mail/Archive.sammail");
+    let copy = std::path::Path::new("C:/Mail/Archive.emaildb");
     for path in [
         r"\\host.invalid\share\SamMail",
         "//host.invalid/share/SamMail",
@@ -566,7 +566,7 @@ fn an_owner_on_a_share_is_never_looked_at() {
     note(&s1, "a1", &pst, "done");
     drop(s1);
     {
-        let db = redb::Database::create(docs.join("Archive.sammail")).unwrap();
+        let db = redb::Database::create(docs.join("Archive.emaildb")).unwrap();
         let tx = db.begin_write().unwrap();
         let record = serde_json::json!({"id": "1".repeat(32), "path": r"\\host.invalid\share\SamMail"}).to_string();
         tx.open_table(super::super::health::META).unwrap().insert("owner", record.as_bytes()).unwrap();

@@ -65,14 +65,19 @@ mod system {
     /// value stays in `Run`): a value of the same name whose first byte is odd.
     const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     /// SamMail's value there.
-    const NAME: &str = "SamMail";
+    const NAME: &str = "E-mail";
+    const PREVIOUS: &str = "SamMail";
 
     pub(super) fn on(program: &Path) -> bool {
-        on_as(NAME, program)
+        on_as(NAME, program) || on_as(PREVIOUS, program)
     }
 
     pub(super) fn set(program: &Path, on: bool) -> Result<(), String> {
-        set_as(NAME, program, on)
+        set_as(NAME, program, on)?;
+        if windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string(PREVIOUS)).is_ok_and(|v| v.trim().eq_ignore_ascii_case(&command(program))) {
+            set_as(PREVIOUS, program, false)?;
+        }
+        Ok(())
     }
 
     /// The command the value holds: the program, quoted (a path with spaces is otherwise read

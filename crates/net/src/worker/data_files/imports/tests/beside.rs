@@ -45,7 +45,7 @@ fn an_opened_file_is_never_written_and_its_copy_beside_it_keeps_the_changes() {
     add_to_file(&pst, "No id, deleted", "");
     let before = as_it_is(&pst);
     store.save_accounts(&[sammail_model::AccountConfig { id: "b1".into(), email: "in.pst".into(), ..Default::default() }]).unwrap();
-    let copy = dir.join("in.sammail");
+    let copy = dir.join("in.emaildb");
     assert_eq!(store.place_beside("b1", Path::new(&pst)).unwrap().path, copy);
 
     // Opened: the copy is made beside it, nothing with the other data files.
@@ -80,7 +80,7 @@ fn an_opened_file_is_never_written_and_its_copy_beside_it_keeps_the_changes() {
     let store = Store::open_packed(dir.join("app"), dir.join("files")).unwrap();
     let mut p = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     let found = store.copy_beside(Path::new(&pst)).unwrap();
-    assert_eq!(found.path, dir.join("in (2).sammail"), "the copy is the account's still");
+    assert_eq!(found.path, dir.join("in (2).emaildb"), "the copy is the account's still");
     assert!(store.data_file("b1").is_some());
     p.submit(Job::RereadDataFile { account: "b1".into(), path: pst.clone() });
     let seen = until(&p, "the import to end", ended);

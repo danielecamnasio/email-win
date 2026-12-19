@@ -256,7 +256,7 @@ pub fn build<'d>(d: &'d Draft, from: &EmailAddress, date: i64, message_id: &str)
     if !references.is_empty() {
         b = b.references(references);
     }
-    b = b.header("X-Mailer", mail_builder::headers::raw::Raw::new(format!("SamMail {}", env!("CARGO_PKG_VERSION"))));
+    b = b.header("X-Mailer", mail_builder::headers::raw::Raw::new(format!("E-mail {}", env!("CARGO_PKG_VERSION"))));
     // Importance as RFC 2156 says, and as X-Priority, which most mail programs read.
     let raw = mail_builder::headers::raw::Raw::new;
     match d.importance.signum() {

@@ -1,6 +1,6 @@
 //! The log file, for working out what happened when something misbehaves on an account (its
-//! servers' errors, its statuses, how long syncing took). `sammail.log` in the data folder:
-//! a new one each time SamMail starts (the last run's renamed `sammail.old.log`), up to
+//! servers' errors, its statuses, how long syncing took). `E-mail.log` in the data folder:
+//! a new one each time SamMail starts (the last run's renamed `E-mail.old.log`), up to
 //! [`MAX`] a run. SamMail's own lines from Info up, other
 //! libraries' warnings. Lines name accounts, folders and errors; never a message's content or a
 //! password (SamMail doesn't log either anywhere).
@@ -27,8 +27,8 @@ const WAITING_MAX: usize = 1 << 20;
 /// How long a flush waits for the log's thread at most.
 const FLUSH_WAIT: Duration = Duration::from_secs(2);
 
-pub const NAME: &str = "sammail.log";
-const OLD: &str = "sammail.old.log";
+pub const NAME: &str = "E-mail.log";
+const OLD: &str = "E-mail.old.log";
 
 struct FileLog {
     /// The open file and how much has gone into it.

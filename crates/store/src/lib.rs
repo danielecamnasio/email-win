@@ -375,7 +375,7 @@ pub fn no_waiting() {
 /// ([`location::base_root`]); `SAMMAIL_DATA` overrides it. The accounts' data files are in
 /// [`location::files_dir`].
 pub fn default_root() -> Option<PathBuf> {
-    if let Some(d) = std::env::var_os("SAMMAIL_DATA").filter(|d| !d.is_empty()) {
+    if let Some(d) = ["EMAIL_DATA", "SAMMAIL_DATA"].iter().find_map(|k| std::env::var_os(k).filter(|d| !d.is_empty())) {
         return Some(PathBuf::from(d));
     }
     location::base_root()

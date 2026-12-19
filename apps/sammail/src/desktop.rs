@@ -393,9 +393,10 @@ impl Services for Desktop {
         }
         Self::modal(|| {
             d.set_title(words("Open data file"))
-                .add_filter(words("Data files"), &["pst", "ost", "sammail"])
+                .add_filter(words("Data files"), &["pst", "ost", "emaildb"])
                 .add_filter(words("Outlook data files"), &["pst", "ost"])
-                .add_filter(words("SamMail data files"), &["sammail"])
+                .add_filter(words("SamMail data files"), &["emaildb"])
+                .add_filter(words("All files"), &["*"])
                 .pick_file()
         })
     }

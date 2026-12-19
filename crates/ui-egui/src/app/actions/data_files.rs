@@ -36,10 +36,10 @@ impl MailApp {
     /// it: a mailbox of its own on this computer, in the folder pane at once. A name given
     /// without its ending gets `.sammail`.
     pub(super) fn new_data_file(&mut self) {
-        let suggested = format!("{}.sammail", crate::i18n::tc("folder", "Archive"));
+        let suggested = format!("{}.emaildb", crate::i18n::tc("folder", "Archive"));
         let Some(mut path) = self.services.save_path(&suggested) else { return };
         if path.extension().is_none() {
-            path.set_extension("sammail");
+            path.set_extension("emaildb");
         }
         match self.session.run("account.newDataFile", &json!({"path": path.to_string_lossy().trim()})) {
             Ok(_) => self.ui.backstage = None,

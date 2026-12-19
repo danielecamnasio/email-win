@@ -95,7 +95,7 @@ const MAX_INSTALLER: usize = 400 << 20;
 /// The largest `SHA256SUMS.txt` read.
 const MAX_SUMS: usize = 256 << 10;
 /// What SamMail calls itself to GitHub (which refuses a request without a User-Agent).
-const USER_AGENT: &str = concat!("SamMail/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("E-mail/", env!("CARGO_PKG_VERSION"));
 
 /// The most recent releases (drafts left out), newest first as GitHub gives them.
 pub fn releases(feed: &Feed) -> Result<Vec<Release>> {

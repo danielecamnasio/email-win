@@ -197,8 +197,8 @@ fn a_stopped_copy_leaves_the_file_as_it_was() {
 
 #[test]
 fn a_copy_a_crash_left_is_removed_as_the_files_open() {
-    assert!(is_copy("zoe@studio.example.sammail.compacting") && is_copy("a.sammail.compacting"));
-    assert!(!is_copy("zoe.sammail") && !is_copy("notes.compacting") && !is_copy("sammail.compacting"));
+    assert!(is_copy("zoe@studio.example.emaildb.compacting") && is_copy("a.emaildb.compacting"));
+    assert!(!is_copy("zoe.emaildb") && !is_copy("notes.compacting") && !is_copy("sammail.compacting"));
     let t = temp("shrink-crash-copy");
     let s = old_store(&t, &bloated());
     let file = s.data_file("a1").unwrap();
@@ -378,7 +378,7 @@ fn the_windows_thread_isnt_kept_waiting_by_a_compaction() {
 fn a_copy_is_grown_to_what_compact_counts_on() {
     let t = temp("copy-grown");
     std::fs::create_dir_all(&t).unwrap();
-    let path = t.join("copy.sammail");
+    let path = t.join("copy.emaildb");
     let page = crate::packed::PAGE as u64;
     let len = || std::fs::metadata(&path).unwrap().len();
     let db = redb::Database::create(&path).unwrap();

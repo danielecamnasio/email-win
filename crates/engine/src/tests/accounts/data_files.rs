@@ -329,7 +329,7 @@ fn a_removed_account_keeps_its_data_file() {
     let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     let st = s.store.clone().unwrap();
     st.save_folders(&id, &[sammail_model::Folder { account: id.clone(), path: "INBOX".into(), selectable: true, ..Default::default() }]).unwrap();
-    let kept = files.join("zoe@example.org.sammail");
+    let kept = files.join("zoe@example.org.emaildb");
     assert_eq!(st.data_file(&id).as_deref(), Some(kept.as_path()));
 
     let r = s.run("account.remove", &json!({"account": id})).unwrap();
@@ -341,7 +341,7 @@ fn a_removed_account_keeps_its_data_file() {
     let before = std::fs::read(&kept).unwrap();
     let id = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
     st.save_folders(&id, &[sammail_model::Folder { account: id.clone(), path: "INBOX".into(), selectable: true, ..Default::default() }]).unwrap();
-    let second = files.join("zoe@example.org (2).sammail");
+    let second = files.join("zoe@example.org (2).emaildb");
     assert_eq!(st.data_file(&id).as_deref(), Some(second.as_path()));
     assert_eq!(std::fs::read(&kept).unwrap(), before);
 
@@ -431,7 +431,7 @@ fn a_pop_account_uses_its_sammail_file_where_it_is() {
     // Its Inbox opens, the file's mail in the list.
     assert!(matches!(&s.view, View::Folder { account, folder } if *account == id && folder == "INBOX"), "{:?}", s.view);
     assert_eq!(s.list.iter().map(|m| m.subject.as_str()).collect::<Vec<_>>(), ["kept"]);
-    assert!(std::fs::read_dir(dir.join("SamMail Files")).unwrap().flatten().all(|e| e.path().extension().is_none_or(|x| x != "sammail")));
+    assert!(std::fs::read_dir(dir.join("SamMail Files")).unwrap().flatten().all(|e| e.path().extension().is_none_or(|x| x != "emaildb")));
     // Removed: the file stays where it is.
     let removed = s.run("account.remove", &json!({"account": id})).unwrap();
     assert_eq!(removed["dataFile"].as_str(), Some(path.as_str()));
@@ -439,7 +439,7 @@ fn a_pop_account_uses_its_sammail_file_where_it_is() {
     s.take_jobs();
 
     // Junk, or a file open elsewhere: copied in as before (the copy says why it can't be).
-    let junk = dir.join("junk.sammail");
+    let junk = dir.join("junk.emaildb");
     std::fs::write(&junk, b"not a data file").unwrap();
     let junk = junk.to_string_lossy().into_owned();
     let id = s.run("account.add", &json!({"email": "ana@example.org", "password": "pw", "pop": true, "pst": junk})).unwrap()["account"]
@@ -464,7 +464,7 @@ fn a_new_data_file_is_a_mailbox_kept_on_this_computer() {
     let mut s = Session::open(Some(store.clone()), sammail_model::dates::Clock::new(NOW, 0));
     s.take_jobs();
     std::fs::create_dir_all(dir.join("Archives")).unwrap();
-    let file = dir.join("Archives").join("Old mail.sammail");
+    let file = dir.join("Archives").join("Old mail.emaildb");
     let path = file.to_string_lossy().into_owned();
     let made = s.run("account.newDataFile", &json!({"path": path})).unwrap();
     let id = made["account"].as_str().unwrap().to_string();
@@ -502,8 +502,8 @@ fn a_new_data_file_is_a_mailbox_kept_on_this_computer() {
     let accounts = s.accounts.len();
     for (bad, why) in [
         (path.clone(), "there already"),
-        (dir.join("Archives").join("Old mail.pst").to_string_lossy().into_owned(), ".sammail"),
-        (dir.join("Not here").join("New.sammail").to_string_lossy().into_owned(), "folder"),
+        (dir.join("Archives").join("Old mail.pst").to_string_lossy().into_owned(), ".emaildb"),
+        (dir.join("Not here").join("New.emaildb").to_string_lossy().into_owned(), "folder"),
     ] {
         let e = s.run("account.newDataFile", &json!({"path": bad})).unwrap_err().to_string();
         assert!(e.contains(why), "{bad}: {e}");
