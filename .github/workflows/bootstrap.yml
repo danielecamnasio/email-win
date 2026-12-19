@@ -103,6 +103,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist/portable | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/E-mail.exe dist/portable/
+          Copy-Item OFL-NunitoSans.txt dist/portable/
           Copy-Item packaging/windows/portable.txt dist/portable/
           Set-Content -Path dist/portable/commit.txt -Value $env:GITHUB_SHA
           foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'ATTRIBUTION.md') {
@@ -142,4 +143,3 @@ jobs:
           path: dist/portable/
           if-no-files-found: error
 
-# Build the actual One UI client; package version remains 0.1.1 until v0.2 is approved.

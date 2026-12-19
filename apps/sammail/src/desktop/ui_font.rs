@@ -1,9 +1,5 @@
-//! The interface's font: the system's own UI typeface, read from where the system keeps it (never
-//! bundled), with a Semibold for the interface's emphasis as Windows' and Apple's guidelines have
-//! it (a premium look: one UI face, Regular and Semibold, no Bold in the interface).
-//!
-//! - Windows 11: Segoe UI Variable, one variable font drawn at each weight; Windows 10: Segoe UI's
-//!   Regular, Semibold and Bold files.
+//! Windows uses the bundled OFL Nunito Sans variable font for the interface.
+//! Other platforms keep their platform faces and PDFs use static system fonts.
 //! - macOS: the system font (SF), a variable font; Arial where it can't be read.
 //! - Linux and the BSDs: Noto Sans with its SemiBold; DejaVu Sans, which has none, after it.
 //!
@@ -44,15 +40,15 @@ impl System {
 
 /// The interface's font on this computer.
 pub(crate) fn ui_font() -> UiFont {
+    if cfg!(target_os = "windows") {
+        return UiFont {
+            regular: Some(include_bytes!("../../../../assets/fonts/NunitoSans.ttf").to_vec()),
+            weights: Some([450.0, 620.0, 740.0]),
+            ..UiFont::default()
+        };
+    }
     let windows = super::windows_fonts_dir();
     let read = |path: &Path| super::fonts::first_readable([(path.to_path_buf(), 0)]).map(|(bytes, _)| bytes);
-    if cfg!(target_os = "windows") {
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            let dir = PathBuf::from(local).join("Microsoft").join("Windows").join("Fonts");
-            let local_font = choose(System::Windows, &dir, &read);
-            if local_font.regular.is_some() { return local_font; }
-        }
-    }
     choose(System::this(), &windows, &read)
 }
 

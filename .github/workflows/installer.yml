@@ -133,7 +133,7 @@ jobs:
           $p = Start-Process $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0 -or !(Test-Path (Join-Path $dest 'E-mail.exe'))) { throw 'Install test failed' }
           $stage = (Resolve-Path installer/inno/stage/payload).Path
-          foreach ($required in 'E-mail.exe','E-mail.cer','commit.txt','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md') {
+          foreach ($required in 'E-mail.exe','E-mail.cer','commit.txt','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md','OFL-NunitoSans.txt') {
             if (!(Test-Path -LiteralPath (Join-Path $stage $required) -PathType Leaf)) { throw "Required packaged file missing: $required" }
           }
           foreach ($file in Get-ChildItem -LiteralPath $stage -File -Recurse -Force) {
@@ -175,7 +175,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'e1635d5cecbe14c0366c3dce9583f0a87ef4703a'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '26ad9fde177b2488188d5061ac1bca7097de4c13'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -184,10 +184,11 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Require only packaging workflow changes since tested revision
+      - name: Verify release version and font
         run: |
-          test "$(git rev-parse HEAD^)" = 'e1635d5cecbe14c0366c3dce9583f0a87ef4703a'
-          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/installer.yml'
+          test "$(git rev-parse HEAD^)" = '26ad9fde177b2488188d5061ac1bca7097de4c13'
+          grep -Fx 'version = "1.1.0"' Cargo.toml
+          echo 'f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d  assets/fonts/NunitoSans.ttf' | sha256sum --check -
       - uses: actions/download-artifact@v4
         with:
           name: E-mail-Inno-Setup-x64-test-${{ github.run_number }}
@@ -206,5 +207,5 @@ jobs:
           cd release
           tr -d '\r' < ../verification/SHA256.txt | sha256sum --check -
           digest=$(sha256sum E-mail-Setup-x64.exe | cut -d ' ' -f1)
-          printf 'Client di posta elettronica per Windows 10 e 11 x64. Scarica E-mail-Setup-x64.exe per installare il programma.\n\nLa firma è autofirmata. Windows può indicare un editore sconosciuto.\n\nSHA-256 del programma di installazione\n\n`%s`\n' "$digest" > notes.md
-          gh release create v1.0.0 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.0.0' --notes-file notes.md
+          printf 'Versione stabile per Windows 10 e 11 x64.\n\n- Nuovo carattere Nunito Sans.\n- Elenco messaggi con angoli arrotondati e margini uniformi.\n- Barra superiore semplificata e nome E-mail aggiornato.\n- Controllo delle versioni stabili su GitHub con download a scelta.\n\n Scarica E-mail-Setup-x64.exe per installare il programma.\n\nLa firma è autofirmata. Windows può indicare un editore sconosciuto.\n\nSHA-256 del programma di installazione\n\n`%s`\n' "$digest" > notes.md
+          gh release create v1.1.0 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.1.0' --notes-file notes.md

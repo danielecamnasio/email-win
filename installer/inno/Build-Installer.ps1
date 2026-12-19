@@ -14,6 +14,7 @@ if ($version -notmatch '^\d+\.\d+\.\d+([+-][A-Za-z0-9.-]+)?$') { throw 'Invalid 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force (Join-Path $stage 'payload') | Out-Null
 Copy-Item (Join-Path $PayloadDir 'E-mail.exe') (Join-Path $stage 'payload')
+Copy-Item (Join-Path $SourceRoot 'OFL-NunitoSans.txt') (Join-Path $stage 'payload')
 foreach ($f in 'LICENSE','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README.md','commit.txt','E-mail.cer') {
     $from = Join-Path $PayloadDir $f
     if ($f -eq 'README.md') { $from = Join-Path $root 'docs/README.md' }
