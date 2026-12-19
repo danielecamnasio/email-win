@@ -228,13 +228,12 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             let chev = m.rect(egui::Rect::from_min_size(egui::pos2(rect.min.x + 6.0, rect.center().y - 6.0), vec2(12.0, 12.0)));
             icons::paint(ui.painter(), chev, if open { Icon::ChevronDown } else { m.closed() }, t.dim);
             let provider = crate::look::providers::Provider::from_email(&a.config.email);
-            let marker = s.prefs.account_markers.get(&a.config.id).copied().unwrap_or(a.config.color);
-            ui.painter().circle_filled(m.pos(egui::pos2(rect.min.x + 23.0, rect.center().y)), 3.5, theme::account_color(marker));
+            let center_y = rect.center().y;
             let label_offset = if let Some(provider) = provider {
-                let badge = m.rect(egui::Rect::from_center_size(egui::pos2(rect.min.x + 39.0, rect.center().y), vec2(19.0, 19.0)));
+                let badge = m.rect(egui::Rect::from_center_size(egui::pos2(rect.min.x + 32.0, center_y), vec2(19.0, 19.0)));
                 crate::look::providers::paint(ui.painter(), badge, provider);
-                53.0
-            } else { 34.0 };
+                46.0
+            } else { 23.0 };
             let original_label =
                 if a.is_local() && !a.is_data_file() { tf!("{email} (sample)", email = a.config.email) } else { a.mailbox_name().to_string() };
             let label = s.prefs.account_labels.get(&a.config.id).cloned().unwrap_or_else(|| original_label.clone());
@@ -275,8 +274,8 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
             }
             let g = crate::widgets::one_line(ui, &label, theme::semibold(size.heading), t.text, rect.width() - label_offset - 8.0 - inset - ring);
             let resp = if g.elided { resp.on_hover_text(&label) } else { resp };
-            let text_top = rect.center().y - g.size().y / 2.0;
-            ui.painter().galley(egui::pos2(m.start(rect.min.x + label_offset, g.size().x), text_top - 1.0), g, t.text);
+            let text_top = center_y - g.size().y / 2.0;
+            ui.painter().galley(egui::pos2(m.start(rect.min.x + label_offset, g.size().x), text_top), g, t.text);
             if resp.clicked() {
                 acts.push(Action::Run("view.collapse", json!({"key": key})));
             }
@@ -305,9 +304,6 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, minimize: bool, acts: &mut Vec
                         ui.data_mut(|d| d.remove::<String>(edit_id));
                         ui.close();
                     }
-                });
-                crate::menus::submenu(ui, tl!("Account color"), |ui| {
-                    crate::widgets::account_marker_choices(ui, marker, &config.id, acts);
                 });
                 ui.separator();
                 // This account's mail (issue #104: it was every account's).

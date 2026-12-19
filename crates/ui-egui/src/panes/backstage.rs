@@ -118,6 +118,10 @@ fn kind(a: &AccountState) -> &'static str {
 /// What the File page's rail lists, top to bottom.
 pub(crate) const RAIL_LABELS: [&str; 9] = ["Back", "Info", "Open & Export", "Save as", "Save attachments", "Print", "Options", "About", "Exit"];
 
+fn settings_background(t: &Tokens) -> egui::Color32 {
+    if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xF5) }
+}
+
 /// Settings and account management in a centered modal, with the mail workspace behind it.
 /// The existing pages and actions are reused; nested account dialogs are drawn above this one.
 pub(crate) fn show_popup(s: &Session, st: &mut UiState, ctx: &egui::Context, acts: &mut Vec<Action>) {
@@ -129,7 +133,7 @@ pub(crate) fn show_popup(s: &Session, st: &mut UiState, ctx: &egui::Context, act
     let width = (available.x - 76.0).clamp(280.0, 920.0);
     let height = (available.y - 96.0).clamp(180.0, 640.0);
     let frame = egui::Frame::new()
-        .fill(if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xF5) })
+        .fill(settings_background(&t))
         .stroke(egui::Stroke::new(1.0, t.border))
         .corner_radius(crate::sizes::SURFACE_RADIUS)
         .inner_margin(Margin::same(18));
@@ -172,7 +176,9 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     side.exact_size(rail).show_separator_line(false).frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).corner_radius(18).inner_margin(Margin::symmetric(4, 10))).show(ui, |ui| {
         // It scrolls in a short window: Options' parts under it took the rest past the
         // window's bottom, out of reach (About, Exit and the last parts, at the smallest).
-        egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
+        let rail_clip = ui.available_rect_before_wrap();
+        let rail_scroll = egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).id_salt("backstage-rail").auto_shrink(false).show(ui, |ui| {
+            ui.set_clip_rect(ui.clip_rect().intersect(rail_clip));
             ui.spacing_mut().item_spacing.y = 4.0;
             let r = rail_item(ui, &t, Icon::Back, "Back", false);
             if r.clicked() {
@@ -215,10 +221,13 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }
         });
+        widgets::round_scroll(ui, rail_scroll.inner_rect, settings_background(&t));
     });
     egui::CentralPanel::default().frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).inner_margin(Margin::same(8)).corner_radius(18)).show(ui, |ui| {
         let content_width = ui.available_width();
-        egui::ScrollArea::both().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("backstage").show(ui, |ui| {
+        let clip = ui.available_rect_before_wrap();
+        let page_scroll = egui::ScrollArea::both().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink(false).id_salt("backstage").show(ui, |ui| {
+            ui.set_clip_rect(ui.clip_rect().intersect(clip));
             ui.set_width(content_width.max(360.0));
             egui::Frame::new().inner_margin(Margin { left: 10, right: 12, top: 8, bottom: 16 }).show(ui, |ui| {
                 // Against the side the text starts on, as every row on the page: in Arabic and
@@ -244,6 +253,12 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                 });
             });
         });
+        let mut visible = page_scroll.inner_rect;
+        if page_scroll.content_size.x <= visible.width() + 1.0 {
+            visible.min.x += 10.0;
+            visible.max.x -= 12.0;
+        }
+        widgets::round_scroll(ui, visible, settings_background(&t));
     });
     if !close {
         st.backstage = Some(b);

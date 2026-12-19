@@ -15,7 +15,10 @@ pub(super) use clipboard::{ClipboardKeys, clipboard_files, clipboard_html, read_
 
 use std::path::PathBuf;
 
-/// The committed app icon (`cargo xtask icons`), at 64 pixels.
+/// Keep Windows title, taskbar, drag and tray icons in sync.
+#[cfg(target_os = "windows")]
+const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/email.png");
+#[cfg(not(target_os = "windows"))]
 const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/64x64/apps/io.github.zidan44.SamMail.png");
 
 /// The window icon: the app icon, or egui's default if it can't be decoded.

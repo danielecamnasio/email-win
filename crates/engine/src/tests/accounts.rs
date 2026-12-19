@@ -20,6 +20,17 @@ mod trusting;
 mod which_account;
 
 #[test]
+fn account_labels_work_without_colour_overrides() {
+    let mut s = sample_session("account-label-only");
+    let cmd = "view.accountAppearance";
+    s.run(cmd, &json!({"account":"sample", "label":" Casa "})).unwrap();
+    assert!(s.run(cmd, &json!({"account":"sample", "color":1, "label":"Other"})).is_err());
+    assert_eq!(s.prefs.account_labels.get("sample").map(String::as_str), Some("Casa"));
+    s.run(cmd, &json!({"account":"sample", "label":""})).unwrap();
+    assert!(!s.prefs.account_labels.contains_key("sample"));
+}
+
+#[test]
 fn jmap_accounts_need_no_imap_servers() {
     let store = temp("jmap-account");
     let mut s = Session::open(Some(store), sammail_model::dates::Clock::new(NOW, 0));

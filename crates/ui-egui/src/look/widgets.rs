@@ -21,29 +21,30 @@ pub(crate) use row_actions::row_actions;
 pub use segments::{segmented, toggle_segments};
 pub use welcome::welcome;
 
-/// Shared account marker selector, drawn inside the current menu.
-pub(crate) fn account_marker_choices(ui: &mut Ui, current: u8, account: &str, acts: &mut Vec<Action>) {
-    let t = Tokens::of(ui);
-    ui.set_min_width(164.0);
-    for (n, name) in ["Blue", "Coral", "Purple", "Green", "Cobalt", "Pink", "Olive", "Indigo"].into_iter().enumerate() {
-        let on = current == n as u8;
-        let label = tl!(name);
-        let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width().max(164.0), 32.0), Sense::click());
-        named(ui, &resp, label, true, Some(on));
-        if on || resp.hovered() {
-            ui.painter().rect_filled(r, 12, if on { t.accent_soft } else { t.hover });
-        }
-        let m = crate::bidi::Mirror::new(r);
-        ui.painter().circle_filled(m.pos(egui::pos2(r.left() + 19.0, r.center().y)), 6.0, theme::account_color(n as u8));
-        let g = ui.painter().layout_no_wrap(label.to_string(), theme::regular(crate::sizes::BODY), t.text);
-        ui.painter().galley(egui::pos2(m.start(r.left() + 36.0, g.size().x), r.center().y - g.size().y / 2.0), g, t.text);
-        if resp.clicked() {
-            acts.push(Action::Run("view.accountAppearance", serde_json::json!({"account": account, "color": n})));
-            ui.close();
+/// Cover only the pixels outside the scroll viewport's four rounded corners.
+/// Paint after the rows so selection, hover and scrolling respect the same boundary.
+pub(crate) fn round_scroll(ui: &Ui, rect: egui::Rect, background: Color32) {
+    let radius = f32::from(crate::sizes::SURFACE_RADIUS).min(rect.width() * 0.5).min(rect.height() * 0.5);
+    if radius <= 0.0 || !rect.is_finite() {
+        return;
+    }
+    let mut mesh = egui::Mesh::default();
+    for (x, sx) in [(rect.left(), 1.0), (rect.right(), -1.0)] {
+        for (y, sy) in [(rect.top(), 1.0), (rect.bottom(), -1.0)] {
+            let start = mesh.vertices.len() as u32;
+            mesh.colored_vertex(egui::pos2(x, y), background);
+            for i in 0..=16_u32 {
+                let angle = std::f32::consts::FRAC_PI_2 * i as f32 / 16.0;
+                let point = egui::pos2(x + sx * radius * (1.0 - angle.cos()), y + sy * radius * (1.0 - angle.sin()));
+                mesh.colored_vertex(point, background);
+                if i > 0 {
+                    mesh.add_triangle(start, start + i, start + i + 1);
+                }
+            }
         }
     }
+    ui.painter().add(egui::Shape::mesh(mesh));
 }
-
 
 /// The ribbon's buttons as it's drawn: those from `icons_from` on are icons alone, their labels
 /// tooltips (it didn't fit the window); how wide each label is, and how far right (and left, for

@@ -359,6 +359,9 @@ fn laid_out(ui: &mut Ui, id: egui::Id, role: egui::accesskit::Role, max: f32, fi
                 .max_height(room)
                 .min_scrolled_height(room)
                 .show(ui, |ui| from_start(ui, id, body));
+            if scrolled.content_size.y > scrolled.inner_rect.height() {
+                crate::widgets::round_scroll(ui, scrolled.inner_rect, Tokens::of(ui).surface);
+            }
             // Its buttons' place, taken by its row: laid out again when it moves (as it opens,
             // or grows), so they're never drawn a frame out of place.
             let taken = ui.data(|data| data.get_temp::<Footer>(footer_id())).is_some_and(|f| f.taken);

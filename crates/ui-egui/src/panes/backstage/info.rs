@@ -31,7 +31,7 @@ pub(super) fn info(
     }
     // What's used every day first; S/MIME and OpenPGP after, in one part that opens (they came
     // first, putting automatic replies and rules two screens down).
-    account_settings(s, t, ui, a, acts);
+    account_settings(t, ui, a, acts);
     automatic_replies(t, ui, a, &s.clock, acts);
     rules(s, t, ui, a, acts);
     data_file::mailbox(s, t, has_files, ui, a, b, acts);
@@ -131,7 +131,7 @@ fn servers(a: &AccountState) -> String {
 }
 
 /// Account settings: where it connects, and every change to it, each with its own button.
-fn account_settings(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Action>) {
+fn account_settings(t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Action>) {
     let id = &a.config.id;
     let servers = servers(a);
     card(ui, t, tl!("Account settings"), Some(tl!("Change this account's name, servers and sign-in, or its signature.")), |ui| {
@@ -142,14 +142,6 @@ fn account_settings(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts
             if !a.is_local() && a.config.graph.is_none() && ui.button(tl!("Server settings…")).clicked() {
                 acts.push(Action::Dialog(Dialog::edit_account(&a.config)));
             }
-        });
-        let marker = s.prefs.account_markers.get(id).copied().unwrap_or(a.config.color);
-        setting_row(ui, t, false, name(t, tl!("Account color")), None, |ui| {
-            let (dot, _) = ui.allocate_exact_size(vec2(18.0, 24.0), Sense::hover());
-            ui.painter().circle_filled(dot.center(), 6.0, theme::account_color(marker));
-            crate::menus::submenu(ui, tl!("Account color"), |ui| {
-                widgets::account_marker_choices(ui, marker, id, acts);
-            });
         });
         // Its other addresses (issue #81): the same mailbox's, to send from. Not a data file's,
         // which sends nothing.
