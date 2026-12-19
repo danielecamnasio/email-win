@@ -14,6 +14,9 @@ use crate::theme;
 use crate::widgets;
 use crate::{Action, Dialog, UiState};
 
+pub(crate) const CARD_INSET: u8 = 5;
+const CARD_RADIUS: u8 = crate::sizes::SURFACE_RADIUS - CARD_INSET;
+
 mod columns;
 mod row;
 
@@ -511,10 +514,10 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
                         let radius = egui::CornerRadius {
                             nw: if first_in_group { 16 } else { 0 },
                             ne: if first_in_group { 16 } else { 0 },
-                            sw: if last_in_group { 16 } else { 0 },
-                            se: if last_in_group { 16 } else { 0 },
+                            sw: if last_in_group { CARD_RADIUS } else { 0 },
+                            se: if last_in_group { CARD_RADIUS } else { 0 },
                         };
-                        let card = r.shrink2(vec2(5.0, 0.0));
+                        let card = r.shrink2(vec2(f32::from(CARD_INSET), 0.0));
                         let fill = if t.dark { egui::Color32::from_gray(0x20) } else { egui::Color32::from_gray(0xF5) };
                         ui.painter().rect_filled(card, radius, fill);
                     }
@@ -554,22 +557,27 @@ fn list_body(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>)
         }
         // A group may continue below the viewport. Clip the visible card, including
         // selection and hover paint, without moving the rows or changing scroll range.
+        let inset = f32::from(CARD_INSET);
         if total > viewport.bottom() && s.prefs.groups && !s.prefs.single_line {
-            round_list_bottom(ui.painter(), bounds, t.surface);
+            round_list_bottom(ui.painter(), bounds.shrink2(vec2(inset, 0.0)), f32::from(CARD_RADIUS), t.surface);
         }
+        // Restore the outside of the pane where rectangular row paint crosses its curve.
+        let mut pane = bounds;
+        pane.max.y += inset;
+        round_list_bottom(ui.painter(), pane, f32::from(crate::sizes::SURFACE_RADIUS), t.bg);
     });
     st.list_rows = Some(cached);
 }
 
 /// Cover only the two slivers outside the bottom quarter circles with the pane colour.
-fn round_list_bottom(painter: &egui::Painter, bounds: Rect, surface: Color32) {
-    let card = bounds.shrink2(vec2(5.0, 0.0));
-    let radius = 16.0_f32.min(card.width() * 0.5).min(card.height());
+fn round_list_bottom(painter: &egui::Painter, card: Rect, radius: f32, surface: Color32) {
+    let radius = radius.min(card.width() * 0.5).min(card.height());
     if radius <= 0.0 {
         return;
     }
     let mut mesh = egui::Mesh::default();
-    for (edge, side, sign) in [(bounds.left(), card.left(), 1.0), (bounds.right(), card.right(), -1.0)] {
+    for (side, sign) in [(card.left(), 1.0), (card.right(), -1.0)] {
+        let edge = side - sign * f32::from(CARD_INSET);
         let start = mesh.vertices.len() as u32;
         for i in 0..=16_u32 {
             let angle = std::f32::consts::FRAC_PI_2 * i as f32 / 16.0;
