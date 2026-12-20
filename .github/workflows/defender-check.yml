@@ -1,0 +1,24 @@
+name: Defender scanner self-test
+on:
+  push:
+    branches: [beta]
+    paths: ['.github/scripts/Scan-Defender.ps1', '.github/workflows/defender-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check missing file rejection and scan two Windows executables
+        shell: pwsh
+        run: |
+          $rejected = $false
+          try { ./.github/scripts/Scan-Defender.ps1 -Files 'missing.exe' }
+          catch [System.Management.Automation.ItemNotFoundException] { $rejected = $true }
+          if (!$rejected) { throw 'Missing input accepted' }
+          ./.github/scripts/Scan-Defender.ps1 -Files "$env:WINDIR/System32/where.exe","$env:WINDIR/System32/whoami.exe"
