@@ -4264,7 +4264,7 @@ dependencies = [
 
 [[package]]
 name = "sammail"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "arboard",
  "blake2 0.11.0",
@@ -4314,7 +4314,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-cli"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "chrono",
  "craft-control",
@@ -4327,7 +4327,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-engine"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "aes-gcm 0.11.1",
  "craft-plist",
@@ -4354,7 +4354,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-host"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "chrono",
  "iana-time-zone",
@@ -4366,7 +4366,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-jmap"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "log",
  "sammail-mime",
@@ -4379,7 +4379,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-keys"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "core-foundation 0.10.1",
  "cryptoki",
@@ -4398,7 +4398,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-mapi"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "windows-registry 0.101.0",
  "winresource",
@@ -4407,7 +4407,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-mime"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "craft-odf",
  "craft-opc",
@@ -4427,7 +4427,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-model"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -4440,7 +4440,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-net"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "blake2 0.11.0",
  "cfb",
@@ -4480,7 +4480,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-pgp"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "getrandom 0.4.4",
  "sammail-model",
@@ -4493,7 +4493,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-print"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "harfrust 0.16.2",
  "image",
@@ -4504,7 +4504,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-pst"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "craft-atomic",
  "log",
@@ -4513,7 +4513,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-smime"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "aes 0.9.4",
  "aes-gcm 0.11.1",
@@ -4542,7 +4542,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-store"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "craft-atomic",
  "dirs",
@@ -4559,7 +4559,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-ui-egui"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "accesskit_consumer",
  "craft-heif",
@@ -4579,7 +4579,7 @@ dependencies = [
 
 [[package]]
 name = "sammail-web"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "eframe",
  "egui",

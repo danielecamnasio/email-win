@@ -175,7 +175,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '26ad9fde177b2488188d5061ac1bca7097de4c13'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '35cde545a68a736e94a82a30b4e40776634e9a2b'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -186,8 +186,8 @@ jobs:
           persist-credentials: false
       - name: Verify release version and font
         run: |
-          test "$(git rev-parse HEAD^)" = '26ad9fde177b2488188d5061ac1bca7097de4c13'
-          grep -Fx 'version = "1.1.0"' Cargo.toml
+          test "$(git rev-parse HEAD^)" = '48c0089562b6001e46ac87667a80d7bd0827e01e'
+          grep -Fx 'version = "1.1.1"' Cargo.toml
           echo 'f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d  assets/fonts/NunitoSans.ttf' | sha256sum --check -
       - uses: actions/download-artifact@v4
         with:
@@ -207,5 +207,19 @@ jobs:
           cd release
           tr -d '\r' < ../verification/SHA256.txt | sha256sum --check -
           digest=$(sha256sum E-mail-Setup-x64.exe | cut -d ' ' -f1)
-          printf 'Versione stabile per Windows 10 e 11 x64.\n\n- Nuovo carattere Nunito Sans.\n- Elenco messaggi con angoli arrotondati e margini uniformi.\n- Barra superiore semplificata e nome E-mail aggiornato.\n- Controllo delle versioni stabili su GitHub con download a scelta.\n\n Scarica E-mail-Setup-x64.exe per installare il programma.\n\nLa firma è autofirmata. Windows può indicare un editore sconosciuto.\n\nSHA-256 del programma di installazione\n\n`%s`\n' "$digest" > notes.md
-          gh release create v1.1.0 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.1.0' --notes-file notes.md
+          cat > notes.md <<'NOTES'
+          Versione stabile per Windows 10 e 11 x64.
+          
+          Scarica ed esegui E-mail-Setup-x64.exe. La firma è autofirmata e Windows può mostrare un avviso di editore sconosciuto.
+          
+          - Nuova icona di E-mail e schermata Informazioni aggiornata.
+          - Nomi degli account centrati accanto al logo e rimozione del selettore dei colori.
+          - Angoli arrotondati negli elenchi delle impostazioni.
+          - Controllo degli aggiornamenti e download dal nuovo repository email-win.
+          
+          **Prima del primo avvio, salva una copia di sicurezza del profilo e degli archivi.** La versione installata sposta il profilo in `%LOCALAPPDATA%\E-mail`. Gli archivi registrati nella cartella predefinita di Documenti passano alla sottocartella `Dati`. Dopo la verifica delle copie vengono rimossi gli originali. Se Documenti è sincronizzata con OneDrive, la rimozione può propagarsi al cloud. I percorsi personalizzati restano invariati.
+          
+          SHA-256 del programma di installazione
+          NOTES
+          printf '\n`%s`\n' "$digest" >> notes.md
+          gh release create v1.1.1 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.1.1' --notes-file notes.md --latest
