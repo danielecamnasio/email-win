@@ -1,0 +1,47 @@
+name: Inspect published E-mail 1.1.1 without executing it
+on:
+  push:
+    branches: ['audit/defender-v1.1.1']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch release asset and verify exact build 54 digest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'E-mail-Setup-x64.exe'
+          gh release download v1.1.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'E-mail-Setup-x64.exe' --output "$file"
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+          if ($hash -ne '1b708c7d0b7f7e47aaf09a9a426e445bee270aa0294d6edb7b23703c2fc9727f' -or (Get-Item $file).Length -ne 24509360) { throw 'Unexpected release asset' }
+          Write-Host "Release digest verified $hash"
+      - name: Scan the original asset without installation
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'E-mail-Setup-x64.exe'
+          try {
+            ./.github/scripts/Scan-Defender.ps1 -Files $file
+          } finally {
+            Get-MpThreat | Format-List ThreatID,ThreatName,Resources
+          }
+      - name: Compare signer with the original build log without adding trust
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'E-mail-Setup-x64.exe'
+          $signature = Get-AuthenticodeSignature -FilePath $file
+          Write-Host "Authenticode status $($signature.Status) $($signature.StatusMessage)"
+          if ($signature.SignerCertificate.Thumbprint -ne 'B84B802AAA3F65D9B60FDD4DCD25B46B0B03F502') { throw 'Unexpected signer' }
+          Write-Host 'Signer matches build 54'
+      - name: Delete local copy
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'E-mail-Setup-x64.exe') -Force -ErrorAction SilentlyContinue
