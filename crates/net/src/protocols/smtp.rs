@@ -225,7 +225,7 @@ fn sign_in_to<S: Read + Write + Timeouts>(conn: &mut Conn<S>, offers: &Offers, s
         SignInMethod::Password if offered.is_empty() => Err(NetError::Auth(
             "the outgoing server offers no sign-in: if it takes mail without one, choose No sign-in in the account's Server settings".into(),
         )),
-        _ => Err(NetError::Auth(format!("the outgoing server offers no sign-in SamMail can use; it offers: {}", names(&offered)))),
+        _ => Err(NetError::Auth(format!("the outgoing server offers no sign-in E-mail can use; it offers: {}", names(&offered)))),
     }
 }
 

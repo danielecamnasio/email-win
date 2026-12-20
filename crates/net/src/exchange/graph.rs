@@ -29,7 +29,7 @@ pub const DEFAULT_URL: &str = "https://graph.microsoft.com/v1.0";
 const MAX_JSON: usize = 32 << 20;
 /// Why a received message's subject wasn't changed on Microsoft 365 (issue #392): from 31
 /// December 2026 Microsoft asks for a permission an administrator grants (Mail-Advanced.ReadWrite).
-pub const SUBJECT_REFUSED: &str = "Microsoft 365 needs an administrator to allow SamMail to change a received message's subject";
+pub const SUBJECT_REFUSED: &str = "Microsoft 365 needs an administrator to allow E-mail to change a received message's subject";
 /// Why it wasn't changed when Microsoft 365 refuses the change itself (its reference has a
 /// received message's subject changed only on a draft).
 pub const SUBJECT_UNCHANGEABLE: &str = "Microsoft 365 didn't let this message's subject be changed";
@@ -94,7 +94,7 @@ fn check(resp: &Response) -> Result<()> {
 
 /// What a Microsoft account without a mailbox Graph can reach gets (a personal account made
 /// with a Gmail or other address, a mailbox on premises).
-pub(crate) const NO_MAILBOX: &str = "this Microsoft account has no Outlook.com or Microsoft 365 mailbox that SamMail can reach. \
+pub(crate) const NO_MAILBOX: &str = "this Microsoft account has no Outlook.com or Microsoft 365 mailbox that E-mail can reach. \
 If its mail is with another provider (such as Gmail), add it with that provider's settings instead";
 
 fn status_error(status: u16, body: &[u8]) -> Result<()> {

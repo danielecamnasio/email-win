@@ -97,7 +97,7 @@ impl Worker {
             return Ok(t.access.clone());
         }
         let p = crate::oauth::provider_for_account(&self.acc)
-            .ok_or_else(|| NetError::Auth(format!("signing in with {id} isn't set up in this copy of SamMail")))?;
+            .ok_or_else(|| NetError::Auth(format!("signing in with {id} isn't set up in this copy of E-mail")))?;
         let t = crate::oauth::refresh(&p, &auth.secret).inspect_err(|e| {
             // The refresh token itself refused: only signing in again helps.
             if matches!(e, NetError::Auth(_)) {

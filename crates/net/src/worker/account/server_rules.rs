@@ -61,7 +61,7 @@ impl Worker {
     /// that isn't in the folder list here (the rule is then made in another program).
     fn exchange_rules(&mut self, set: Option<&(Vec<ServerRuleOp>, bool)>) -> Result<(ServerRules, bool)> {
         let Some(Conn::Ews(c)) = &self.conn else {
-            return Err(NetError::No("only an Exchange account keeps rules on its server that SamMail can show".into()));
+            return Err(NetError::No("only an Exchange account keeps rules on its server that E-mail can show".into()));
         };
         let (jstate, folders) = (&self.jstate, &self.folders);
         let missed = std::cell::Cell::new(false);

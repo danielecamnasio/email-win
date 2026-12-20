@@ -379,7 +379,7 @@ fn write_request<S: Write>(s: &mut S, req: &Request, url: &Url, keep: bool) -> R
     let mut head = format!("{} {} HTTP/1.1\r\nHost: {host}\r\nConnection: {}\r\n", req.method, url.path, if keep { "keep-alive" } else { "close" });
     // SamMail's own name, unless the request gives another (an account's own User-Agent).
     if !req.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("User-Agent")) {
-        head.push_str(&format!("User-Agent: SamMail/{}\r\n", env!("CARGO_PKG_VERSION")));
+        head.push_str(&format!("User-Agent: E-mail/{}\r\n", env!("CARGO_PKG_VERSION")));
     }
     if !req.headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("Accept")) {
         head.push_str("Accept: */*\r\n");

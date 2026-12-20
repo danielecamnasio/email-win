@@ -158,7 +158,7 @@ pub(crate) fn keep_draft(
     // older, and that one stays.
     let source = Digest::of(&raw);
     if !newest && order.lock().is_ok_and(|o| o.older(account, source.hash(), &draft)) {
-        log::info!("{account}: a save older than the draft kept as SamMail closed is left");
+        log::info!("{account}: a save older than the draft kept as E-mail closed is left");
         return Ok(());
     }
     // Its source written first, then the list; the sources of those it replaces go after that.

@@ -132,6 +132,9 @@ pub(crate) fn show_popup(s: &Session, st: &mut UiState, ctx: &egui::Context, act
     let available = ctx.content_rect().size();
     let width = (available.x - 76.0).clamp(280.0, 920.0);
     let height = (available.y - 96.0).clamp(180.0, 640.0);
+    // Content tests lay out the entire page to inspect labels below the scroll fold.
+    #[cfg(test)]
+    let height = ctx.data(|d| d.get_temp::<f32>(egui::Id::new("settings-content-height"))).unwrap_or(height);
     let frame = egui::Frame::new()
         .fill(settings_background(&t))
         .stroke(egui::Stroke::new(1.0, t.border))
@@ -774,7 +777,7 @@ fn about(
         }
         setting_row(ui, t, false, name(t, tl!("Source code and issues")), None, |ui| {
             if ui.button(tl!("Open on GitHub")).clicked() {
-                acts.push(Action::OpenUrl("https://github.com/danielecamnasio/sammail".into()));
+                acts.push(Action::OpenUrl("https://github.com/danielecamnasio/email-win".into()));
             }
         });
     });

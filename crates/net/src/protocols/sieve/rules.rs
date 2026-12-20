@@ -103,7 +103,7 @@ fn one_line(s: &str) -> String {
 /// A rule's test, its actions (indented lines), and the extensions they need.
 fn rule_parts(rule: &Rule, cx: &Context) -> Result<(String, String, Vec<&'static str>), String> {
     if rule.sent {
-        return Err("a rule for mail you send runs in SamMail, not on the server".into());
+        return Err("a rule for mail you send runs in E-mail, not on the server".into());
     }
     if rule.conditions.is_empty() || rule.actions.is_empty() {
         return Err("a rule needs a condition and an action".into());

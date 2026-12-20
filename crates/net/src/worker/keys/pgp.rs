@@ -155,7 +155,7 @@ pub(crate) fn decrypt(
             if to.is_empty() {
                 e.to_string()
             } else {
-                format!("it was encrypted to a key SamMail doesn't have ({}): import that key too (File › Info › Security)", to.join(", "))
+                format!("it was encrypted to a key E-mail doesn't have ({}): import that key too (File › Info › Security)", to.join(", "))
             }
         }
         other => other.to_string(),

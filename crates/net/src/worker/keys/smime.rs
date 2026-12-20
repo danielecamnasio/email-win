@@ -138,7 +138,7 @@ fn open_card(
 
 /// What a kept card PIN that the card refused says ([`KeyError::WrongKeptPin`]). It's forgotten
 /// at once, so it's never tried again: a card locks after a few wrong ones.
-const PIN_WRONG: &str = "the card refused its PIN, so SamMail forgot it: the card would lock if it were tried again (give it again in File › Info › Security › Use a smart card…)";
+const PIN_WRONG: &str = "the card refused its PIN, so E-mail forgot it: the card would lock if it were tried again (give it again in File › Info › Security › Use a smart card…)";
 
 /// The certificates whose keys are held elsewhere: on the cards `module` sees, or in the
 /// system's own store (the macOS Keychain, the Windows certificate store).
@@ -150,7 +150,7 @@ fn find_held(module: Option<&str>, pin: Option<&str>) -> std::result::Result<Vec
         #[cfg(windows)]
         None => sammail_keys::windows::certificates().map_err(|e| e.to_string())?,
         #[cfg(not(any(target_os = "macos", windows)))]
-        None => return Err("this system's keychain can't sign for SamMail: use a smart card's module, or import a .p12 file".into()),
+        None => return Err("this system's keychain can't sign for E-mail: use a smart card's module, or import a .p12 file".into()),
     };
     Ok(found
         .into_iter()

@@ -117,7 +117,7 @@ fn read_rule(el: &El, folder_path: &dyn Fn(RuleFolder<'_>) -> Option<String>) ->
     let flag = |name: &str| el.text_of(name) == Some("true");
     let raw: String = ["Conditions", "Exceptions", "Actions"].iter().filter_map(|n| el.child(n)).map(|p| p.write("t")).collect();
     if raw.len() > MAX_RAW {
-        log::info!("an Inbox rule on the server holds more than SamMail keeps: left out");
+        log::info!("an Inbox rule on the server holds more than E-mail keeps: left out");
         return None;
     }
     let name: String = el.text_of("DisplayName").unwrap_or("").chars().take(256).collect();

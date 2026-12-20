@@ -416,7 +416,7 @@ impl Worker {
                     if let Some(e) = kept {
                         log::error!("{}: message {} sent, but it couldn't be taken out of the Outbox: {e}", self.acc.id, item.id);
                         let message = format!(
-                            "a message was sent, but it couldn't be taken out of the Outbox ({e}): it isn't sent again while SamMail runs; delete it there"
+                            "a message was sent, but it couldn't be taken out of the Outbox ({e}): it isn't sent again while E-mail runs; delete it there"
                         );
                         self.sink.emit(Event::Notice { account: self.id(), message });
                     }

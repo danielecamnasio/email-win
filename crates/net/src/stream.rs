@@ -287,12 +287,12 @@ fn handshake_failed(host: &str, e: &io::Error, peer: Option<SocketAddr>) -> Stri
     if let Some(what) = peer.and_then(|at| legacy::ask(at, host)).and_then(|c| legacy::said(&c)) {
         log::warn!("{host} takes {what}");
         return format!(
-            "{host} offers only older encryption than SamMail uses: asked again with older kinds offered too, it chose {what}. \
-             SamMail needs TLS 1.3, or TLS 1.2 with an ECDHE cipher and AES-GCM or ChaCha20, which the server's administrator can turn on"
+            "{host} offers only older encryption than E-mail uses: asked again with older kinds offered too, it chose {what}. \
+             E-mail needs TLS 1.3, or TLS 1.2 with an ECDHE cipher and AES-GCM or ChaCha20, which the server's administrator can turn on"
         );
     }
     format!(
-        "{host} ended the connection as it was being secured ({e}): it may offer only older encryption than SamMail \
+        "{host} ended the connection as it was being secured ({e}): it may offer only older encryption than E-mail \
          uses (TLS 1.0 or 1.1, or TLS 1.2 without an ECDHE cipher with AES-GCM or ChaCha20), which the server's administrator can turn on"
     )
 }

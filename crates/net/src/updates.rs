@@ -22,7 +22,7 @@ pub mod signed;
 pub use download::{Progress, content_range, download_installer, file_name, part_path, sha256_file};
 
 /// Where SamMail is published.
-pub const REPO: &str = "danielecamnasio/sammail";
+pub const REPO: &str = "danielecamnasio/email-win";
 
 /// Where releases are listed and their files come from: SamMail's GitHub releases, or a copy of
 /// them served on this computer, for trying the updater out (debug builds only, see
@@ -354,7 +354,7 @@ mod tests {
             {"tag_name":"v1.2.0","prerelease":true},
             {"tag_name":"v1.1.0","assets":[
                 {"name":"old-E-mail-Setup-x64.exe"},
-                {"name":"E-mail-Setup-x64.exe","browser_download_url":"https://github.com/danielecamnasio/sammail/releases/download/v1.1.0/E-mail-Setup-x64.exe"}
+                {"name":"E-mail-Setup-x64.exe","browser_download_url":"https://github.com/danielecamnasio/email-win/releases/download/v1.1.0/E-mail-Setup-x64.exe"}
             ]}
         ]"#;
         let releases = parse(body, Some("E-mail-Setup-x64.exe")).unwrap();
@@ -378,15 +378,15 @@ mod tests {
     #[test]
     fn releases_are_read_from_githubs_answer() {
         let body = r#"[
-          {"tag_name": "v0.20.0-test.16", "draft": true, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.20.0-test.16", "assets": []},
+          {"tag_name": "v0.20.0-test.16", "draft": true, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.20.0-test.16", "assets": []},
           {"tag_name": "v0.19.0-test.15", "draft": false, "prerelease": true, "target_commitish": "8bdba5ceb26a8b910102731c634d6998b8ab25d1",
-           "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.19.0-test.15",
+           "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.19.0-test.15",
            "assets": [
-             {"name": "sammail-0.19.0-windows-arm64.msi", "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.19.0-test.15/sammail-0.19.0-windows-arm64.msi"},
-             {"name": "sammail-0.19.0-windows-x64.msi", "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.19.0-test.15/sammail-0.19.0-windows-x64.msi"},
+             {"name": "sammail-0.19.0-windows-arm64.msi", "browser_download_url": "https://github.com/danielecamnasio/email-win/releases/download/v0.19.0-test.15/sammail-0.19.0-windows-arm64.msi"},
+             {"name": "sammail-0.19.0-windows-x64.msi", "browser_download_url": "https://github.com/danielecamnasio/email-win/releases/download/v0.19.0-test.15/sammail-0.19.0-windows-x64.msi"},
              {"name": "sammail-0.19.0-macos-universal.dmg", "browser_download_url": "https://evil.example/sammail.dmg"}
            ]},
-          {"tag_name": "web-0.15.0-2d69edf", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/web-0.15.0-2d69edf", "assets": []},
+          {"tag_name": "web-0.15.0-2d69edf", "draft": false, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/web-0.15.0-2d69edf", "assets": []},
           {"tag_name": "v0.18.0-test.14", "draft": false, "target_commitish": "release", "html_url": "https://evil.example/", "assets": []}
         ]"#;
         let r = parse(body, Some("-windows-x64.msi")).unwrap();
@@ -395,7 +395,7 @@ mod tests {
         assert_eq!((first.version.as_str(), first.build), ("0.19.0", 15));
         assert_eq!(first.commit, "8bdba5ceb26a8b910102731c634d6998b8ab25d1");
         assert!(first.download.ends_with("/sammail-0.19.0-windows-x64.msi"), "{}", first.download);
-        assert_eq!(r[1].page, "https://github.com/danielecamnasio/sammail/releases", "a page elsewhere isn't offered");
+        assert_eq!(r[1].page, "https://github.com/danielecamnasio/email-win/releases", "a page elsewhere isn't offered");
         assert_eq!(r[1].commit, "", "a branch name isn't a commit");
         // Another site's file is never offered for download.
         assert_eq!(parse(body, Some("-macos-universal.dmg")).unwrap()[0].download, "");
@@ -410,12 +410,12 @@ mod tests {
     fn a_files_address_is_its_own_releases() {
         let release = |name: &str, url: &str| {
             format!(
-                r#"[{{"tag_name": "v0.40.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.40.0",
+                r#"[{{"tag_name": "v0.40.0", "draft": false, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.40.0",
                     "assets": [{{"name": "{name}", "browser_download_url": "{url}"}},
                                {{"name": "SHA256SUMS.txt", "browser_download_url": "{url}"}}]}}]"#
             )
         };
-        let base = "https://github.com/danielecamnasio/sammail/releases/download";
+        let base = "https://github.com/danielecamnasio/email-win/releases/download";
         let name = "sammail-0.40.0-windows-x64.msi";
         let own = format!("{base}/v0.40.0/{name}");
         let r = &parse(&release(name, &own), Some("-windows-x64.msi")).unwrap()[0];
@@ -445,14 +445,14 @@ mod tests {
     #[test]
     fn installers_come_with_what_to_check_them_against() {
         let body = r#"[{"tag_name": "v0.21.0-test.19", "draft": false, "target_commitish": "8180a31aa25d1ea4c7e8b4bd94e0f0f2c3a1b2c3",
-          "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.21.0-test.19",
+          "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.21.0-test.19",
           "assets": [
             {"name": "sammail-0.21.0-windows-x64.msi", "size": 31457280,
              "digest": "sha256:9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08",
-             "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/sammail-0.21.0-windows-x64.msi"},
+             "browser_download_url": "https://github.com/danielecamnasio/email-win/releases/download/v0.21.0-test.19/sammail-0.21.0-windows-x64.msi"},
             {"name": "sammail-0.21.0-windows-x64-portable.zip", "size": 9, "digest": "md5:abc",
-             "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/sammail-0.21.0-windows-x64-portable.zip"},
-            {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/SHA256SUMS.txt"}
+             "browser_download_url": "https://github.com/danielecamnasio/email-win/releases/download/v0.21.0-test.19/sammail-0.21.0-windows-x64-portable.zip"},
+            {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/danielecamnasio/email-win/releases/download/v0.21.0-test.19/SHA256SUMS.txt"}
           ]}]"#;
         let msi = &parse(body, Some("-windows-x64.msi")).unwrap()[0];
         assert_eq!((msi.sha256.as_str(), msi.size), ("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", 31_457_280));
@@ -578,12 +578,12 @@ mod tests {
     /// The signature is found beside the checksums, at the address its own release gives it.
     #[test]
     fn the_checksums_signature_is_found_beside_them() {
-        let base = "https://github.com/danielecamnasio/sammail/releases/download/v0.43.0";
+        let base = "https://github.com/danielecamnasio/email-win/releases/download/v0.43.0";
         let body = format!(
-            r#"[{{"tag_name": "v0.43.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.43.0",
+            r#"[{{"tag_name": "v0.43.0", "draft": false, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.43.0",
                  "assets": [{{"name": "SHA256SUMS.txt", "browser_download_url": "{base}/SHA256SUMS.txt"}},
                             {{"name": "SHA256SUMS.txt.minisig", "browser_download_url": "{base}/SHA256SUMS.txt.minisig"}}]}},
-               {{"tag_name": "v0.42.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.42.0",
+               {{"tag_name": "v0.42.0", "draft": false, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.42.0",
                  "assets": [{{"name": "SHA256SUMS.txt.minisig", "browser_download_url": "{base}/SHA256SUMS.txt.minisig"}}]}}]"#
         );
         let r = parse(&body, None).unwrap();
@@ -596,8 +596,8 @@ mod tests {
     #[test]
     fn releases_and_test_builds_and_a_local_feed() {
         let body = r#"[
-          {"tag_name": "v0.33.0", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.33.0", "assets": []},
-          {"tag_name": "v0.33.0-test.31", "draft": false, "html_url": "https://github.com/danielecamnasio/sammail/releases/tag/v0.33.0-test.31", "assets": []}
+          {"tag_name": "v0.33.0", "draft": false, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.33.0", "assets": []},
+          {"tag_name": "v0.33.0-test.31", "draft": false, "html_url": "https://github.com/danielecamnasio/email-win/releases/tag/v0.33.0-test.31", "assets": []}
         ]"#;
         let r = parse(body, None).unwrap();
         assert_eq!(r.iter().map(|r| (r.version.as_str(), r.build, r.pre)).collect::<Vec<_>>(), [("0.33.0", 0, false), ("0.33.0", 31, true)]);

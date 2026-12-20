@@ -50,7 +50,7 @@ pub fn download_installer(
     stop: &AtomicBool,
 ) -> Result<Option<PathBuf>> {
     if feed.ours(&release.download).is_none() {
-        return Err(NetError::No("the release has no installer on SamMail's releases page".into()));
+        return Err(NetError::No("the release has no installer on E-mail's releases page".into()));
     }
     let name = file_name(&release.download).ok_or_else(|| NetError::Protocol("the installer has no usable file name".into()))?;
     let size = release.size.min(MAX_INSTALLER as u64);
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn only_plain_file_names_are_downloaded_to() {
-        let base = "https://github.com/danielecamnasio/sammail/releases/download/v0.21.0-test.19/";
+        let base = "https://github.com/danielecamnasio/email-win/releases/download/v0.21.0-test.19/";
         assert_eq!(file_name(&format!("{base}sammail-0.21.0-windows-x64.msi")), Some("sammail-0.21.0-windows-x64.msi"));
         for bad in ["", "..", ".hidden.msi", "a%2F..%2Fb.msi", "x?y=1", "spaces in.msi"] {
             assert_eq!(file_name(&format!("{base}{bad}")), None, "{bad}");

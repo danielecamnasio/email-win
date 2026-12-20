@@ -27,7 +27,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 6] = [Section::General, Section::Mail, Section::Calendar, Section::DataFiles, Section::Safety, Section::Agents];
+    pub const ALL: [Section; 5] = [Section::General, Section::Mail, Section::DataFiles, Section::Safety, Section::Agents];
 
     pub fn label(self) -> &'static str {
         match self {

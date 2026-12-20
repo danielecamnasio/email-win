@@ -39,7 +39,7 @@ pub fn claim(portable: bool) {
         return;
     }
     if let Err(e) = winsafe::SetCurrentProcessExplicitAppUserModelID(APP_ID) {
-        log::warn!("notifications: SamMail didn't take its app id ({e}): a click on one may do nothing");
+        log::warn!("notifications: E-mail didn't take its app id ({e}): a click on one may do nothing");
     }
 }
 
@@ -50,7 +50,7 @@ pub fn link_ready(root: &std::path::Path) -> bool {
 }
 
 /// The icon shown on SamMail's notifications.
-const ICON: &[u8] = include_bytes!("../../../../assets/app-icon/hicolor/256x256/apps/io.github.zidan44.SamMail.png");
+const ICON: &[u8] = include_bytes!("../../../../assets/app-icon/email.png");
 
 /// Whether toasts can use [`APP_ID`]: registered once, when the first one is shown.
 pub fn registered() -> bool {

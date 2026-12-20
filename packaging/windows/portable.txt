@@ -1,19 +1,19 @@
-SamMail portable mode
+E-mail portable mode
 
-While this file sits next to E-mail.exe, SamMail keeps everything it writes in the
-SamMailData folder beside it: the account list, the window's state, the log and each account's
+While this file sits next to E-mail.exe, E-mail keeps everything it writes in the
+E-mail folder beside it: the account list, the window's state, the log and each account's
 data file. Nothing goes to %APPDATA%, Documents or the Windows registry. Passwords and sign-ins
-are never put in SamMailData: they are held in memory only, and SamMail asks for them again
+are never put in E-mail: they are held in memory only, and E-mail asks for them again
 the next time it starts. When it asks, tick "Remember on this computer" to keep that password in
-this computer's Windows Credential Manager, so SamMail doesn't ask for it again here; another
+this computer's Windows Credential Manager, so E-mail doesn't ask for it again here; another
 computer still asks. Unticked when it's asked for again, or with the account removed, it's taken
 out of Credential Manager. New-mail notifications name neither the sender nor the subject, since
-Windows keeps its notifications. Copy the whole folder to move SamMail with its accounts.
+Windows keeps its notifications. Copy the whole folder to move E-mail with its accounts.
 
-To keep no mail at all, not even in SamMailData, turn on "Online only" for an account (when you
+To keep no mail at all, not even in E-mail, turn on "Online only" for an account (when you
 add it, or in File > Options > Mail): its mail is read from the server and held in memory while
-SamMail runs, and each message downloads when you open it.
+E-mail runs, and each message downloads when you open it.
 
-Delete this file to use the normal per-user folders (%APPDATA%\SamMail and
-Documents\SamMail Files) instead. If SamMailData can't be written (for example on a read-only
-drive), SamMail says so and uses the per-user folders instead.
+Delete this file to use the normal per-user folders (%LOCALAPPDATA%\E-mail and
+%LOCALAPPDATA%\E-mail\Dati) instead. If E-mail can't be written (for example on a read-only
+drive), E-mail says so and uses the per-user folders instead.

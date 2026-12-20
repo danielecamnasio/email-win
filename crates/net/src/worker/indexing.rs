@@ -270,7 +270,7 @@ fn run(rx: &Receiver<Ask>, store: &Store, sink: &Sink, shared: &Shared) {
             // is said once; searches meanwhile read the index as that writer leaves it.
             Err(StoreError::Busy { .. }) => {
                 if !search::held_here(store, &account) && elsewhere.insert(account.clone()) {
-                    log::info!("another copy of SamMail is writing {account}'s search index; searching it as it stands");
+                    log::info!("another copy of E-mail is writing {account}'s search index; searching it as it stands");
                 }
                 want(&mut pending, account, folders, Instant::now() + RETRY);
             }

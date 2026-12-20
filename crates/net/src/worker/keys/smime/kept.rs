@@ -250,10 +250,10 @@ pub(super) fn decrypt(creds: &dyn Credentials, account: &AccountConfig, cms: &[u
     }
     match cur {
         Ok(_) => Err(other(
-            "it was encrypted to a certificate SamMail doesn't have: import that one too (File › Info › Security), and SamMail keeps it to read such mail",
+            "it was encrypted to a certificate E-mail doesn't have: import that one too (File › Info › Security), and E-mail keeps it to read such mail",
         )),
         Err(e) if older_list(creds, account).is_empty() => Err(KeyError::Other(e)),
-        Err(_) => Err(other("it was encrypted to a certificate SamMail doesn't have: import that one (File › Info › Security)")),
+        Err(_) => Err(other("it was encrypted to a certificate E-mail doesn't have: import that one (File › Info › Security)")),
     }
 }
 

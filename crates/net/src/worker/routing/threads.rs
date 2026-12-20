@@ -26,7 +26,7 @@ impl Pool {
     /// (`Event::OpenUrl`), the refresh token goes to the keychain, then the account starts.
     pub(super) fn sign_in(&mut self, account: AccountConfig) {
         let Some(p) = crate::oauth::provider_for_account(&account) else {
-            let error = format!("signing in with {} isn't set up in this copy of SamMail", account.oauth.as_deref().unwrap_or("that provider"));
+            let error = format!("signing in with {} isn't set up in this copy of E-mail", account.oauth.as_deref().unwrap_or("that provider"));
             return self.sink.emit(Event::Status { account: account.id, status: SyncStatus::NeedsPassword { error } });
         };
         let (sink, creds, id) = (self.sink.clone(), self.creds.clone(), account.id.clone());

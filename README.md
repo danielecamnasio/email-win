@@ -1,21 +1,20 @@
 <p align="center">
-  <img src="assets/app-icon/email.png" alt="SamMail" width="100">
+  <img src="assets/app-icon/email.png" alt="E-mail" width="100">
 </p>
 
-<h1 align="center">SamMail</h1>
+<h1 align="center">E-mail</h1>
 
-<p align="center"><strong>Un client di posta elettronica per Windows, scritto in Rust.</strong><br>
-Interfaccia desktop ispirata a Samsung One UI, </p>
+<p align="center"><strong>Un client di posta elettronica per Windows, scritto in Rust.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/danielecamnasio/sammail/actions">Build Windows</a> ·
-  <a href="https://github.com/danielecamnasio/sammail/tree/main">Codice sorgente</a> ·
-  <a href="https://github.com/danielecamnasio/sammail/issues">Segnalazioni</a>
+  <a href="https://github.com/danielecamnasio/email-win/actions">Build Windows</a> ·
+  <a href="https://github.com/danielecamnasio/email-win/tree/main">Codice sorgente</a> ·
+  <a href="https://github.com/danielecamnasio/email-win/issues">Segnalazioni</a>
 </p>
 
 ## Il progetto
 
-SamMail nasce per offrire un'esperienza di posta desktop semplice, ordinata e coerente. Il progetto utilizza Rust per il motore e-mail e egui/eframe per l'interfaccia. Il restyling One UI è un progetto indipendente, non un prodotto ufficiale Samsung.
+E-mail nasce per offrire un'esperienza di posta desktop semplice, ordinata e coerente. Il progetto utilizza Rust per il motore e-mail e egui/eframe per l'interfaccia.
 
 L'obiettivo è concentrarsi sulla posta elettronica, senza trasformare il client in una suite di produttività.
 
@@ -38,9 +37,11 @@ Alcuni provider richiedono password specifiche per le applicazioni o autenticazi
 
 ## Download
 
-La prima versione candidata alla distribuzione stabile è **1.0.0**, nel branch `main`. La pubblicazione è subordinata all'esito della build finale.
+Scarica la [versione stabile](https://github.com/danielecamnasio/email-win/releases/latest). Per verificare gli aggiornamenti apri **Impostazioni → Informazioni → Verifica aggiornamenti**.
 
-1. Aprire [GitHub Actions](https://github.com/danielecamnasio/sammail/actions).
+Per provare una build di sviluppo segui questi passaggi.
+
+1. Aprire [GitHub Actions](https://github.com/danielecamnasio/email-win/actions).
 2. Selezionare una build Windows x64 riuscita del branch `main`.
 3. Scaricare il pacchetto dell'installer nella sezione Artifacts, estrarlo e avviare `E-mail-Setup-x64.exe`.
 
@@ -52,19 +53,19 @@ Per provare una casella dimostrativa locale:
 .\E-mail.exe --sample
 ```
 
-In modalità portatile, mantenere `portable.txt` accanto all'eseguibile. Dati e impostazioni vengono conservati nella cartella `SamMailData`; le password non vi vengono salvate. Consultare [portable.txt](packaging/windows/portable.txt) per i dettagli.
+In modalità portatile, mantenere `portable.txt` accanto all'eseguibile. Dati e impostazioni vengono conservati nella cartella `E-mail`; le password non vi vengono salvate. Consultare [portable.txt](packaging/windows/portable.txt) per i dettagli.
 
-## Versione 1.0.0
+## Dati locali
 
-Prima versione con interfaccia One UI, accesso Outlook OAuth 2.0 e installer Windows. `main` è il branch di riferimento; `beta` viene sincronizzato con `main` per questa versione.
+La versione installata usa `%LOCALAPPDATA%\E-mail` per il profilo e la sottocartella `Dati` per i nuovi archivi. Prima del primo avvio salva una copia di sicurezza. La migrazione degli archivi registrati nella vecchia cartella predefinita rimuove gli originali dopo aver verificato le copie. Se Documenti è sincronizzata con OneDrive, la rimozione può propagarsi al cloud. I percorsi personalizzati restano invariati.
 
 ## Compilazione
 
 Su Windows, installare Rust (toolchain compatibile con il `rust-version` in Cargo.toml) e i Visual Studio Build Tools con gli strumenti C++ per Windows.
 
 ```powershell
-git clone https://github.com/danielecamnasio/sammail.git
-cd sammail
+git clone https://github.com/danielecamnasio/email-win.git
+cd email-win
 git switch main
 rustup target add x86_64-pc-windows-msvc
 .\BUILD-E-mail.ps1
@@ -74,7 +75,7 @@ L'eseguibile viene generato in `target/x86_64-pc-windows-msvc/release/E-mail.exe
 
 | Componente | Percorso |
 | --- | --- |
-| Applicazione desktop | `apps/sammail` |
+| Applicazione desktop | `apps/` |
 | Interfaccia | `crates/ui-egui` |
 | Motore e-mail | `crates/engine` |
 | Rete e sincronizzazione | `crates/net` |

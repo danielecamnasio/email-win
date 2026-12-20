@@ -55,7 +55,7 @@ pub struct ServerRules {
 
 /// What a server that keeps no rules SamMail can change says (an IMAP server without
 /// ManageSieve): its account has no rules on the server to show.
-pub const NO_SERVER_RULES: &str = "this server keeps no rules SamMail can change (no ManageSieve)";
+pub const NO_SERVER_RULES: &str = "this server keeps no rules E-mail can change (no ManageSieve)";
 
 /// A change to the mailbox's rules on the server.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

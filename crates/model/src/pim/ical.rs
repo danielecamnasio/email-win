@@ -789,7 +789,7 @@ fn write_all(events: &[CalEvent], method: Option<&str>, now: i64, purpose: Purpo
 /// A calendar file's beginning, its zones and these events, folded; what's left is its end.
 fn write_events(events: &[CalEvent], method: Option<&str>, now: i64, purpose: Purpose) -> String {
     let mut out = String::new();
-    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SamMail//SamMail//EN", "CALSCALE:GREGORIAN"] {
+    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//E-mail//E-mail//EN", "CALSCALE:GREGORIAN"] {
         fold(l, &mut out);
     }
     if let Some(m) = method {
