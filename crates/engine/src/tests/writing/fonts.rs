@@ -26,7 +26,7 @@ fn a_message_written_in_a_font_prints_in_it() {
     s.reading.as_mut().unwrap().parsed = Some(std::sync::Arc::new(sammail_mime::parse(raw.as_bytes()).unwrap()));
     s.print_fonts = Some((font.clone(), None));
     let usual = String::from_utf8_lossy(&s.message_pdf().unwrap()).into_owned();
-    assert!(usual.contains("SamMailFont0") && !usual.contains("SamMailFont2"), "no typefaces given: the usual font");
+    assert!(usual.contains("E-mailFont0") && !usual.contains("E-mailFont2"), "no typefaces given: the usual font");
     let face: std::sync::Arc<[u8]> = std::sync::Arc::from(font);
     let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let seen = std::sync::Arc::clone(&asked);
@@ -35,7 +35,7 @@ fn a_message_written_in_a_font_prints_in_it() {
         name.eq_ignore_ascii_case("Testface").then(|| std::sync::Arc::clone(&face))
     }));
     let printed = String::from_utf8_lossy(&s.message_pdf().unwrap()).into_owned();
-    assert!(printed.contains("/BaseFont /SamMailFont2"), "its typeface embedded");
+    assert!(printed.contains("/BaseFont /E-mailFont2"), "its typeface embedded");
     assert_eq!(*asked.lock().unwrap(), [("Testface".to_string(), false), ("Testface".to_string(), true)]);
 }
 
