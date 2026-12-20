@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [beta]
-    paths: ['.github/workflows/bootstrap.yml', 'crates/ui-egui/**']
+    paths: ['.github/scripts/Scan-Defender.ps1', '.github/workflows/bootstrap.yml', 'crates/ui-egui/**']
 permissions:
   contents: read
 jobs:
@@ -137,6 +137,10 @@ jobs:
             Remove-Item $pfx -Force -ErrorAction SilentlyContinue
             if ($cert) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
           }
+      - name: Scan signed portable executable with Microsoft Defender
+        timeout-minutes: 15
+        shell: pwsh
+        run: ./.github/scripts/Scan-Defender.ps1 -Files 'dist/portable/E-mail.exe'
       - uses: actions/upload-artifact@v4
         with:
           name: E-mail-Windows-x64-portable-${{ github.run_number }}

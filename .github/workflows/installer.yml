@@ -6,6 +6,7 @@ on:
     branches: [main, beta]
     paths:
       - 'installer/inno/**'
+      - '.github/scripts/Scan-Defender.ps1'
       - 'apps/**'
       - 'crates/**'
       - 'Cargo.toml'
@@ -15,6 +16,8 @@ permissions:
   contents: read
 jobs:
   build:
+    outputs:
+      scanned_sha256: ${{ steps.defender.outputs.scanned_sha256 }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -125,6 +128,18 @@ jobs:
               }
               Remove-Item -LiteralPath $pfx, $cer -Force -ErrorAction SilentlyContinue
           }
+      - name: Scan signed application and installer with Microsoft Defender
+        id: defender
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $app = 'installer/inno/stage/payload/E-mail.exe'
+          $setup = 'installer/inno/output/E-mail-Setup-x64.exe'
+          if ((Get-FileHash $app).Hash -ne (Get-FileHash 'payload/E-mail.exe').Hash) { throw 'Packaged application differs from signed application' }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          ./.github/scripts/Scan-Defender.ps1 -Files $app,$setup
+          if ((Get-FileHash $setup).Hash -ne $hash) { throw 'Installer changed' }
+          "scanned_sha256=$hash" >> $env:GITHUB_OUTPUT
       - name: Smoke test installation and removal
         shell: pwsh
         run: |
@@ -158,6 +173,14 @@ jobs:
             throw "Uninstall left the installation directory: $remaining"
           }
           Copy-Item payload/commit.txt installer/inno/output/
+      - name: Match installer to Defender scan before upload
+        shell: pwsh
+        env:
+          SCANNED: ${{ steps.defender.outputs.scanned_sha256 }}
+        run: |
+          if ((Get-FileHash 'installer/inno/output/E-mail-Setup-x64.exe').Hash -ne $env:SCANNED) {
+            throw 'Missing scan or installer changed after Defender scan'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: E-mail-Inno-Setup-x64-test-${{ github.run_number }}
@@ -199,6 +222,7 @@ jobs:
           path: verification
       - name: Publish verified Windows installer
         env:
+          SCANNED: ${{ needs.build.outputs.scanned_sha256 }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -207,6 +231,7 @@ jobs:
           cd release
           tr -d '\r' < ../verification/SHA256.txt | sha256sum --check -
           digest=$(sha256sum E-mail-Setup-x64.exe | cut -d ' ' -f1)
+          test "$digest" = "${SCANNED,,}"
           cat > notes.md <<'NOTES'
           Versione stabile per Windows 10 e 11 x64.
           
