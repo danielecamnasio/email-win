@@ -1,4 +1,4 @@
-name: SamMail beta checks
+name: E-mail beta checks
 on:
   push:
     branches: [beta]

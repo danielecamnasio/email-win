@@ -1,14 +1,14 @@
-//! File › About › Check for updates: SamMail's releases, as GitHub lists them; and, for the
+//! File › About › Check for updates: E-mail's releases, as GitHub lists them; and, for the
 //! test builds' updater (`apps/sammail/src/self_update.rs`), fetching an installer (resumably,
 //! [`download`]) and proving it is the one the release lists.
 //!
-//! SamMail's releases are test builds (`v0.19.0-test.15`, pre-releases, which GitHub's "latest
+//! E-mail's releases are test builds (`v0.19.0-test.15`, pre-releases, which GitHub's "latest
 //! release" leaves out) and releases (`v0.19.0`), so the recent ones are listed and the engine
 //! picks (`newer_release`, by the build's channel).
 //! The answer is untrusted: its size is capped, and only addresses on the project's own releases
 //! pages are kept (anything else falls back to the release's page, or nothing). A download is
 //! accepted only if its SHA-256 matches the release's record of it: GitHub's per-file `digest`,
-//! else the release's `SHA256SUMS.txt`. Once SamMail is built with the project's public key
+//! else the release's `SHA256SUMS.txt`. Once E-mail is built with the project's public key
 //! ([`signed::KEYS`]), only the release's `SHA256SUMS.txt`, signed with that key, is: [`signed`].
 
 use sammail_model::job::Release;
@@ -21,10 +21,10 @@ mod download;
 pub mod signed;
 pub use download::{Progress, content_range, download_installer, file_name, part_path, sha256_file};
 
-/// Where SamMail is published.
+/// Where E-mail is published.
 pub const REPO: &str = "danielecamnasio/email-win";
 
-/// Where releases are listed and their files come from: SamMail's GitHub releases, or a copy of
+/// Where releases are listed and their files come from: E-mail's GitHub releases, or a copy of
 /// them served on this computer, for trying the updater out (debug builds only, see
 /// `apps/sammail/src/self_update.rs`). Every address a listing gives is kept only when it's
 /// under [`Feed::files`].
@@ -37,7 +37,7 @@ pub struct Feed {
 }
 
 impl Feed {
-    /// SamMail's own releases on GitHub (thirty: enough to reach the last release past a run
+    /// E-mail's own releases on GitHub (thirty: enough to reach the last release past a run
     /// of test builds).
     pub fn github() -> Feed {
         Feed { list: format!("https://api.github.com/repos/{REPO}/releases?per_page=30"), files: format!("https://github.com/{REPO}/releases/") }
@@ -94,7 +94,7 @@ const MAX_ANSWER: usize = 8 << 20;
 const MAX_INSTALLER: usize = 400 << 20;
 /// The largest `SHA256SUMS.txt` read.
 const MAX_SUMS: usize = 256 << 10;
-/// What SamMail calls itself to GitHub (which refuses a request without a User-Agent).
+/// What E-mail calls itself to GitHub (which refuses a request without a User-Agent).
 const USER_AGENT: &str = concat!("E-mail/", env!("CARGO_PKG_VERSION"));
 
 /// The most recent releases (drafts left out), newest first as GitHub gives them.
@@ -175,7 +175,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// The checksum to hold `release`'s installer to: see [`expected_sum_with`], with the public keys
-/// SamMail is built with.
+/// E-mail is built with.
 pub fn expected_sum(release: &Release) -> Result<String> {
     expected_sum_with(signed::KEYS, release)
 }
@@ -255,7 +255,7 @@ fn asset_suffix() -> Option<&'static str> {
 
 /// [`asset_suffix`], for a portable copy or not: on Windows a portable copy is offered the
 /// portable `.zip`, as it updates itself from (issue #260: Check for updates offered it the
-/// `.msi`, which installs a second SamMail in Program Files rather than updating this one).
+/// `.msi`, which installs a second E-mail in Program Files rather than updating this one).
 fn asset_suffix_for(portable: bool) -> Option<&'static str> {
     if cfg!(target_os = "windows") {
         Some(match (portable, cfg!(target_arch = "aarch64"), cfg!(target_arch = "x86")) {
@@ -373,7 +373,7 @@ mod tests {
         }
     }
 
-    /// GitHub's answer, as it lists SamMail's pre-releases: drafts and other tags left out, the
+    /// GitHub's answer, as it lists E-mail's pre-releases: drafts and other tags left out, the
     /// right installer picked, and nothing but the project's own release pages kept.
     #[test]
     fn releases_are_read_from_githubs_answer() {
@@ -544,7 +544,7 @@ mod tests {
                     e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sammail-0.43.0-windows-x64-portable.zip\n";
         let sig = "untrusted comment: signature from rsign secret key\n\
                    RUQliLDa3ZytQjPv9pgRJf1oVpualWrfQX67o2mkQOyvyrBVRe0ObFAAaLkSxUyUdL2HU/kk+Dtl0FAontRvPK/VZE9Rqw2zOwE=\n\
-                   trusted comment: SamMail v0.43.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+build.7\n\
+                   trusted comment: E-mail v0.43.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+build.7\n\
                    9Ta/3BAMKpnpueYI6UTmDT1/9gxo75cNahZzxDbWJZCNdJpq5KLfEkf6tONA907Bu8U3AqruubDy0i52QHR1DA==\n";
         let ok = |body: &str| format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).into_bytes();
         for (name, sum) in [

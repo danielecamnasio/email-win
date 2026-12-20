@@ -1,4 +1,4 @@
-name: SamMail mail-only checks
+name: E-mail mail-only checks
 on:
   workflow_dispatch:
   push:
