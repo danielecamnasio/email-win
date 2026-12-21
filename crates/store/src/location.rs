@@ -38,7 +38,9 @@ pub fn base_root() -> Option<PathBuf> {
     // started from; the XDG spec says to ignore one (craft-libs' app folders found this).
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     if cfg!(target_os = "windows") {
-        return var("LOCALAPPDATA").map(|d| d.join("E-mail"));
+        // Keep the packaged app separate from existing standalone archives.
+        let folder = if option_env!("EMAIL_STORE_BUILD").is_some() { "E-mail Store" } else { "E-mail" };
+        return var("LOCALAPPDATA").map(|d| d.join(folder));
     }
     let home = var("HOME")?;
     if cfg!(target_os = "macos") {

@@ -1,0 +1,50 @@
+name: E-mail Microsoft Store x64
+on:
+  push:
+    branches: [store]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      EMAIL_STORE_BUILD: '1'
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          rustup default stable
+          rustup target add x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sammail-windows-x64
+      - name: Build Windows desktop client for Store
+        shell: pwsh
+        run: |
+          $env:SAMMAIL_REQUIRE_WINRES = "1"
+          cargo build --locked --release -p sammail --bin E-mail --target x86_64-pc-windows-msvc
+      - name: Pack and verify MSIX
+        shell: pwsh
+        env:
+          STORE_NAME: ${{ vars.STORE_NAME }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY: ${{ vars.STORE_PUBLISHER_DISPLAY }}
+          STORE_DISPLAY: ${{ vars.STORE_DISPLAY }}
+        run: ./packaging/windows/store/Build.ps1
+      - name: Defender scan on packaged binary and MSIX
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $package = (Get-Item 'out/*.msix').FullName
+          ./.github/scripts/Scan-Defender.ps1 -Files 'checked/E-mail.exe',$package
+          Get-FileHash $package | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-mail-MSIX-x64-${{ github.run_number }}
+          path: out/*.msix
+          if-no-files-found: error
+          compression-level: 0

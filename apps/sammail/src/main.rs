@@ -354,7 +354,7 @@ fn main() -> eframe::Result {
         _ => None,
     };
     #[cfg(windows)]
-    if let Some(base) = &launch.base {
+    if option_env!("EMAIL_STORE_BUILD").is_none() && let Some(base) = &launch.base {
         let migrate = || -> std::io::Result<()> {
             let old = std::env::var_os("APPDATA").map(std::path::PathBuf::from)
                 .filter(|p| p.is_absolute()).ok_or_else(|| std::io::Error::other("APPDATA non disponibile"))?.join("SamMail");
@@ -481,7 +481,7 @@ fn start_logging(launch: &Launch) {
     }
     logfile::log_panics();
     // What SamMail's id before 0.36 left on this computer (`self_update/renamed.rs`).
-    if !launch.sample
+    if !launch.sample && option_env!("EMAIL_STORE_BUILD").is_none()
         && let Err(e) = std::thread::Builder::new().name("renamed".into()).spawn(self_update::renamed::tidy)
     {
         log::warn!("renamed: not tidied: {e}");
@@ -704,7 +704,7 @@ fn run(options: eframe::NativeOptions, started: Started) -> eframe::Result {
                     badge: None,
                     native_wayland,
                     updater,
-                    next_release_check: (cfg!(all(windows, target_arch = "x86_64")) && !sample).then(std::time::Instant::now),
+                    next_release_check: (option_env!("EMAIL_STORE_BUILD").is_none() && cfg!(all(windows, target_arch = "x86_64")) && !sample).then(std::time::Instant::now),
                     looked: std::time::Instant::now(),
                     monitors_looked: None,
                     tray: desktop::tray::Tray::new(native_wayland),

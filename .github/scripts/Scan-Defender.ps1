@@ -5,8 +5,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $targets = foreach ($file in $Files) {
     $item = Get-Item -LiteralPath $file
-    if ($item.PSIsContainer -or !$item.Length -or $item.Extension -ne '.exe') {
-        throw "Expected a non-empty executable: $file"
+    if ($item.PSIsContainer -or !$item.Length -or $item.Extension -notin @('.exe', '.msix')) {
+        throw "Expected a non-empty executable or MSIX: $file"
     }
     Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256
 }

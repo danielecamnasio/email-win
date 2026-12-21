@@ -735,7 +735,15 @@ fn about(
     }
     ui.add_space(14.0);
     // In cards with rows, as the other File pages are (a layout of its own, it had).
-    card(ui, t, tl!("Updates"), None, |ui| updates(s, t, (update, failed), ui, acts));
+    card(ui, t, tl!("Updates"), None, |ui| {
+        if option_env!("EMAIL_STORE_BUILD").is_some() {
+            if ui.button("Microsoft Store").clicked() {
+                acts.push(Action::OpenUrl("ms-windows-store://downloadsandupdates".into()));
+            }
+        } else {
+            updates(s, t, (update, failed), ui, acts);
+        }
+    });
     // A test build that updates itself: its next version on the way, or downloaded.
     match update {
         UpdateState::Ready { version, .. } => {
