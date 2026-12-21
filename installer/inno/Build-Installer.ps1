@@ -22,7 +22,8 @@ foreach ($f in 'LICENSE','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','README
     if (Test-Path $from) { Copy-Item $from (Join-Path $stage 'payload') }
 }
 Add-Type -AssemblyName System.Drawing
-$logo = [Drawing.Image]::FromFile((Join-Path $SourceRoot 'assets/app-icon/email.png'))
+& (Join-Path $root 'Windows-Icons.ps1') -SourceRoot $SourceRoot -OutputDir $stage
+$logo = [Drawing.Image]::FromFile((Join-Path $stage 'email.png'))
 function New-WizardGraphic([int]$w,[int]$h,[int]$size,[string]$name,[bool]$stripe) {
     $bitmap = [Drawing.Bitmap]::new($w,$h)
     $g = [Drawing.Graphics]::FromImage($bitmap)
@@ -32,19 +33,26 @@ function New-WizardGraphic([int]$w,[int]$h,[int]$size,[string]$name,[bool]$strip
         $g.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
         $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-        $fit = [Math]::Min($size, [Math]::Min($w - 24, $h - 24))
+        $fit = [Math]::Min($size, [Math]::Min($w, $h))
         $scale = [Math]::Min($fit / $logo.Width, $fit / $logo.Height)
         $lw = [int]($logo.Width * $scale); $lh = [int]($logo.Height * $scale)
-        $g.DrawImage($logo,[int](($w-$lw)/2),[int](($h-$lh)/2),$lw,$lh)
-        if ($stripe) { $g.FillRectangle($brush,[int](($w-48)/2),$h-38,48,4) }
+        $rect = [Drawing.Rectangle]::new([int](($w-$lw)/2),[int](($h-$lh)/2),$lw,$lh)
+        $g.DrawImage($logo,$rect,0,0,$logo.Width,$logo.Height,[Drawing.GraphicsUnit]::Pixel)
+        if ($stripe) {
+            $unit = $w / 164.0
+            $g.FillRectangle($brush,[int](($w-12*$unit)/2),[int]($h-9.5*$unit),[int](12*$unit),[int]$unit)
+        }
         $bitmap.Save((Join-Path $stage $name),[Drawing.Imaging.ImageFormat]::Png)
     } finally { $brush.Dispose(); $g.Dispose(); $bitmap.Dispose() }
 }
 try {
-    # Match the two Inno image areas: 164:314 and square. The gray backing
-    # distinguishes the entire white rounded-square icon from the white wizard.
-    New-WizardGraphic 656 1256 456 'wizard.png' $true
-    New-WizardGraphic 232 232 184 'logo-small.png' $false
+    foreach ($width in 164,202,240,269,315,336,380,430,480,534,656) {
+        New-WizardGraphic $width ([int]($width*314/164)) ([int]($width*114/164)) "wizard-$width.png" $true
+    }
+    foreach ($width in 58,77,97,110,124,140,154,176,232) {
+        New-WizardGraphic $width $width ([int]($width*46/58)) "logo-small-$width.png" $false
+    }
+    Write-Host "Wizard master $($logo.Width)px; generated 11 side panels and 9 header logos"
 } finally { $logo.Dispose() }
 if ($CompilerPath) {
     $compiler = (Resolve-Path -LiteralPath $CompilerPath).Path

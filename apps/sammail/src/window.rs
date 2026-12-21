@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 /// Keep Windows title, taskbar, drag and tray icons in sync.
 #[cfg(target_os = "windows")]
-const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/email.png");
+const APP_ICON_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/window-icon.png"));
 #[cfg(not(target_os = "windows"))]
 const APP_ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/64x64/apps/io.github.zidan44.SamMail.png");
 

@@ -20,7 +20,17 @@ fn main() {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/sammail.ico")
+    println!("cargo:rerun-if-env-changed=EMAIL_DPI_ICONS");
+    let (ico, png) = if std::env::var_os("EMAIL_DPI_ICONS").is_some() {
+        ("../../target/email-icons/email.ico", "../../target/email-icons/email.png")
+    } else {
+        ("../../assets/app-icon/sammail.ico", "../../assets/app-icon/email.png")
+    };
+    println!("cargo:rerun-if-changed={ico}");
+    println!("cargo:rerun-if-changed={png}");
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo OUT_DIR"));
+    std::fs::copy(png, out.join("window-icon.png")).expect("copy Windows icon");
+    res.set_icon(ico)
         .set_manifest(windows_manifest::WINDOWS_MANIFEST)
         .set("ProductName", "E-mail")
         .set("FileDescription", "E-mail")
