@@ -1,0 +1,66 @@
+name: Sign E-mail MSIX preview for local testing only
+on:
+  push:
+    branches: [test/msix-shell-icons]
+    paths: ['.github/workflows/test-msix-local.yml', 'packaging/windows/store/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50771227951
+          name: E-mail-MSIX-x64-2
+          path: input
+      - name: Pin original preview and sign with one-use non-exportable key
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = 'input/E-mail-1.1.1-x64-PREVIEW.msix'
+          if ((Get-FileHash $src).Hash -ne 'ED3525E25B160D470AB52709ADDC2F8EBD1940B7339B298834846F6BCCA8C4D3') { throw 'Unexpected MSIX' }
+          $tool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          & (Join-Path $tool.Directory.FullName 'makeappx.exe') unpack /p $src /d original /o
+          if ($LASTEXITCODE) { throw 'Invalid original' }
+          $dir = 'target/x86_64-pc-windows-msvc/release'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item original/E-mail.exe $dir
+          $env:EMAIL_STORE_BUILD = '1'
+          ./packaging/windows/store/Build.ps1
+          $pkg = 'out/E-mail-1.1.1-x64-ICONS-TEST.msix'
+          Move-Item 'out/E-mail-1.1.1-x64-PREVIEW.msix' $pkg
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=Email Desktop Preview' -KeyUsage DigitalSignature -KeyAlgorithm RSA -KeyLength 3072 -KeyExportPolicy NonExportable -HashAlgorithm SHA256 -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}CA=false') -NotAfter (Get-Date).AddDays(30)
+          try {
+            & $tool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $pkg
+            if ($LASTEXITCODE) { throw 'Signing failed' }
+            Export-Certificate -Cert $cert -FilePath 'out/Email-Preview.cer' | Out-Null
+            Write-Host "Public certificate SHA256 $((Get-FileHash out/Email-Preview.cer).Hash)"
+            Write-Host "Test signer $($cert.Thumbprint) expiry $($cert.NotAfter.ToString('yyyy-MM-dd'))"
+          } finally {
+            Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey
+          }
+          & (Join-Path $tool.Directory.FullName 'makeappx.exe') unpack /p $pkg /d inspected /o
+          if ($LASTEXITCODE -or (Get-FileHash 'inspected/E-mail.exe').Hash -ne 'DEF704F963BB946CA5B8E12024AA74ACDACC0C802A5D29B26A811B7D6E11B37B') { throw 'Payload verification failed' }
+          ./.github/scripts/Scan-Defender.ps1 -Files 'inspected/E-mail.exe',$pkg
+          $public = Import-Certificate -FilePath 'out/Email-Preview.cer' -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+          try {
+            & $tool.FullName verify /pa /v $pkg
+            if ($LASTEXITCODE -ne 0) { throw 'Signature verification failed' }
+          } finally {
+            Remove-Item "Cert:\LocalMachine\TrustedPeople\$($public.Thumbprint)"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: E-mail-1.1.1-MSIX-ICONS-TEST
+          path: |
+            out/E-mail-1.1.1-x64-ICONS-TEST.msix
+            out/Email-Preview.cer
+          if-no-files-found: error
+          retention-days: 29

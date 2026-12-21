@@ -18,27 +18,14 @@ $tool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makea
 if (!$tool) { throw 'Windows SDK MakeAppx missing' }
 New-Item -ItemType Directory -Path 'msix/Assets','out' | Out-Null
 Copy-Item 'target/x86_64-pc-windows-msvc/release/E-mail.exe','LICENSE-MIT','LICENSE-APACHE','ATTRIBUTION.md','OFL-NunitoSans.txt' -Destination msix/
-Add-Type -AssemblyName System.Drawing
-$icon = [Drawing.Icon]::new((Resolve-Path 'assets/app-icon/sammail.ico').Path,256,256)
-$source = $icon.ToBitmap()
-foreach ($size in 44,50,150) {
-    $bitmap = [Drawing.Bitmap]::new($size,$size)
-    $graphics = [Drawing.Graphics]::FromImage($bitmap)
-    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $graphics.DrawImage($source,0,0,$size,$size)
-    $graphics.Dispose()
-    $bitmap.Save((Join-Path $PWD "msix/Assets/Logo$size.png"),[Drawing.Imaging.ImageFormat]::Png)
-    $bitmap.Dispose()
-}
-$source.Dispose()
-$icon.Dispose()
+$packageVersion = if ($channel -eq 'PREVIEW') { "$version.1" } else { "$version.0" }
 @"
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
  IgnorableNamespaces="uap rescap">
- <Identity Name="$name" Publisher="$publisher" Version="$version.0" ProcessorArchitecture="x64"/>
+ <Identity Name="$name" Publisher="$publisher" Version="$packageVersion" ProcessorArchitecture="x64"/>
  <Properties>
   <DisplayName>$display</DisplayName>
   <PublisherDisplayName>$owner</PublisherDisplayName>
@@ -57,6 +44,7 @@ $icon.Dispose()
  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
 </Package>
 "@ | Set-Content -Encoding utf8 'msix/AppxManifest.xml'
+& "$PSScriptRoot/Icons.ps1" -Sdk $tool.Directory.FullName -Package $name
 $package = "out/E-mail-$version-x64-$channel.msix"
 & $tool.FullName pack /d msix /p $package /o
 if ($LASTEXITCODE -ne 0) { throw 'MSIX validation failed' }
