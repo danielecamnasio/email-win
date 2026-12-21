@@ -26,6 +26,10 @@ jobs:
         shell: pwsh
         run: |
           $env:SAMMAIL_REQUIRE_WINRES = "1"
+          cargo metadata --format-version 1 > $null
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
+          git diff --stat -- Cargo.lock
+          git diff --unified=1 -- Cargo.lock | Select-Object -First 100
           cargo build --locked --release -p sammail --bin E-mail --target x86_64-pc-windows-msvc
       - name: Pack and verify MSIX
         shell: pwsh

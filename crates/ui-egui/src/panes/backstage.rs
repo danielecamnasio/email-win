@@ -737,9 +737,7 @@ fn about(
     // In cards with rows, as the other File pages are (a layout of its own, it had).
     card(ui, t, tl!("Updates"), None, |ui| {
         if option_env!("EMAIL_STORE_BUILD").is_some() {
-            if ui.button("Microsoft Store").clicked() {
-                acts.push(Action::OpenUrl("ms-windows-store://downloadsandupdates".into()));
-            }
+            ui.label("Microsoft Store");
         } else {
             updates(s, t, (update, failed), ui, acts);
         }
