@@ -3,7 +3,23 @@ param([Parameter(Mandatory)][string]$Sdk,[Parameter(Mandatory)][string]$Package)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $icon = [Drawing.Icon]::new((Resolve-Path 'assets/app-icon/sammail.ico').Path,256,256)
-$source = $icon.ToBitmap()
+Write-Host "Default Windows icon decoder selected $($icon.Width)x$($icon.Height)"
+# In an ICO directory a zero width or height encodes 256. Select the PNG
+# frame directly instead of letting GDI choose a smaller bitmap.
+$bytes = [IO.File]::ReadAllBytes((Resolve-Path 'assets/app-icon/sammail.ico').Path)
+$count = [BitConverter]::ToUInt16($bytes,4)
+$frame = $null
+for ($i=0; $i -lt $count; $i++) {
+    $pos = 6 + 16 * $i
+    if ($bytes[$pos] -eq 0 -and $bytes[$pos+1] -eq 0) {
+        $length = [BitConverter]::ToInt32($bytes,$pos+8)
+        $offset = [BitConverter]::ToInt32($bytes,$pos+12)
+        $frame = [IO.MemoryStream]::new($bytes,$offset,$length,$false)
+        break
+    }
+}
+if (!$frame) { throw 'No full resolution ICO frame' }
+$source = [Drawing.Bitmap]::new($frame)
 if ($source.Width -ne 256 -or $source.Height -ne 256) { throw 'Expected 256px icon source' }
 function Write-Logo([string]$Name,[int]$Size) {
     $bmp = [Drawing.Bitmap]::new($Size,$Size,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -30,7 +46,7 @@ try {
             Write-Logo "Logo44.targetsize-$size$suffix" $size
         }
     }
-} finally { $source.Dispose(); $icon.Dispose() }
+} finally { $source.Dispose(); $frame.Dispose(); $icon.Dispose() }
 $pri = Join-Path $Sdk 'makepri.exe'
 & $pri createconfig /cf pri-config.xml /dq it-IT /o
 if ($LASTEXITCODE) { throw 'PRI configuration failed' }
