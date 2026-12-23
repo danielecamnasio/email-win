@@ -1,6 +1,5 @@
 //! Engine tests: the interface's text size (the comment on issue #267), kept with the
-//! preferences and stepped by its keys; the single-line list's columns (issue #345); each
-//! module's toolbar made the user's own (issue #380).
+//! preferences and stepped by its keys; the single-line list's columns (issue #345); the fixed toolbar.
 
 use super::*;
 
@@ -195,61 +194,9 @@ fn the_list_columns_from_a_hand_edited_file() {
     assert_eq!(p.list_columns, crate::ListColumns::default());
 }
 
-/// Issue #380: a module's toolbar holds the buttons the user picks, in their order, kept with
-/// the settings; its own again with `reset`. Only buttons the module has are taken.
 #[test]
-fn a_modules_toolbar_is_the_users_own() {
-    use crate::Module;
-    use crate::toolbar::{TOOLBAR_MODULES, toolbar_items, toolbar_shown};
+fn the_mail_toolbar_cannot_be_reconfigured() {
     let mut s = Session::blank();
-    let ids = |r: &Value| r["items"].as_array().unwrap().iter().map(|i| i.as_str().unwrap().to_string()).collect::<Vec<_>>();
-    // As it stands: its own, and what it can have.
-    let r = s.run("view.toolbar", &json!({"module": "mail"})).unwrap();
-    assert_eq!(ids(&r).first().map(String::as_str), Some("mail.new"));
-    assert!(ids(&r).contains(&"mail.reply".to_string()) && !ids(&r).contains(&"mail.markAllRead".to_string()));
-    assert_eq!(r["own"], true);
-    assert!(!r["available"].as_array().unwrap().iter().any(|a| a["id"] == "event.create"));
-    // Delete, Flag, Read / Unread, Mark all as read, Send / Receive (mail only).
-    let mine = json!(["mail.delete", "mail.flag", "mail.toggleRead", "mail.markAllRead", "mail.sync", "mail.flag"]);
-    let r = s.run("view.toolbar", &json!({"module": "mail", "items": mine})).unwrap();
-    assert_eq!(ids(&r), ["mail.delete", "mail.flag", "mail.toggleRead", "mail.markAllRead", "mail.sync"], "each once");
-    assert_eq!(r["own"], false);
-    assert_eq!(toolbar_shown(Module::Mail, s.prefs.toolbars.get("mail")).len(), 5);
-    // The other modules keep theirs.
-    assert!(!s.prefs.toolbars.contains_key("calendar"));
-    // Kept with the settings, read back as they were.
-    let saved = serde_json::to_value(&s.prefs).unwrap();
-    let (p, unread) = crate::Prefs::from_saved(&saved).unwrap();
-    assert!(unread.is_empty());
-    assert_eq!(p.toolbars, s.prefs.toolbars);
-    // What a module can't have is refused, its toolbar as it was.
-    for bad in [
-        json!({"module": "mail", "items": ["mail.delete", "task.complete"]}),
-        json!({"module": "mail", "items": ["mail.delete", 7]}),
-        json!({"module": "mail", "items": "mail.delete"}),
-        json!({"module": "journal", "items": []}),
-        json!({"module": "notes", "items": []}),
-        json!({"module": "mail", "items": ["event.create"]}),
-        json!({"module": "mail", "items": vec!["mail.delete"; 65]}),
-    ] {
-        assert!(s.run("view.toolbar", &bad).is_err(), "{bad}");
-    }
-    assert_eq!(s.prefs.toolbars["mail"].len(), 5);
-    // Its own again: by `reset`, or by being given its own buttons in their own order.
-    let r = s.run("view.toolbar", &json!({"module": "mail", "reset": true})).unwrap();
-    assert_eq!(r["own"], true);
-    let own: Vec<&str> = toolbar_items(Module::Mail).iter().filter(|i| i.default).map(|i| i.id).collect();
-    s.run("view.toolbar", &json!({"module": "mail", "items": own})).unwrap();
-    assert!(s.prefs.toolbars.is_empty(), "{:?}", s.prefs.toolbars);
-    // Saved by hand with what isn't a module's, or no longer is: left out.
-    let saved = vec!["mail.delete".to_string(), "no.such".to_string(), "mail.delete".to_string(), "task.complete".to_string()];
-    assert_eq!(toolbar_shown(Module::Mail, Some(&saved)).iter().map(|i| i.id).collect::<Vec<_>>(), ["mail.delete"]);
-    // Every module has its own buttons, its New first, each id once.
-    for (m, code) in TOOLBAR_MODULES {
-        let items = toolbar_items(m);
-        assert!(items.first().is_some_and(|i| i.default && i.label.starts_with("New")), "{code}");
-        for (n, i) in items.iter().enumerate() {
-            assert!(!items.iter().skip(n + 1).any(|j| j.id == i.id), "{code}: {} twice", i.id);
-        }
-    }
+    assert!(s.registry().get("view.toolbar").is_none());
+    assert!(s.run("view.toolbar", &json!({"module":"mail","items":["mail.delete"]})).is_err());
 }

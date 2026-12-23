@@ -359,7 +359,6 @@ fn all(a: &mut MailApp) -> Vec<Option<Dialog>> {
             true,
             Some(("Our bank: Studio Lantern, IBAN on request.".into(), sammail_engine::mime::rich::Styles::default())),
         )))),
-        Some(Dialog::customize_toolbar(sammail_engine::Module::Mail)),
         // Made out to other names (issue #402), the mail service's servers not found.
         Some(Dialog::TrustCertificate {
             account: "sample".into(),

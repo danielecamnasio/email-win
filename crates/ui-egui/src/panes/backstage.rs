@@ -195,9 +195,6 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                 }
             }
             rail_divider(ui, &t);
-            if rail_item(ui, &t, Icon::Ribbon, "Customize toolbar…", false).clicked() {
-                acts.push(Action::Dialog(Dialog::customize_toolbar(sammail_engine::Module::Mail)));
-            }
             for (page, icon, label) in [(Page::Options, Icon::Gear, "Options"), (Page::About, Icon::Unread, "About")] {
                 if rail_item(ui, &t, icon, label, b.page == page).clicked() {
                     b.page = page;
@@ -285,7 +282,6 @@ const NAME_AFTER: f32 = 14.0;
 fn rail_width(ui: &Ui, t: &Tokens) -> f32 {
     let longest = RAIL_LABELS
         .iter()
-        .chain(["Customize toolbar…"].iter())
         .copied()
         .chain(options::Section::ALL.iter().map(|s| s.label()))
         .map(|l| ui.painter().layout_no_wrap(tl!(l).to_string(), theme::semibold(crate::sizes::BODY), t.text).size().x)

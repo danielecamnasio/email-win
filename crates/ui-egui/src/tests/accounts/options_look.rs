@@ -163,6 +163,7 @@ fn settings_popup_uses_the_app_name_and_has_no_colour_picker() {
         let texts = drawn_strings(&ctx, &mut a, size);
         assert!(has(&texts, "Settings"));
         assert!(!has(&texts, "Account color"));
+        assert!(!texts.iter().any(|t| t.contains("Customize toolbar")));
         assert!(!texts.iter().any(|text| text.contains("SamMail")));
     }
 }

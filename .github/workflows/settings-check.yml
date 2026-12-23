@@ -12,6 +12,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          cargo +stable test -p sammail-ui-egui --lib -- display_name_tests:: tests::activity:: tests::accounts::options_look:: tests::updates::release_banner
+          cargo +stable test -p sammail-ui-egui --lib -- display_name_tests:: tests::activity:: tests::accounts::options_look:: tests::organize::toolbar:: tests::updates::release_banner
       - run: |
           cargo +stable test -p sammail-net --lib -- updates::tests::stable_windows_installer updates::tests::releases_are_read worker::data_files::imports::tests::beside worker::data_files::imports::tests::read_back
