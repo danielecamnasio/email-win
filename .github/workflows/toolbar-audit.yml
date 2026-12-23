@@ -1,0 +1,15 @@
+name: Check toolbar entry points
+on:
+  push:
+    branches: [audit/fixed-toolbar]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git grep -inE 'customize.?toolbar|toolbar.?custom|customize_menu|view\.toolbar|toolbar_icon|ToolbarForm|Dialog::Toolbar|toolbar_shown|prefs\.toolbars|ui\.toolbar|sammail_engine::toolbar|crate::toolbar|toolbar_menu|toolbar_context|ribbon_menu' -- '*.rs' | cut -c1-170
