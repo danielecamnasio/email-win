@@ -28,12 +28,6 @@ pub(super) fn general(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             cmd: "view.lightMessages",
         };
         switch_row(s, ui, &t, false, light, acts);
-        // Issue #380: each module's toolbar made one's own (also from a right-click on the ribbon).
-        setting_by(s, "view.toolbar", ui, &t, false, tl!("Toolbar"), Some(tl!("The buttons each module's Home tab shows, and their order")), |ui| {
-            if ui.button(tl!("Customize toolbar…")).clicked() {
-                acts.push(Action::Dialog(Dialog::customize_toolbar(s.module)));
-            }
-        });
         // Issue #414: every key in one list (changed in keymap.json, docs/keyboard.md).
         setting(ui, &t, false, tl!("Keyboard shortcuts"), Some(tl!("Every key and what it does")), |ui| {
             if ui.button(tl!("Show")).clicked() {

@@ -1,8 +1,6 @@
-//! A module's toolbar as the user made it (issue #380): its buttons in their order, in groups,
-//! what any module's toolbar can have (another module's New, Send / Receive), and the way to
-//! change it.
+//! Fixed mail toolbar. Old per-profile button lists are deliberately ignored.
 
-use sammail_engine::toolbar::{ToolbarItem, toolbar_code, toolbar_shown};
+use sammail_engine::toolbar::{ToolbarItem, toolbar_items};
 
 use super::mail_tabs::enabled;
 use crate::*;
@@ -37,20 +35,14 @@ pub(super) fn row_with_sync(
     mut draw: impl FnMut(&mut Ui, &ToolbarItem, &mut Vec<Action>),
     acts: &mut Vec<Action>,
 ) {
-    let mut items: Vec<ToolbarItem> = toolbar_shown(module, s.prefs.toolbars.get(toolbar_code(module))).into_iter().filter(|i| shows(i)).collect();
+    let mut items: Vec<ToolbarItem> = toolbar_items(module).iter().copied().filter(|i| i.default && shows(i)).collect();
     // Keep commands of the same kind together, retaining their relative order within each group.
     if module == Module::Mail {
         let groups = ["New", "Respond", "Delete", "Move", "Tags", "Find", "Send & Receive"];
         items.sort_by_key(|item| groups.iter().position(|g| *g == item.group).unwrap_or(groups.len()));
         items.retain(|item| item.id != "mail.sync");
     }
-    // Nothing on it: the way to put something there, in its place.
-    if items.is_empty() {
-        if widgets::tool_button(ui, Icon::Plus, "Customize toolbar…", t, true).clicked() {
-            acts.push(Action::Dialog(Dialog::customize_toolbar(module)));
-        }
-        return;
-    }
+    if items.is_empty() { return; }
     // One UI: related actions share an outlined, rounded container rather than a divider.
     // Keep New mail as its own filled pill.
     if module == Module::Mail {
@@ -221,50 +213,4 @@ pub(super) fn shared_item(ui: &mut Ui, s: &Session, t: &Tokens, id: &'static str
         _ => return false,
     }
     true
-}
-
-/// A toolbar button's icon, as the list of them shows it (Customize toolbar).
-pub(crate) fn icon(id: &str) -> Icon {
-    match id {
-        "mail.new" => Icon::NewMail,
-        "mail.delete" | "contact.delete" | "task.delete" | "note.delete" => Icon::Delete,
-        "mail.archive" => Icon::Archive,
-        "mail.junk" => Icon::Junk,
-        "mail.move" => Icon::Move,
-        "quickStep.list" => Icon::Steps,
-        "rules.list" => Icon::Rules,
-        "mail.reply" => Icon::Reply,
-        "mail.replyAll" => Icon::ReplyAll,
-        "mail.forward" => Icon::Forward,
-        "mail.toggleRead" => Icon::Unread,
-        "mail.markAllRead" => Icon::Read,
-        "mail.flag" => Icon::Flag,
-        "mail.categorize" | "note.update" => Icon::Tag,
-        "mail.pin" => Icon::Pin,
-        "mail.snooze" => Icon::Clock,
-        "list.filter" => Icon::Funnel,
-        "mail.sync" => Icon::Sync,
-        "folder.sync" => Icon::Folder,
-        "outbox.send" => Icon::Send,
-        "event.create" | "calendar.sideBySide" => Icon::Calendar,
-        "task.create" | "task.complete" => Icon::Task,
-        "contact.create" => Icon::PersonAdd,
-        "note.create" => Icon::Note,
-        "calendar.findFree" => Icon::Timer,
-        "people.exportPdf" => Icon::Print,
-        "calendar.view" => Icon::ViewWeek,
-        "contact.update" => Icon::Edit,
-        "view.people" => Icon::People,
-        "task.update" => Icon::PopOut,
-        "task.arrange" | "note.arrange" => Icon::Sort,
-        _ => Icon::Plus,
-    }
-}
-
-/// The ribbon's right-click menu: the module's toolbar changed.
-pub(crate) fn customize_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
-    if ui.button(tl!("Customize toolbar…")).clicked() {
-        acts.push(Action::Dialog(Dialog::customize_toolbar(s.module)));
-        ui.close();
-    }
 }

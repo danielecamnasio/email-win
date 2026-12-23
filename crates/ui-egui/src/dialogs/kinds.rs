@@ -268,11 +268,6 @@ impl Dialog {
         Dialog::Person(Box::new(PersonForm::new(s, email)))
     }
 
-    /// Customize toolbar, on `module`'s (issue #380).
-    pub fn customize_toolbar(module: sammail_engine::Module) -> Dialog {
-        Dialog::Toolbar(Box::new(ToolbarForm { module }))
-    }
-
     /// Every key in force and what it does (issue #414).
     pub(crate) fn keys(reg: &sammail_engine::Registry, map: &crate::app::keys::keymap::Keymap) -> Dialog {
         Dialog::Keys(Box::new(KeyList::new(reg, map)))

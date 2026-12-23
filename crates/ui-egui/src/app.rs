@@ -34,7 +34,7 @@ pub use frame::FramePart;
 pub use keys::{EditItem, browser_claims_key, edit_item_input, window_close_input};
 pub(crate) use keys::{Pane, close_on_cmd_w, own_menu, text_box_menu};
 pub use ribbon::RibbonTab;
-pub(crate) use ribbon::{customize_menu, junk_menu, toolbar_icon};
+pub(crate) use ribbon::junk_menu;
 pub(crate) use search_box::{SearchDrop, SearchTimes, scope_label};
 pub(crate) use state::use_editor;
 pub use state::{PaneSizes, UiState};
