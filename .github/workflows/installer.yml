@@ -196,9 +196,54 @@ jobs:
             installer/inno/output/uninstall-smoke.log
           if-no-files-found: error
 
-  publish:
+  upgrade:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '35cde545a68a736e94a82a30b4e40776634e9a2b'
+    runs-on: windows-latest
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: E-mail-Inno-Setup-x64-test-${{ github.run_number }}
+          path: candidate
+      - name: Fetch previous stable installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v1.1.1 --repo "$env:GITHUB_REPOSITORY" --pattern 'E-mail-Setup-x64.exe' --output previous.exe
+      - name: Check both installers and upgrade without opening the mail client
+        shell: pwsh
+        env:
+          SCANNED: ${{ needs.build.outputs.scanned_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $previous = (Resolve-Path previous.exe).Path
+          $candidate = (Resolve-Path candidate/E-mail-Setup-x64.exe).Path
+          if ((Get-FileHash $previous).Hash -ne '1b708c7d0b7f7e47aaf09a9a426e445bee270aa0294d6edb7b23703c2fc9727f') { throw 'Unexpected previous installer' }
+          if ((Get-FileHash $candidate).Hash -ne $env:SCANNED) { throw 'Candidate hash mismatch' }
+          ./.github/scripts/Scan-Defender.ps1 -Files $previous,$candidate
+          $dest = Join-Path $env:RUNNER_TEMP 'EmailUpgrade'
+          function Install-Checked([string]$Path, [string]$Version, [string]$Commit) {
+            $p = Start-Process $Path -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LANG=italian',('/DIR="' + $dest + '"')) -PassThru -Wait
+            if ($p.ExitCode -ne 0) { throw "Install failed for $Version" }
+            $actual = (Get-Content (Join-Path $dest 'commit.txt') -Raw).Trim()
+            if ($actual -ne $Commit) { throw "Wrong installed commit: $actual" }
+            $key = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\E-mail.SamMail.Windows_is1'
+            if ($key.DisplayVersion -ne $Version) { throw "Unexpected installed version: $($key.DisplayVersion)" }
+            Write-Host "Verified installed version $Version ($actual)"
+            return (Get-FileHash (Join-Path $dest 'E-mail.exe')).Hash
+          }
+          $old = Install-Checked $previous '1.1.1' '12c3ad6e0a59cc12b58eca48be25e0d84c26a13d'
+          $new = Install-Checked $candidate '1.1.2' $env:GITHUB_SHA
+          if ($old -eq $new) { throw 'Upgrade did not replace the client' }
+
+  publish:
+    needs: [build, upgrade]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'fda26df9666eadb456d17da39b119a0d85215a0c'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -209,8 +254,8 @@ jobs:
           persist-credentials: false
       - name: Verify release version and font
         run: |
-          test "$(git rev-parse HEAD^)" = 'f6757043d0b6de50f6008686789f6d577588bb15'
-          grep -Fx 'version = "1.1.1"' Cargo.toml
+          test "$(git rev-parse HEAD^)" = 'fda26df9666eadb456d17da39b119a0d85215a0c'
+          grep -Fx 'version = "1.1.2"' Cargo.toml
           echo 'f934d7142fb4784bf828da485b7dcbd90c0c80d514e9d49a5da0ed3a1ae2491d  assets/fonts/NunitoSans.ttf' | sha256sum --check -
       - uses: actions/download-artifact@v4
         with:
@@ -233,18 +278,17 @@ jobs:
           digest=$(sha256sum E-mail-Setup-x64.exe | cut -d ' ' -f1)
           test "$digest" = "${SCANNED,,}"
           cat > notes.md <<'NOTES'
-          Versione stabile per Windows 10 e 11 x64.
-          
-          Scarica ed esegui E-mail-Setup-x64.exe. La firma è autofirmata e Windows può mostrare un avviso di editore sconosciuto.
-          
-          - Nuova icona di E-mail e schermata Informazioni aggiornata.
-          - Nomi degli account centrati accanto al logo e rimozione del selettore dei colori.
-          - Angoli arrotondati negli elenchi delle impostazioni.
-          - Controllo degli aggiornamenti e download dal nuovo repository email-win.
-          
-          **Prima del primo avvio, salva una copia di sicurezza del profilo e degli archivi.** La versione installata sposta il profilo in `%LOCALAPPDATA%\E-mail`. Gli archivi registrati nella cartella predefinita di Documenti passano alla sottocartella `Dati`. Dopo la verifica delle copie vengono rimossi gli originali. Se Documenti è sincronizzata con OneDrive, la rimozione può propagarsi al cloud. I percorsi personalizzati restano invariati.
-          
+          Versione stabile per Windows 10 e 11 x64. Scarica E-mail-Setup-x64.exe e chiudi E-mail prima di aggiornare.
+
+          - Barra degli strumenti fissa. I pulsanti restano nella disposizione predefinita anche se avevi provato a spostarli. Rimossa la personalizzazione dalle Impostazioni e dal menu del tasto destro.
+          - Icone dell’app e del programma di installazione in 20 dimensioni per i diversi livelli di zoom di Windows.
+          - Immagini della procedura guidata ottimizzate per gli schermi ad alta risoluzione.
+
+          La firma è autofirmata. Windows può mostrare un avviso di editore sconosciuto. Se Defender segnala una minaccia, interrompi l’installazione.
+
+          **Se provieni da una versione precedente alla 1.1.1**, salva una copia di sicurezza del profilo e degli archivi prima del primo avvio. Il profilo passa a `%LOCALAPPDATA%\E-mail` e gli archivi registrati nella cartella predefinita di Documenti passano alla sottocartella `Dati`. Dopo la verifica delle copie vengono rimossi gli originali. Se Documenti è sincronizzata con OneDrive, la rimozione può propagarsi al cloud. I percorsi personalizzati restano invariati.
+
           SHA-256 del programma di installazione
           NOTES
           printf '\n`%s`\n' "$digest" >> notes.md
-          gh release create v1.1.1 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.1.1' --notes-file notes.md --latest
+          gh release create v1.1.2 E-mail-Setup-x64.exe --target "$GITHUB_SHA" --title 'E-mail 1.1.2' --notes-file notes.md --latest
